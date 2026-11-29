@@ -137,7 +137,7 @@ public class TableauCsv {
 			String[][] rows = parserTableauAscii(texte);
 			return convertirEnCsv(rows, separateur);
 		}
-		String[] lignes = texte.split("\n", -1);
+		String[] lignes = texte.split("\\r?\\n", -1);
 		String[][] rows = new String[lignes.length][];
 		for (int i = 0; i < lignes.length; i++) {
 			rows[i] = lignes[i].split(java.util.regex.Pattern.quote(separateur), -1);
