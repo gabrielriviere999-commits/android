@@ -1,0 +1,319 @@
+package com.gabriel.indexeur;
+import android.app.Activity;
+import android.os.Bundle;
+import android.os.Environment;
+import android.provider.Settings;
+import android.view.View;
+import android.widget.*;
+import android.content.SharedPreferences;
+import android.content.Intent;
+import org.json.JSONArray;
+import java.io.*;
+import java.util.*;
+public class MainActivity extends Activity {
+    private Spinner spinnerPaths;
+	private EditText editNewPath;
+	private Button btnAddPath, btnDeletePath, btnIndex, btnExportJson, btnImportJson;
+	private TextView txtLog;
+	private EditText editJsonPaths;
+	private ArrayAdapter<String> adapterPaths;
+	private SharedPreferences prefs;
+	private File rootFolder;
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+        spinnerPaths = findViewById(R.id.spinner_paths);
+		editNewPath = findViewById(R.id.edit_new_path);
+		btnAddPath = findViewById(R.id.btn_add_path);
+		btnDeletePath = findViewById(R.id.btn_delete_path);
+		btnIndex = findViewById(R.id.btn_index);
+		txtLog = findViewById(R.id.txt_log);
+		editJsonPaths = findViewById(R.id.edit_json_paths);
+		btnExportJson = findViewById(R.id.btn_export_json);
+		btnImportJson = findViewById(R.id.btn_import_json);
+		prefs = getSharedPreferences("indexeur", MODE_PRIVATE);
+        // Charger les chemins
+		List<String> paths = getPaths();
+		adapterPaths = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, paths);
+		adapterPaths.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+		spinnerPaths.setAdapter(adapterPaths);
+		
+		// Restaurer la sélection
+		int savedIndex = prefs.getInt("selected_path_index", 0);
+		if (savedIndex >= 0 && savedIndex < adapterPaths.getCount()) {
+			spinnerPaths.setSelection(savedIndex);
+		}
+        // Sauvegarder la sélection quand elle change
+		spinnerPaths.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+				@Override
+				public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+					prefs.edit().putInt("selected_path_index", position).apply();
+				}
+				@Override
+				public void onNothingSelected(AdapterView<?> parent) {}
+			});
+        // Android 11+ : demander MANAGE_EXTERNAL_STORAGE
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            if (!Environment.isExternalStorageManager()) {
+                Intent intent = new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION);
+                startActivity(intent);
+            }
+        }
+	
+	    btnAddPath.setOnClickListener(new View.OnClickListener() {
+				public void onClick(View v) {
+					String p = editNewPath.getText().toString().trim();
+					if (p.length() == 0) {
+						log("Chemin vide.");
+						return;
+					}
+					addPath(p);
+					adapterPaths.add(p);
+					adapterPaths.notifyDataSetChanged();
+					log("Chemin ajouté : " + p);
+					editNewPath.setText("");
+				}
+			});
+		btnDeletePath.setOnClickListener(new View.OnClickListener() {
+				public void onClick(View v) {
+					String selected = (String) spinnerPaths.getSelectedItem();
+					if (selected == null) {
+						log("Aucun chemin sélectionné.");
+						return;
+					}
+					removePath(selected);
+					adapterPaths.remove(selected);
+					adapterPaths.notifyDataSetChanged();
+					log("Chemin supprimé : " + selected);
+					prefs.edit().putInt("selected_path_index", 0).apply();
+				}
+			});
+		btnIndex.setOnClickListener(new View.OnClickListener() {
+				public void onClick(View v) {
+					lancerIndexation();
+				}
+			});
+		
+		btnExportJson.setOnClickListener(new View.OnClickListener() {
+				@Override
+				public void onClick(View v) {
+					try {
+						JSONArray json = new JSONArray();
+						for (String path : getPaths()) {
+							json.put(path);
+						}
+						editJsonPaths.setText(json.toString(4).replace("\\/", "/"));
+						log("Export JSON terminé.");
+					} catch (org.json.JSONException e) {
+						log("Erreur export : " + e.getMessage());
+					}
+				}
+			});
+		btnImportJson.setOnClickListener(new View.OnClickListener() {
+				@Override
+				public void onClick(View v) {
+					try {
+						String content = editJsonPaths.getText().toString().trim();
+						JSONArray json = new JSONArray(content);
+						// Vider les anciens chemins
+						prefs.edit().putString("paths", "").apply();
+						// Vider le Spinner
+						adapterPaths.clear();
+						int count = 0;
+						// Importer uniquement les nouveaux chemins
+						for (int i = 0; i < json.length(); i++) {
+							String path = json.getString(i).trim();
+							if (!path.isEmpty() && !getPaths().contains(path)) {
+								addPath(path);
+								adapterPaths.add(path);
+								count++;
+							}
+						}
+						adapterPaths.notifyDataSetChanged();
+						// Réinitialiser la sélection
+						prefs.edit().putInt("selected_path_index", 0).apply();
+						if (adapterPaths.getCount() > 0) {
+							spinnerPaths.setSelection(0);
+						}
+						log("Import terminé : " + count + " chemins importés.");
+					} catch (org.json.JSONException e) {
+						log("JSON invalide : " + e.getMessage());
+					} catch (Exception e) {
+						log("Erreur import : " + e.getMessage());
+					}
+				}
+			});
+    }
+    private void lancerIndexation() {
+		txtLog.setText("");
+		// Aucun chemin dans la liste → éviter crash
+		if (adapterPaths.getCount() == 0) {
+			log("Aucun chemin enregistré.");
+			return;
+		}
+		String path = (String) spinnerPaths.getSelectedItem();
+		if (path == null || path.length() == 0) {
+			log("Aucun chemin sélectionné.");
+			return;
+		}
+		rootFolder = new File(path);
+		if (!rootFolder.exists() || !rootFolder.isDirectory()) {
+			log("Dossier invalide : " + path);
+			return;
+		}
+		btnIndex.setEnabled(false);
+		new Thread(new Runnable() {
+				public void run() {
+					try {
+						List<Document> docs = new ArrayList<Document>();
+						log("Indexation en cours...");
+						indexFolder(rootFolder, docs);
+						Collections.sort(docs, new Comparator<Document>() {
+								public int compare(Document a, Document b) {
+									return a.title.toLowerCase().compareTo(b.title.toLowerCase());
+								}
+							});
+						writeDocsJs(rootFolder, docs);
+						log("Indexation terminée.");
+					} catch (Exception e) {
+						log("Erreur : " + e.toString());
+					}
+					runOnUiThread(new Runnable() {
+							public void run() {
+								btnIndex.setEnabled(true);
+							}
+						});
+				}
+			}).start();
+	}
+    // --- INDEXATION IDENTIQUE À PYTHON --- //
+    private void indexFolder(File folder, List<Document> docs) {
+        File[] files = folder.listFiles();
+        if (files == null) return;
+        // TRI EXACTEMENT COMME PYTHON sorted()
+        Arrays.sort(files, new Comparator<File>() {
+				public int compare(File a, File b) {
+					return a.getName().compareTo(b.getName());
+				}
+			});
+        for (File f : files) {
+			String name = f.getName();
+			// Ignorer fichiers et dossiers cachés
+			if (name.startsWith(".")) continue;
+			// exclusions identiques Python
+			if (name.equals("docs.js") || name.equals("search.html"))
+				continue;
+			if (f.isDirectory()) {
+				indexFolder(f, docs);
+				continue;
+			}
+            String content = "";
+            if (name.endsWith(".html") || name.endsWith(".txt")) {
+                try {
+                    String raw = readFile(f);
+                    if (name.endsWith(".html"))
+                        raw = stripTags(raw);
+                    content = (name + " " + raw)
+                        .replace("\n", " ")
+                        .replace("\\", "\\\\")
+                        .replace("\"", "\\\"");
+                } catch (Exception e) {
+                    log("Erreur lecture : " + f.getAbsolutePath());
+                }
+            } else {
+                // EXACTEMENT COMME PYTHON : fichier non texte → contenu vide
+                content = (name + " ")
+                    .replace("\\", "\\\\")
+                    .replace("\"", "\\\"");
+            }
+            String rel = relativize(rootFolder, f);
+            docs.add(new Document(
+						 name,
+						 rel,
+						 content
+					 ));
+        }
+    }
+    private String readFile(File f) throws Exception {
+        StringBuilder sb = new StringBuilder();
+        BufferedReader br = new BufferedReader(new FileReader(f));
+        String line;
+        while ((line = br.readLine()) != null) {
+            sb.append(line).append("\n");
+        }
+        br.close();
+        return sb.toString();
+    }
+    // --- NETTOYAGE HTML IDENTIQUE PYTHON --- //
+    private String stripTags(String html) {
+        html = html.replaceAll("(?is)<style[^>]*>.*?</style>", "");
+        html = html.replaceAll("(?is)<script[^>]*>.*?</script>", "");
+        html = html.replaceAll("<[^>]*>", "");
+        return html;
+    }
+    // --- ÉCRITURE docs.js IDENTIQUE PYTHON --- //
+    private void writeDocsJs(File root, List<Document> docs) throws Exception {
+        File out = new File(root, "docs.js");
+        BufferedWriter bw = new BufferedWriter(new FileWriter(out));
+        bw.write("var docs = [\n");
+        for (int i = 0; i < docs.size(); i++) {
+            Document d = docs.get(i);
+            String comma = (i < docs.size() - 1) ? "," : "";
+            bw.write("  {title:\""
+					 + d.title
+					 + "\", url:\""
+					 + d.url
+					 + "\", content:\""
+					 + d.content
+					 + "\"}"
+					 + comma + "\n");
+        }
+        bw.write("];\n");
+        bw.close();
+        log("docs.js écrit : " + out.getAbsolutePath());
+    }
+    // --- OUTILS --- //
+    private String relativize(File root, File f) {
+        String rp = root.getAbsolutePath();
+        String fp = f.getAbsolutePath();
+        if (fp.startsWith(rp)) {
+            String rel = fp.substring(rp.length());
+            if (rel.startsWith(File.separator)) rel = rel.substring(1);
+            return rel;
+        }
+        return f.getName();
+    }
+    private void log(final String msg) {
+        runOnUiThread(new Runnable() {
+				public void run() {
+					txtLog.append(msg + "\n");
+				}
+			});
+    }
+	private void addPath(String path) {
+		String saved = prefs.getString("paths", "");
+		if (!saved.contains(path + ";")) {
+			saved = saved + path + ";";
+			prefs.edit().putString("paths", saved).apply();
+		}
+	}
+	private void removePath(String path) {
+		String saved = prefs.getString("paths", "");
+		String updated = "";
+		for (String p : saved.split(";")) {
+			if (!p.trim().equals(path)) {
+				updated += p.trim() + ";";
+			}
+		}
+		prefs.edit().putString("paths", updated).apply();
+	}
+	private List<String> getPaths() {
+		String saved = prefs.getString("paths", "");
+		List<String> list = new ArrayList<String>();
+		for (String p : saved.split(";")) {
+			if (p.trim().length() > 0) list.add(p.trim());
+		}
+		return list;
+	}
+}

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        android:orientation="vertical"
+        android:padding="12dp"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+	    <Spinner
+		    android:id="@+id/spinner_paths"
+		    android:layout_width="match_parent"
+		    android:layout_height="wrap_content"
+		    android:layout_margin="8dp"/>
+        <EditText
+		    android:id="@+id/edit_new_path"
+		    android:layout_width="match_parent"
+		    android:layout_height="wrap_content"
+		    android:hint="Ajouter un chemin..."
+		    android:layout_margin="8dp"/>
+	    <Button
+		    android:id="@+id/btn_add_path"
+		    android:layout_width="wrap_content"
+		    android:layout_height="wrap_content"
+		    android:text="Ajouter"
+		    android:layout_margin="8dp"/>
+	
+	    <Button
+		    android:id="@+id/btn_delete_path"
+		    android:layout_width="wrap_content"
+		    android:layout_height="wrap_content"
+		    android:text="Supprimer"
+		    android:layout_margin="8dp"/>
+        <Button
+            android:id="@+id/btn_index"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Indexer"/>
+		<TextView
+			android:id="@+id/txt_log"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:textSize="12sp"/>
+		<EditText
+			android:id="@+id/edit_json_paths"
+			android:layout_width="match_parent"
+			android:layout_height="200dp"
+			android:gravity="top|start"
+			android:hint="Coller ou afficher les chemins JSON..."
+			android:inputType="textMultiLine|textNoSuggestions"
+			android:textSize="12sp"
+			android:scrollbars="vertical"
+			android:padding="10dp" />
+		<Button
+			android:id="@+id/btn_export_json"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:text="Exporter JSON" />
+		<Button
+			android:id="@+id/btn_import_json"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:text="Importer JSON" />
+</LinearLayout>
+</ScrollView>

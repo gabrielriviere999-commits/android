@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <LinearLayout
+        android:orientation="vertical"
+        android:padding="16dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <!-- INPUT : SCROLL VERTICAL + HORIZONTAL + HAUTEUR DYNAMIQUE -->
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="vertical">
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scrollbars="horizontal">
+                <EditText
+                    android:id="@+id/input"
+                    android:layout_width="wrap_content"
+                    android:minWidth="1200dp"
+                    android:layout_height="wrap_content"
+                    android:textColor="#FFFFFF"
+                    android:textColorHint="#AAAAAA"
+                    android:gravity="top|left"
+                    android:padding="8dp"
+                    android:scrollHorizontally="true"
+                    android:inputType="textVisiblePassword|textMultiLine"
+                    android:singleLine="false"
+                    android:ellipsize="none"/>
+            </HorizontalScrollView>
+        </ScrollView>
+        <!-- BOUTON COLLER -->
+        <Button
+            android:id="@+id/paste"
+            android:text="Coller"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"/>
+        <!-- SÉPARATEUR -->
+        <EditText
+            android:id="@+id/sep"
+            android:layout_width="60dp"
+            android:layout_height="wrap_content"
+            android:text=";"
+            android:textColor="#FFFFFF"
+            android:layout_marginTop="10dp"
+            android:padding="6dp" />
+        <!-- LARGEUR MAX -->
+        <EditText
+            android:id="@+id/maxwidth"
+            android:layout_width="80dp"
+            android:layout_height="wrap_content"
+            android:text="120"
+            android:textColor="#FFFFFF"
+            android:padding="6dp" />
+        <!-- BOUTONS -->
+		<LinearLayout
+		    android:orientation="horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <Button
+                android:id="@+id/convert"
+                android:text="Convertir"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"/>
+            <Button
+                android:id="@+id/copy"
+                android:text="Copier"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"/>
+		</LinearLayout>
+		<LinearLayout
+		    android:orientation="horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <Button
+                android:id="@+id/clear"
+                android:text="Effacer tout"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"/>
+            <Button
+                android:id="@+id/reset"
+                android:text="Valeurs par défaut"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"/>
+		</LinearLayout>
+        <!-- OUTPUT : SCROLL VERTICAL + HORIZONTAL + HAUTEUR DYNAMIQUE -->
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fillViewport="true"
+            android:scrollbars="vertical"
+            android:layout_marginTop="10dp">
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scrollbars="horizontal">
+                <TextView
+                    android:id="@+id/output"
+                    android:layout_width="wrap_content"
+                    android:minWidth="1200dp"
+                    android:layout_height="wrap_content"
+					android:background="@drawable/border"
+                    android:textColor="#FFFFFF"
+                    android:padding="8dp"
+                    android:gravity="top|left"
+                    android:ellipsize="none"
+                    android:typeface="monospace" />
+            </HorizontalScrollView>
+        </ScrollView>
+    </LinearLayout>
+</ScrollView>
