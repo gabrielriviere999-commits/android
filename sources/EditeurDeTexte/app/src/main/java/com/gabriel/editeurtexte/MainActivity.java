@@ -183,6 +183,7 @@ public class MainActivity extends Activity {
         EditText ed = new EditText(this);
         ed.setGravity(Gravity.TOP | Gravity.LEFT);
         ed.setTextSize(tailleTexte);
+		ed.setTextColor(couleurTexte);
         ed.setPadding(10, 10, 10, 10);
 		ed.setMinimumWidth(getResources().getDisplayMetrics().widthPixels);
         ed.setTypeface(Typeface.MONOSPACE);
@@ -1331,23 +1332,24 @@ public class MainActivity extends Activity {
         dialog.show();
     }
     private void appliquerStyle() {
-        int alpha = (int) (opaciteFond * 255 / 100);
-        int fond = Color.argb(
-            alpha,
-            Color.red(couleurFond),
-            Color.green(couleurFond),
-            Color.blue(couleurFond)
-        );
-        // Arrière-plan de toute l'application
-        layoutPrincipal.setBackgroundColor(fond);
-        // Fond transparent des éditeurs
-        for (int i = 0; i < onglets.size(); i++) {
-            Onglet o = onglets.get(i);
-            if (o.vue != null) {
-                o.vue.setBackgroundColor(Color.TRANSPARENT);
-            }
-        }
-    }
+		int alpha = (int) (opaciteFond * 255 / 100);
+		int fond = Color.argb(alpha, Color.red(couleurFond), Color.green(couleurFond), Color.blue(couleurFond));
+		// Arrière-plan de toute l'application
+		layoutPrincipal.setBackgroundColor(fond);
+		// Appliquer les couleurs aux éditeurs
+		for (int i = 0; i < onglets.size(); i++) {
+			Onglet o = onglets.get(i);
+			if (o.vue != null) {
+				o.vue.setBackgroundColor(Color.TRANSPARENT);
+				// Appliquer la couleur du texte
+				o.vue.setTextColor(couleurTexte);
+				// Appliquer la couleur du curseur
+				if (Build.VERSION.SDK_INT >= 29) {
+					o.vue.setTextCursorDrawable(null);
+				}
+			}
+		}
+	}
     private void sauvegarderStyle() {
         android.content.SharedPreferences prefs = getSharedPreferences("StyleEditeur", MODE_PRIVATE);
         android.content.SharedPreferences.Editor editor = prefs.edit();
