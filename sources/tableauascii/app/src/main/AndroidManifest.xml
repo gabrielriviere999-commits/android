@@ -3,13 +3,14 @@
     package="com.gabriel.tableauascii">
     <application
         android:allowBackup="true"
-        android:label="@string/app_name"
+        android:label="Tableau ASCII"
         android:icon="@drawable/ic_launcher"
         android:theme="@style/AppTheme.Translucent">
         <activity
             android:name=".MainActivity"
-            android:label="@string/app_name"
-			android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout">
+            android:label="Tableau ASCII"
+			android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
+			android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
