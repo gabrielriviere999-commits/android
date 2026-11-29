@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+	android:id="@+id/layoutPrincipal"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+    <!-- Barre d'outils -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:scrollbars="none">
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+			<Button
+				android:id="@+id/btnHaut"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:text="↑" />
+			<Button
+				android:id="@+id/btnBas"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:text="↓" />
+            <Button
+                android:id="@+id/btnNouveau"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:text="Nouveau"
+                android:textSize="12sp" />
+            <Button
+                android:id="@+id/btnOuvrir"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:text="Ouvrir"
+                android:textSize="12sp" />
+            <Button
+                android:id="@+id/btnEnregistrer"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:text="Enregistrer"
+                android:textSize="12sp" />
+			<Button
+				android:id="@+id/btnRecharger"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:textSize="12sp"
+				android:text="Recharger" />
+            <Button
+                android:id="@+id/btnStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:text="Style"
+                android:textSize="12sp" />
+            <Button
+                android:id="@+id/btnRechercher"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:text="Rechercher"
+                android:textSize="12sp" />
+			<Button
+				android:id="@+id/btnColler"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:textSize="12sp"
+				android:text="Coller" />
+			<Button
+				android:id="@+id/btnLigne"
+				android:layout_width="wrap_content"
+				android:layout_height="match_parent"
+				android:text="Ligne"
+				android:textSize="12sp" />
+			<Button
+				android:id="@+id/btnTableauCsv"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:text="Tableau CSV"
+				android:textSize="12sp" />
+			<Button
+				android:id="@+id/btnDessin"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:text="Dessin"
+				android:textSize="12sp" />
+        </LinearLayout>
+    </HorizontalScrollView>
+    <!-- Barre des onglets -->
+    <HorizontalScrollView
+        android:id="@+id/scrollOnglets"
+        android:layout_width="match_parent"
+        android:layout_height="45dp"
+        android:fillViewport="false"
+        android:scrollbars="none">
+        <LinearLayout
+            android:id="@+id/listeOnglets"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+    <!-- Zone d'édition -->
+	<FrameLayout
+		android:id="@+id/conteneurEditeur"
+		android:layout_width="match_parent"
+		android:layout_height="0dp"
+		android:layout_weight="1" />
+</LinearLayout>

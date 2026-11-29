@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.gabriel.selecteurdecouleur">
+    <uses-sdk
+        android:minSdkVersion="17"
+        android:targetSdkVersion="28" />
+		<application
+			android:theme="@style/AppTheme.Translucent"
+            android:allowBackup="true"
+            android:icon="@drawable/ic_launcher"
+            android:label="Sélecteur de couleur">
+		<activity
+            android:name=".MainActivity"
+            android:label="Sélecteur de couleur"
+            android:exported="true">
+	    <intent-filter>
+	        <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent-filter>
+    </activity>
+		<service
+			android:name=".ColorTileService"
+		  	android:label="Sélecteur couleur"
+		  	android:icon="@drawable/ic_diez"
+	  		android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+	  		android:exported="true">
+		  	<intent-filter>
+	    			<action android:name="android.service.quicksettings.action.QS_TILE" />
+	  		</intent-filter>
+	  </service>
+    </application>
+</manifest>
