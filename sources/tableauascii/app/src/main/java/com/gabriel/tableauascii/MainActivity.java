@@ -130,19 +130,14 @@ public class MainActivity extends Activity {
     }
     // --- PARAMÈTRES --- //
     private int obtenirLargeur() {
-        int largeur;
-        try {
-            largeur = Integer.parseInt(
-                maxwidth.getText().toString()
-            );
-        } catch (Exception e) {
-            largeur = 120;
-        }
-        if (largeur < 10) {
-            largeur = 10;
-        }
-        return largeur;
-    }
+		String valeurLargeur = maxwidth.getText().toString().trim();
+		if (valeurLargeur.isEmpty()) {return 0;}
+		int largeur;
+		try {largeur = Integer.parseInt(valeurLargeur);
+		} catch (Exception e) {largeur = 120;}
+		if (largeur > 0 && largeur < 10) {largeur = 10;}
+		return largeur;
+	}
     private String obtenirSeparateur() {
         return sep.getText().toString();
     }
@@ -304,7 +299,7 @@ public class MainActivity extends Activity {
             totalWidth += widths[c] + 2;
         }
         // Réduction proportionnelle
-        if (totalWidth > MAX_TABLE_WIDTH) {
+        if (MAX_TABLE_WIDTH > 0 && totalWidth > MAX_TABLE_WIDTH) {
             int espace = MAX_TABLE_WIDTH - (2 * colCount + 1);
             if (espace < colCount) {
                 espace = colCount;
