@@ -135,7 +135,6 @@ public class MainActivity extends Activity {
 		int largeur;
 		try {largeur = Integer.parseInt(valeurLargeur);
 		} catch (Exception e) {largeur = 120;}
-		if (largeur > 0 && largeur < 10) {largeur = 10;}
 		return largeur;
 	}
     private String obtenirSeparateur() {
