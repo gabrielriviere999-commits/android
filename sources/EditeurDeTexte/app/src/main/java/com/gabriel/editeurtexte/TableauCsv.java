@@ -78,17 +78,16 @@ public class TableauCsv {
 						Toast.makeText(activite, "Le séparateur est vide", Toast.LENGTH_SHORT).show();
 						return;
 					}
-					int largeur;
-					try {
-						largeur = Integer.parseInt(champLargeur.getText().toString());
-					} catch (Exception e) {
-						largeur = 120;
+					String valeurLargeur = champLargeur.getText().toString().trim();
+					int largeur = 0;
+					if (!valeurLargeur.isEmpty()) {
+						try {largeur = Integer.parseInt(valeurLargeur);
+						} catch (Exception e) {largeur = 120;}
+						if (largeur > 0 && largeur < 10) {largeur = 10;}
 					}
-					if (largeur < 10) largeur = 10;
 					int style = spinnerStyle.getSelectedItemPosition();
 					// Enregistrer les paramètres
-					SharedPreferences preferences = activite.getSharedPreferences("preferences_tableau_csv", Activity.MODE_PRIVATE
-																				  );
+					SharedPreferences preferences = activite.getSharedPreferences("preferences_tableau_csv", Activity.MODE_PRIVATE);
 					preferences.edit()
 						.putString("separateur", separateur)
 						.putInt("largeur", largeur)
@@ -213,7 +212,7 @@ public class TableauCsv {
 			totalWidth += widths[c] + 2;
 		}
 		// Réduction proportionnelle
-		if (totalWidth > MAX_TABLE_WIDTH) {
+		if (MAX_TABLE_WIDTH > 0 && totalWidth > MAX_TABLE_WIDTH) {
 			int espace = MAX_TABLE_WIDTH - (2 * colCount + 1);
 			if (espace < colCount) espace = colCount;
 			int sum = 0;
