@@ -6,15 +6,15 @@ par exemple.
 - écrivez votre texte séparé par des ; dans le champ tout en haut.
 - Puis appuyez sur "Convertir" pour générer le tableau, il apparait dans le champ
 tout en bas.
-- Cliquez sur "Copier" pour copier le texte dans votre presse papiers.
-- Le bouton "Effacer" efface ce que vous avez tappé dans le premier champ + le
-tableau généré.
+- Bouton pour copier le tableau généré dans le presse-papiers
+- Bouton pour convertir le texte du presse-papiers en tableau
+- Bouton pour effacer les deux champs
 Vous pouvez changer le séparateur de données ainsi que la largeur maximale du
 tableau généré, lorsque le tableau atteint la largeur maximale, le texte passe
-à la ligne dans les cellules.
+à la ligne dans les cellules et si la valeur est de 0 elle est désactivée.
 Le bouton "Valeurs par défaut" permet de rétablir le séparateur et la largeur
 par défaut.
-Vous pouvez la lancer depuis les réglages rapides ou l'écran d'accueil.
+- Ouverture depuis l'écran d'accueil ou réglages rapides.
 Vous devez utiliser une police régulière dans l'application concernée comme monospace ou mono...
 ou regular... pour que le tableau soit affiché sans décalages lors de la lecture.
 
