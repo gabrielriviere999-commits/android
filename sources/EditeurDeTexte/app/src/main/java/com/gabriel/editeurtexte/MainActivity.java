@@ -27,7 +27,10 @@ import android.widget.HorizontalScrollView;
 import android.widget.Toast;
 import android.text.TextWatcher;
 import android.text.Editable;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
+import java.util.Locale;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.File;
@@ -36,6 +39,7 @@ import java.io.FileOutputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.BufferedReader;
+import java.security.MessageDigest;
 public class MainActivity extends Activity {
     private EditText zoneTexte;
     private FrameLayout conteneurEditeur;
@@ -68,6 +72,7 @@ public class MainActivity extends Activity {
         Button btnBas = (Button) findViewById(R.id.btnBas);
         Button btnNouveau = (Button) findViewById(R.id.btnNouveau);
         Button btnOuvrir = (Button) findViewById(R.id.btnOuvrir);
+		Button btnInfos = (Button) findViewById(R.id.btnInfos);
         Button btnEnregistrer = (Button) findViewById(R.id.btnEnregistrer);
         Button btnRecharger = (Button) findViewById(R.id.btnRecharger);
         Button btnStyle = (Button) findViewById(R.id.btnStyle);
@@ -110,6 +115,12 @@ public class MainActivity extends Activity {
                     ouvrirFichier();
                 }
             });
+		btnInfos.setOnClickListener(new View.OnClickListener() {
+				@Override
+				public void onClick(View v) {
+					afficherInformationsFichier();
+				}
+			});
         btnEnregistrer.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -848,13 +859,10 @@ public class MainActivity extends Activity {
         traiterIntent(intent);
     }
     private void traiterIntent(Intent intent) {
-        if (intent == null) {
-            return;
-        }
+        if (intent == null) {return;}
         String action = intent.getAction();
         Uri uri = null;
-        if (Intent.ACTION_VIEW.equals(action)
-            || Intent.ACTION_EDIT.equals(action)) {
+        if (Intent.ACTION_VIEW.equals(action) || Intent.ACTION_EDIT.equals(action)) {
             uri = intent.getData();
         } else if (Intent.ACTION_SEND.equals(action)) {
             uri = (Uri) intent.getParcelableExtra(Intent.EXTRA_STREAM);
@@ -876,14 +884,9 @@ public class MainActivity extends Activity {
         try {
             InputStream input;
             if ("file".equals(uri.getScheme())) {
-                input = new FileInputStream(
-                    new File(uri.getPath()));
-            } else {
-                input = getContentResolver().openInputStream(uri);
-            }
-            if (input == null) {
-                throw new Exception("Fichier inaccessible");
-            }
+                input = new FileInputStream(new File(uri.getPath()));
+            } else {input = getContentResolver().openInputStream(uri);}
+            if (input == null) {throw new Exception("Fichier inaccessible");}
             BufferedReader reader = new BufferedReader(new InputStreamReader(input, "UTF-8"));
             StringBuilder contenu = new StringBuilder();
             String ligne;
@@ -892,27 +895,154 @@ public class MainActivity extends Activity {
                 contenu.append("\n");
             }
             reader.close();
-            Onglet onglet = new Onglet(
-                obtenirNomFichier(uri));
+            Onglet onglet = new Onglet(obtenirNomFichier(uri));
             onglet.uri = uri;
             onglet.contenu = contenu.toString();
             onglet.modifie = false;
             onglets.add(onglet);
             afficherOnglet(onglets.size() - 1);
-        } catch (Exception e) {
-            Toast.makeText(this, "Erreur d'ouverture : " + e.getMessage(), Toast.LENGTH_LONG).show();
-        }
+        } catch (Exception e) {Toast.makeText(this, "Erreur d'ouverture : " + e.getMessage(), Toast.LENGTH_LONG).show();}
     }
     private String obtenirNomFichier(Uri uri) {
         String nom = uri.getLastPathSegment();
-        if (nom == null || nom.length() == 0) {
-            nom = "Fichier";
-        }
-        if (nom.contains(":")) {
-            nom = nom.substring(nom.lastIndexOf(":") + 1);
-        }
+        if (nom == null || nom.length() == 0) {nom = "Fichier";}
+        if (nom.contains(":")) {nom = nom.substring(nom.lastIndexOf(":") + 1);}
         return nom;
     }
+    // Afficher les informations du fichier actif
+	private void afficherInformationsFichier() {
+		if (ongletActif < 0 || onglets.size() == 0) {return;}
+		Onglet onglet = onglets.get(ongletActif);
+		String nom = onglet.nom;
+		String chemin = "Fichier non enregistré";
+		String tailleFichier = "Indisponible";
+		String md5 = "Indisponible";
+		String dateModification = "Indisponible";
+		if (onglet.uri != null) {
+			Uri uri = onglet.uri;
+			if ("file".equalsIgnoreCase(uri.getScheme())) {
+				// Fichier classique
+				File fichier = new File(uri.getPath());
+				chemin = fichier.getAbsolutePath();
+				if (fichier.exists()) {
+					long taille = fichier.length();
+					tailleFichier = String.format(Locale.getDefault(), "%.2f Ko", taille / 1024.0);
+					dateModification = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(new Date(fichier.lastModified()));
+					try {
+						md5 = calculerMD5(fichier);
+					} catch (Exception e) {md5 = "Erreur de calcul";}
+				}
+			} else {
+				// URI Android (MiXplorer, SAF, DocumentsProvider...)
+				chemin = obtenirCheminPhysique(uri);
+				// Récupérer le nom et la taille
+				try {
+					android.database.Cursor cursor = getContentResolver().query(uri,
+                        new String[] {
+                            android.provider.OpenableColumns.DISPLAY_NAME,
+                            android.provider.OpenableColumns.SIZE
+                        },
+                        null, null, null);
+					if (cursor != null) {
+						try {
+							if (cursor.moveToFirst()) {
+								int indexNom = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);
+								int indexTaille = cursor.getColumnIndex(android.provider.OpenableColumns.SIZE);
+								if (indexNom >= 0 && !cursor.isNull(indexNom)) {nom = cursor.getString(indexNom);}
+								if (indexTaille >= 0 && !cursor.isNull(indexTaille)) {
+									long taille = cursor.getLong(indexTaille);
+									tailleFichier = String.format(Locale.getDefault(), "%.2f Ko", taille / 1024.0);
+								}
+							}
+						} finally {cursor.close();}
+					}
+				} catch (Exception e) {android.util.Log.e("FICHIER", "Erreur nom/taille", e);}
+				// Récupérer la date de modification
+				try {
+					android.database.Cursor cursor = getContentResolver().query(uri, new String[] {android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED}, null, null, null);
+					if (cursor != null) {
+						try {
+							if (cursor.moveToFirst()) {
+								int index = cursor.getColumnIndex(android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED);
+								if (index >= 0 && !cursor.isNull(index)) {
+									long timestamp = cursor.getLong(index);
+									dateModification = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(new Date(timestamp));
+								}
+							}
+						} finally {cursor.close();}
+					}
+				} catch (Exception e) {android.util.Log.e("FICHIER", "Erreur date", e);}
+				// Calculer le MD5
+				try {
+					InputStream input = getContentResolver().openInputStream(uri);
+					if (input != null) {md5 = calculerMD5(input);}
+				} catch (Exception e) {md5 = "Erreur de calcul";}
+			}
+		}
+		// Créer la fenêtre d'informations
+		LinearLayout layout = new LinearLayout(this);
+		layout.setOrientation(LinearLayout.VERTICAL);
+		layout.setPadding(25, 15, 25, 15);
+		TextView infos = new TextView(this);
+		infos.setText(
+			"Nom : " + nom +
+			"\n\nChemin : " + chemin +
+			"\n\nTaille : " + tailleFichier +
+			"\n\nMD5 : " + md5 +
+			"\n\nDate de modification : " + dateModification
+		);
+		infos.setTextSize(14);
+		infos.setTextIsSelectable(true);
+		infos.setPadding(5, 5, 5, 5);
+		layout.addView(infos);
+		ScrollView scroll = new ScrollView(this);
+		scroll.addView(layout);
+		new AlertDialog.Builder(this)
+			.setTitle("Informations du fichier")
+			.setView(scroll)
+			.setPositiveButton("Fermer", null)
+			.show();
+	}
+    // Calculer le MD5 d'un fichier classique
+	private String calculerMD5(File fichier) throws Exception {
+		InputStream input = new FileInputStream(fichier);
+		try {
+			return calculerMD5(input);
+		} finally {input.close();}
+	}
+    // Calculer le MD5 à partir d'un flux
+	private String calculerMD5(InputStream input) throws Exception {
+		MessageDigest digest = MessageDigest.getInstance("MD5");
+		byte[] buffer = new byte[8192];
+		int longueur;
+		try {
+			while ((longueur = input.read(buffer)) != -1) {digest.update(buffer, 0, longueur);}
+		} finally {input.close();}
+		byte[] hash = digest.digest();
+		StringBuilder resultat = new StringBuilder();
+		for (byte b : hash) {resultat.append(String.format(Locale.US, "%02x", b & 0xff));}
+		return resultat.toString();
+	}
+	private String obtenirCheminPhysique(Uri uri) {
+		if (uri == null) {return "Chemin indisponible";}
+		if ("file".equalsIgnoreCase(uri.getScheme())) {return uri.getPath();}
+		android.database.Cursor cursor = null;
+		try {
+			cursor = getContentResolver().query(uri, null, null, null, null);
+			if (cursor != null && cursor.moveToFirst()) {
+				int index = cursor.getColumnIndex("_data");
+				if (index >= 0 && !cursor.isNull(index)) {
+					String chemin = cursor.getString(index);
+					if (chemin != null && chemin.startsWith("/")) {return chemin;}
+				}
+			}
+		} catch (Exception e) {
+			android.util.Log.e("CHEMIN", "Erreur : ", e);
+		} finally {
+			if (cursor != null) {cursor.close();}
+		}
+		return "Chemin physique indisponible";
+	}
     // --- ENREGISTREMENT --- //
     private void enregistrerFichier() {
         if (ongletActif < 0 || zoneTexte == null) {
@@ -953,25 +1083,19 @@ public class MainActivity extends Activity {
                 output = new FileOutputStream(
                     new File(onglet.uri.getPath()));
             } else {
-                output = getContentResolver().openOutputStream(
-                    onglet.uri, "wt");
+                output = getContentResolver().openOutputStream(onglet.uri, "wt");
             }
             if (output == null) {
                 throw new Exception("Écriture impossible");
             }
-            OutputStreamWriter writer =
-                new OutputStreamWriter(output, "UTF-8");
+            OutputStreamWriter writer = new OutputStreamWriter(output, "UTF-8");
             writer.write(onglet.contenu);
             writer.close();
             onglet.modifie = false;
             actualiserOnglets();
-            Toast.makeText(this,
-                           "Enregistrement terminé",
-                           Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Enregistrement terminé", Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
-            Toast.makeText(this,
-                           "Erreur d'enregistrement : " + e.getMessage(),
-                           Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Erreur d'enregistrement : " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
     private void sauvegarderNouveau(
