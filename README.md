@@ -61,7 +61,7 @@ Notes :
 - Les caractères invalides apparaissent sous la forme du symbole �.
 - La taille de police suit les réglages du système.
 
-Compatibilité : Android 4.4+
+Compatibilité : Android 4.0.1+
 
 
 ## Extracteur Couleur
