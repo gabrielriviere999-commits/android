@@ -7,7 +7,7 @@
         android:padding="16dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
-        <!-- INPUT : SCROLL VERTICAL + HORIZONTAL + HAUTEUR DYNAMIQUE -->
+        <!-- ZONE DE SAISIE -->
         <ScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -21,8 +21,6 @@
                     android:layout_width="wrap_content"
                     android:minWidth="1200dp"
                     android:layout_height="wrap_content"
-                    android:textColor="#FFFFFF"
-                    android:textColorHint="#AAAAAA"
                     android:gravity="top|left"
                     android:padding="8dp"
                     android:scrollHorizontally="true"
@@ -31,33 +29,55 @@
                     android:ellipsize="none"/>
             </HorizontalScrollView>
         </ScrollView>
-        <!-- BOUTON COLLER -->
         <Button
             android:id="@+id/paste"
             android:text="Coller"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"/>
-        <!-- SÉPARATEUR -->
+        <!-- SEPARATEUR -->
+        <TextView
+            android:text="Séparateur :"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"/>
         <EditText
             android:id="@+id/sep"
             android:layout_width="60dp"
             android:layout_height="wrap_content"
             android:text=";"
-            android:textColor="#FFFFFF"
-            android:layout_marginTop="10dp"
-            android:padding="6dp" />
-        <!-- LARGEUR MAX -->
+            android:layout_marginTop="4dp"
+            android:padding="6dp"
+            android:singleLine="true"/>
+        <!-- LARGEUR MAXIMALE -->
+        <TextView
+            android:text="Largeur maximale :"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"/>
         <EditText
             android:id="@+id/maxwidth"
             android:layout_width="80dp"
             android:layout_height="wrap_content"
             android:text="120"
+            android:padding="6dp"
+            android:inputType="number"
+            android:singleLine="true"/>
+        <!-- STYLE DU TABLEAU -->
+        <TextView
+            android:text="Style du tableau :"
             android:textColor="#FFFFFF"
-            android:padding="6dp" />
-        <!-- BOUTONS -->
-		<LinearLayout
-		    android:orientation="horizontal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"/>
+        <Spinner
+            android:id="@+id/spinnerStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"/>
+        <!-- BOUTONS CONVERTIR ET COPIER -->
+        <LinearLayout
+            android:orientation="horizontal"
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
             <Button
@@ -70,9 +90,15 @@
                 android:text="Copier"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"/>
-		</LinearLayout>
-		<LinearLayout
-		    android:orientation="horizontal"
+			<Button
+				android:id="@+id/convertClipboard"
+				android:text="Convertir presse-papiers"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"/>
+        </LinearLayout>
+        <!-- BOUTONS EFFACER ET RESET -->
+        <LinearLayout
+            android:orientation="horizontal"
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
             <Button
@@ -85,8 +111,8 @@
                 android:text="Valeurs par défaut"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"/>
-		</LinearLayout>
-        <!-- OUTPUT : SCROLL VERTICAL + HORIZONTAL + HAUTEUR DYNAMIQUE -->
+        </LinearLayout>
+        <!-- ZONE DE RESULTAT -->
         <ScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -102,12 +128,12 @@
                     android:layout_width="wrap_content"
                     android:minWidth="1200dp"
                     android:layout_height="wrap_content"
-					android:background="@drawable/border"
-                    android:textColor="#FFFFFF"
+                    android:background="@drawable/border"
+					android:textColor="#FFFFFF"
                     android:padding="8dp"
                     android:gravity="top|left"
                     android:ellipsize="none"
-                    android:typeface="monospace" />
+                    android:typeface="monospace"/>
             </HorizontalScrollView>
         </ScrollView>
     </LinearLayout>
