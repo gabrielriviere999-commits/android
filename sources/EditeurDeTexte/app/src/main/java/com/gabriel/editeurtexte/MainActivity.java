@@ -67,6 +67,14 @@ public class MainActivity extends Activity {
         layoutPrincipal = (LinearLayout) findViewById(R.id.layoutPrincipal);
         listeOnglets = (LinearLayout) findViewById(R.id.listeOnglets);
         scrollOnglets = (HorizontalScrollView) findViewById(R.id.scrollOnglets);
+		conteneurEditeur.addOnLayoutChangeListener(
+			new View.OnLayoutChangeListener() {
+				@Override
+				public void onLayoutChange(View v, int left, int top, int right, int bottom, int oldLeft, int oldTop, int oldRight,	int oldBottom) {
+					if (right - left != oldRight - oldLeft) {actualiserLargeurs();}
+				}
+			}
+		);
         chargerStyle();
         Button btnHaut = (Button) findViewById(R.id.btnHaut);
         Button btnBas = (Button) findViewById(R.id.btnBas);
@@ -701,14 +709,6 @@ public class MainActivity extends Activity {
 			onglet.scrollHorizontal.addView(onglet.scrollVue, new HorizontalScrollView.LayoutParams(HorizontalScrollView.LayoutParams.WRAP_CONTENT, HorizontalScrollView.LayoutParams.MATCH_PARENT));
             // Ajouter le ScrollView horizontal dans le FrameLayout
 			conteneurEditeur.addView(onglet.scrollHorizontal, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-			conteneurEditeur.addOnLayoutChangeListener(
-				new View.OnLayoutChangeListener() {
-					@Override
-					public void onLayoutChange(View v, int left, int top, int right, int bottom, int oldLeft, int oldTop, int oldRight,	int oldBottom) {
-						if (right - left != oldRight - oldLeft) {actualiserLargeurs();}
-					}
-				}
-			);
 		}
         // Afficher uniquement le conteneur de l'onglet actif
 		for (int i = 0; i < onglets.size(); i++) {
@@ -1256,8 +1256,7 @@ public class MainActivity extends Activity {
 		final CheckBox caseRetourLigne = new CheckBox(this);
 		caseRetourLigne.setText("Désactiver le retour à la ligne");
 		caseRetourLigne.setChecked(!retourLigne);
-		caseRetourLigne.setOnCheckedChangeListener(
-			new android.widget.CompoundButton.OnCheckedChangeListener() {
+		caseRetourLigne.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
 				@Override
 				public void onCheckedChanged(
 					android.widget.CompoundButton buttonView,
@@ -1267,26 +1266,11 @@ public class MainActivity extends Activity {
 						Onglet o = onglets.get(i);
 						if (o.vue != null) {
 							o.vue.setHorizontallyScrolling(!retourLigne);
-							o.vue.setLayoutParams(
-								new ScrollView.LayoutParams(
-									retourLigne
-									? ScrollView.LayoutParams.MATCH_PARENT
-									: ScrollView.LayoutParams.WRAP_CONTENT,
-									ScrollView.LayoutParams.WRAP_CONTENT
-								)
-							);
-							if (retourLigne) {
-								o.vue.setMinWidth(0);
-								o.vue.setMaxWidth(getResources().getDisplayMetrics().widthPixels);
-								o.scrollHorizontal.scrollTo(0, 0);
-							} else {
-								o.vue.setMaxWidth(Integer.MAX_VALUE);
-							}
-							o.vue.requestLayout();
-							o.scrollHorizontal.requestLayout();
-							o.scrollVue.requestLayout();
+							if (retourLigne) {o.scrollHorizontal.scrollTo(0, 0);}
 						}
 					}
+					// Recalculer les largeurs de tous les éditeurs
+					actualiserLargeurs();
 					sauvegarderStyle();
 				}
 			});
