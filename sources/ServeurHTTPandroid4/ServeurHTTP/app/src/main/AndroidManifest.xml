@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
+
+    <application
+        android:allowBackup="true"
+        android:label="Serveur HTTP"
+        android:icon="@drawable/ic_server">
+
+        <activity
+            android:name=".MainActivity"
+            android:theme="@style/AppTheme.Translucent"
+			android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".ServerService"
+            android:exported="false"/>
+
+        <!-- Désactivé : incompatible Android < 7
+        <service
+		android:name=".ServerTile"
+		android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+		android:exported="true">
+		<intent-filter>
+		<action android:name="android.service.quicksettings.action.QS_TILE"/>
+		</intent-filter>
+        </service>
+
+        <service
+		android:name=".OpenAppTile"
+		android:label="Ouvrir Serveur"
+		android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+		<intent-filter>
+		<action android:name="android.service.quicksettings.action.QS_TILE" />
+		</intent-filter>
+        </service>
+        -->
+
+		<receiver android:name=".CopyUrlReceiver" />
+    </application>
+
+</manifest>

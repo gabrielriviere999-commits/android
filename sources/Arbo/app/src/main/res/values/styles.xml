@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme.Translucent" parent="@android:style/Theme.Holo">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@drawable/bg_translucent</item>
+		<item name="android:windowActionBar">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:textCursorDrawable">@drawable/cursor_blue</item>
+    </style>
+</resources>
