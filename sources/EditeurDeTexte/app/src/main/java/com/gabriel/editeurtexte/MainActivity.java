@@ -185,19 +185,15 @@ public class MainActivity extends Activity {
         ed.setTextSize(tailleTexte);
 		ed.setTextColor(couleurTexte);
         ed.setPadding(10, 10, 10, 10);
-		ed.setMinimumWidth(getResources().getDisplayMetrics().widthPixels);
+		ed.setMinimumWidth(0);
         ed.setTypeface(Typeface.MONOSPACE);
         ed.setInputType(android.text.InputType.TYPE_CLASS_TEXT
 						| android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
 						| android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         ed.setSingleLine(false);
 		ed.setHorizontallyScrolling(!retourLigne);
-		if (retourLigne) {
-			ed.setMinWidth(0);
-			ed.setMaxWidth(getResources().getDisplayMetrics().widthPixels);
-		} else {
-			ed.setMaxWidth(Integer.MAX_VALUE);
-		}
+		ed.setMinWidth(0);
+		ed.setMaxWidth(Integer.MAX_VALUE);
         ed.setHint("Saisissez votre texte ici...");
         ed.setBackgroundResource(android.R.color.transparent);
         // Marquer l'onglet comme modifié (le texte vit dans l'EditText)
@@ -631,7 +627,38 @@ public class MainActivity extends Activity {
         onglets.add(onglet);
         afficherOnglet(onglets.size() - 1);
         actualiserOnglets();
+		actualiserLargeurs();
     }
+	private void actualiserLargeurs() {
+		conteneurEditeur.post(new Runnable() {
+				@Override
+				public void run() {
+					int largeur = conteneurEditeur.getWidth() - conteneurEditeur.getPaddingLeft() - conteneurEditeur.getPaddingRight();
+					if (largeur <= 0) {return;}
+					for (int i = 0; i < onglets.size(); i++) {
+						Onglet o = onglets.get(i);
+						if (o.vue == null) {continue;}
+						if (retourLigne) {
+							o.vue.setMinWidth(0);
+							o.vue.setMaxWidth(Integer.MAX_VALUE);
+							o.vue.setLayoutParams(new ScrollView.LayoutParams(largeur, ScrollView.LayoutParams.WRAP_CONTENT));
+						} else {
+							o.vue.setMinWidth(largeur);
+							o.vue.setMaxWidth(Integer.MAX_VALUE);
+							o.vue.setLayoutParams(new ScrollView.LayoutParams(ScrollView.LayoutParams.WRAP_CONTENT, ScrollView.LayoutParams.WRAP_CONTENT));
+						}
+						o.vue.requestLayout();
+						o.scrollVue.requestLayout();
+						o.scrollHorizontal.requestLayout();
+					}
+				}
+			});
+	}
+	@Override
+	public void onWindowFocusChanged(boolean hasFocus) {
+		super.onWindowFocusChanged(hasFocus);
+		if (hasFocus) {actualiserLargeurs();}
+	}
     private void afficherOnglet(int index) {
         if (index < 0 || index >= onglets.size()) {
             return;
@@ -666,31 +693,21 @@ public class MainActivity extends Activity {
 			onglet.scrollVue.setFillViewport(true);
 			onglet.scrollVue.setVerticalScrollBarEnabled(true);
 			onglet.scrollVue.setScrollbarFadingEnabled(false);
-			onglet.scrollVue.setMinimumWidth(getResources().getDisplayMetrics().widthPixels);
             // Définir la largeur de l'éditeur
-			onglet.vue.setLayoutParams(
-				new ScrollView.LayoutParams(
-					retourLigne
-					? ScrollView.LayoutParams.MATCH_PARENT
-					: ScrollView.LayoutParams.WRAP_CONTENT,
-					ScrollView.LayoutParams.WRAP_CONTENT));
+			onglet.vue.setLayoutParams(new ScrollView.LayoutParams(retourLigne 	? ScrollView.LayoutParams.MATCH_PARENT : ScrollView.LayoutParams.WRAP_CONTENT, ScrollView.LayoutParams.WRAP_CONTENT));
             // Ajouter l'EditText dans le ScrollView vertical
 			onglet.scrollVue.addView(onglet.vue);
             // Ajouter le ScrollView vertical dans le ScrollView horizontal
-			onglet.scrollHorizontal.addView(
-				onglet.scrollVue,
-				new HorizontalScrollView.LayoutParams(
-					HorizontalScrollView.LayoutParams.WRAP_CONTENT,
-					HorizontalScrollView.LayoutParams.MATCH_PARENT
-				)
-			);
+			onglet.scrollHorizontal.addView(onglet.scrollVue, new HorizontalScrollView.LayoutParams(HorizontalScrollView.LayoutParams.WRAP_CONTENT, HorizontalScrollView.LayoutParams.MATCH_PARENT));
             // Ajouter le ScrollView horizontal dans le FrameLayout
-			conteneurEditeur.addView(
-				onglet.scrollHorizontal,
-				new FrameLayout.LayoutParams(
-					FrameLayout.LayoutParams.MATCH_PARENT,
-					FrameLayout.LayoutParams.MATCH_PARENT
-				)
+			conteneurEditeur.addView(onglet.scrollHorizontal, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+			conteneurEditeur.addOnLayoutChangeListener(
+				new View.OnLayoutChangeListener() {
+					@Override
+					public void onLayoutChange(View v, int left, int top, int right, int bottom, int oldLeft, int oldTop, int oldRight,	int oldBottom) {
+						if (right - left != oldRight - oldLeft) {actualiserLargeurs();}
+					}
+				}
 			);
 		}
         // Afficher uniquement le conteneur de l'onglet actif
