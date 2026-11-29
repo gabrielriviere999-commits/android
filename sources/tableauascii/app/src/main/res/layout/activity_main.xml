@@ -136,7 +136,8 @@
                     android:padding="8dp"
                     android:gravity="top|left"
                     android:ellipsize="none"
-                    android:typeface="monospace"/>
+                    android:typeface="monospace"
+					android:textIsSelectable="true"/>
             </HorizontalScrollView>
         </ScrollView>
     </LinearLayout>
