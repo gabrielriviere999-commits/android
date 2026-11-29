@@ -8,8 +8,7 @@
         android:label="Arbo"
         android:icon="@drawable/ic_launcher"
 		android:theme="@style/AppTheme.Translucent"
-        android:allowBackup="true"
-		android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout">
+        android:allowBackup="true">
         <activity
 			android:name=".MainActivity">
             <intent-filter>
