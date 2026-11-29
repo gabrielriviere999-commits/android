@@ -83,7 +83,6 @@ public class TableauCsv {
 					if (!valeurLargeur.isEmpty()) {
 						try {largeur = Integer.parseInt(valeurLargeur);
 						} catch (Exception e) {largeur = 120;}
-						if (largeur > 0 && largeur < 10) {largeur = 10;}
 					}
 					int style = spinnerStyle.getSelectedItemPosition();
 					// Enregistrer les paramètres
