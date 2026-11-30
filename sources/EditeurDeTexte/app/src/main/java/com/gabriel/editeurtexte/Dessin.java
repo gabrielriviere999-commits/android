@@ -47,7 +47,7 @@ public final class Dessin {
     private Dessin(EditText e) {
         editor = e;
         activity = (Activity) e.getContext();
-        editor.getOverlay().add(apercu);
+        if (android.os.Build.VERSION.SDK_INT >= 18) {editor.getOverlay().add(apercu);}
         mesure.setAntiAlias(false);
         editor.setOnTouchListener(new View.OnTouchListener() {
 				@Override public boolean onTouch(View v, MotionEvent event) {
