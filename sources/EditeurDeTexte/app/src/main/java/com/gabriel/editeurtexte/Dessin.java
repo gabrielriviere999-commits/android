@@ -835,6 +835,7 @@ public final class Dessin {
 		for (int y = 0; y < hauteur; y++) {
 			for (int x = 0; x < largeur; x++) {
 				char ch = source[y][x];
+				if (miroirCopie && ch == ' ') {continue;}
 				int cibleX;
 				int cibleY;
 				if (horizontal) {
@@ -844,15 +845,9 @@ public final class Dessin {
 					cibleX = destinationX + x;
 					cibleY = destinationY + hauteur - 1 - y;
 				}
-				// Agrandir le document si nécessaire
-				while (lignes.size() <= cibleY) {
-					lignes.add("");
-				}
-				StringBuilder ligne =
-					new StringBuilder(lignes.get(cibleY));
-				while (ligne.length() <= cibleX) {
-					ligne.append(' ');
-				}
+				while (lignes.size() <= cibleY) {lignes.add("");}
+				StringBuilder ligne = new StringBuilder(lignes.get(cibleY));
+				while (ligne.length() <= cibleX) {ligne.append(' ');}
 				ligne.setCharAt(cibleX, ch);
 				lignes.set(cibleY, ligne.toString());
 			}
