@@ -25,6 +25,11 @@ import android.text.InputType;
 import android.text.TextWatcher;
 import android.text.Editable;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -44,6 +49,10 @@ public class ExplorateurFichiers {
     private ArrayList<File> fichiersSelectionnes = new ArrayList<File>();
     private File dossierActuel;
     private boolean afficherFichiersCaches = false;
+    // Éléments à copier ou déplacer
+    private ArrayList<File> elementsEnAttente = new ArrayList<File>();
+    private boolean modeDeplacement = false;
+    private Button boutonColler;
     public ExplorateurFichiers(
         Activity activity,
         FichierListener listener) {
@@ -144,6 +153,9 @@ public class ExplorateurFichiers {
         // Bouton Nouveau fichier
         Button boutonNouveauFichier = new Button(activity);
         boutonNouveauFichier.setText("+ Fichier");
+        // Bouton Coller
+        boutonColler = new Button(activity);
+        boutonColler.setText("Coller");
         // Ajout des six boutons sur la même ligne
         boutons.addView(boutonParent);
         boutons.addView(boutonActualiser);
@@ -151,6 +163,7 @@ public class ExplorateurFichiers {
         boutons.addView(boutonStockage);
         boutons.addView(boutonNouveauDossier);
         boutons.addView(boutonNouveauFichier);
+        boutons.addView(boutonColler);
         // Ajout de la ligne dans le défilement
         defilement.addView(boutons);
         // Ajout du défilement dans l'interface
@@ -225,18 +238,19 @@ public class ExplorateurFichiers {
         boutonNouveauDossier.setOnClickListener(
             new View.OnClickListener() {
                 @Override
-                public void onClick(View v) {
-                    demanderNom(true);
-                }
+                public void onClick(View v) {demanderNom(true);}
             }
         );
-
         boutonNouveauFichier.setOnClickListener(
             new View.OnClickListener() {
                 @Override
-                public void onClick(View v) {
-                    demanderNom(false);
-                }
+                public void onClick(View v) {demanderNom(false);}
+            }
+        );
+        boutonColler.setOnClickListener(
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {collerElements();}
             }
         );
         listeView.setOnItemClickListener(
@@ -402,14 +416,24 @@ public class ExplorateurFichiers {
         else {boutonStockage.setText("Stockage Interne");}
     }
     private void afficherMenuFichier(final File fichier) {
-        final String[] options = {"Renommer", "Supprimer"};
+
+        final String[] options = {
+            "Ouvrir les informations",
+            "Renommer",
+            "Copier",
+            "Déplacer",
+            "Supprimer"
+        };
         AlertDialog.Builder builder = new AlertDialog.Builder(activity);
         builder.setTitle(fichier.getName());
         builder.setItems(options, new DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(DialogInterface dialog, int which) {
-                    if (which == 0) {renommerFichier(fichier);}
-                    else if (which == 1) {confirmerSuppression(fichier);}
+                    if (which == 0) {afficherInformations(fichier);}
+                    else if (which == 1) {renommerFichier(fichier);}
+                    else if (which == 2) {preparerCopie(fichier);}
+                    else if (which == 3) {preparerDeplacement(fichier);}
+                    else if (which == 4) {confirmerSuppression(fichier);}
                 }
             });
         builder.show();
@@ -488,6 +512,188 @@ public class ExplorateurFichiers {
             }
         }
         return fichier.delete();
+    }
+    private void preparerCopie(File fichier) {
+        elementsEnAttente.clear();
+        if (fichiersSelectionnes.size() > 1 && fichiersSelectionnes.contains(fichier)) {elementsEnAttente.addAll(fichiersSelectionnes);}
+        else {elementsEnAttente.add(fichier);}
+        modeDeplacement = false;
+        actualiserBoutonColler();
+        String message = elementsEnAttente.size() + " élément(s) prêt(s) à être copié(s).";
+        Toast.makeText(activity, message, Toast.LENGTH_SHORT).show();
+    }
+    private void preparerDeplacement(File fichier) {
+        elementsEnAttente.clear();
+        if (fichiersSelectionnes.size() > 1 && fichiersSelectionnes.contains(fichier)) {elementsEnAttente.addAll(fichiersSelectionnes);}
+        else {elementsEnAttente.add(fichier);}
+        modeDeplacement = true;
+        actualiserBoutonColler();
+        String message = elementsEnAttente.size() + " élément(s) prêt(s) à être déplacé(s).";
+        Toast.makeText(activity, message, Toast.LENGTH_SHORT).show();
+    }
+    private void actualiserBoutonColler() {
+        if (boutonColler == null) {return;}
+        if (elementsEnAttente.size() == 0) {
+            boutonColler.setText("Coller");
+            boutonColler.setEnabled(false);
+        } else {
+            if (modeDeplacement) {boutonColler.setText("Coller (Déplacer)");}
+            else {boutonColler.setText("Coller (Copier)");}
+            boutonColler.setEnabled(true);
+        }
+    }
+    private void collerElements() {
+        if (elementsEnAttente.size() == 0) {
+            Toast.makeText(activity, "Aucun élément à coller.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final ArrayList<File> elements = new ArrayList<File>(elementsEnAttente);
+        final boolean deplacement = modeDeplacement;
+        int[] compteurs = new int[2];
+        // compteurs[0] = réussites
+        // compteurs[1] = échecs
+        traiterElementCollage(elements, 0, deplacement, compteurs);
+    }
+    private void traiterElementCollage(
+        final ArrayList<File> elements,
+        final int position,
+        final boolean deplacement,
+        final int[] compteurs) {
+        if (position >= elements.size()) {
+            elementsEnAttente.clear();
+            modeDeplacement = false;
+            actualiserBoutonColler();
+            afficherDossier();
+            String message = compteurs[0] + " élément(s) collé(s).";
+            if (compteurs[1] > 0) {message += " " + compteurs[1] + " échec(s) ou élément(s) ignoré(s).";}
+            Toast.makeText(activity, message, Toast.LENGTH_LONG).show();
+            return;
+        }
+        final File source = elements.get(position);
+        final File destination = new File(dossierActuel, source.getName());
+        String cheminSource = source.getAbsolutePath();
+        String cheminDestination = destination.getAbsolutePath();
+        // Empêcher de coller un dossier dans lui-même
+        if (cheminDestination.equals(cheminSource) ||
+            cheminDestination.startsWith(cheminSource + File.separator)) {
+            compteurs[1]++;
+            traiterElementCollage(elements, position + 1, deplacement, compteurs);
+            return;
+        }
+        if (!source.exists()) {
+            compteurs[1]++;
+            traiterElementCollage(elements, position + 1, deplacement, compteurs);
+            return;
+        }
+        // Aucun conflit : collage direct
+        if (!destination.exists()) {
+            boolean resultat = executerCollage(source, destination, deplacement);
+            if (resultat) {
+                compteurs[0]++;
+                fichiersSelectionnes.remove(source);
+            } else {compteurs[1]++;}
+            traiterElementCollage(elements, position + 1, deplacement, compteurs);
+            return;
+        }
+        // Un élément porte déjà ce nom
+        new AlertDialog.Builder(activity)
+            .setTitle("Élément existe déjà")
+            .setMessage("Un élément portant ce nom existe déjà dans le dossier de destination.")
+            .setPositiveButton("Remplacer",
+            new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    if (destination.exists()) {supprimerRecursivement(destination);}
+                    boolean resultat = executerCollage(source, destination, deplacement);
+                    if (resultat) {
+                        compteurs[0]++;
+                        fichiersSelectionnes.remove(source);
+                    } else {compteurs[1]++;}
+                    traiterElementCollage(elements, position + 1, deplacement, compteurs);
+                }
+            })
+            .setNegativeButton("Ignorer",
+            new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    compteurs[1]++;
+                    traiterElementCollage(elements, position + 1, deplacement, compteurs);
+                }
+            })
+            .setCancelable(false)
+            .show();
+    }
+    private boolean executerCollage(
+        File source,
+        File destination,
+        boolean deplacement) {
+        boolean resultat = copierRecursivement(source, destination);
+        if (!resultat) {return false;}
+        if (deplacement) {
+            if (!supprimerRecursivement(source)) {return false;}
+        }
+        return true;
+    }
+    private File trouverNomDisponible(File source, File destination) {
+        File parent = destination.getParentFile();
+        String nom = destination.getName();
+        String base = nom;
+        String extension = "";
+        if (source.isFile()) {
+            int point = nom.lastIndexOf(".");
+            if (point > 0) {
+                base = nom.substring(0, point);
+                extension = nom.substring(point);
+            }
+        }
+        int numero = 1;
+        File nouvelleDestination;
+        do {
+            String nouveauNom = base + " (" + numero + ")" + extension;
+            nouvelleDestination = new File(parent, nouveauNom);
+            numero++;
+        } while (nouvelleDestination.exists());
+        return nouvelleDestination;
+    }
+    private boolean copierRecursivement(File source, File destination) {
+        if (source.isDirectory()) {
+            if (!destination.mkdir()) {return false;}
+            File[] contenu = source.listFiles();
+            if (contenu == null) {
+                supprimerRecursivement(destination);
+                return false;
+            }
+            for (int i = 0; i < contenu.length; i++) {
+                File nouvelElement = new File(destination, contenu[i].getName());
+                if (!copierRecursivement(contenu[i], nouvelElement)) {
+                    supprimerRecursivement(destination);
+                    return false;
+                }
+            }
+            return true;
+        }
+        InputStream entree = null;
+        OutputStream sortie = null;
+        try {
+            entree = new FileInputStream(source);
+            sortie = new FileOutputStream(destination);
+            byte[] tampon = new byte[8192];
+            int longueur;
+            while ((longueur = entree.read(tampon)) != -1) {sortie.write(tampon, 0, longueur);}
+            sortie.flush();
+            return true;
+        } catch (IOException e) {
+            try {destination.delete();}
+            catch (Exception ex) {}
+            return false;
+        } finally {
+            try {
+                if (entree != null) {entree.close();}
+            } catch (Exception e) {}
+            try {
+                if (sortie != null) {sortie.close();}
+            } catch (Exception e) {}
+        }
     }
     private void actualiserFiltre() {
         String recherche = champFiltre.getText().toString().toLowerCase(Locale.getDefault());
