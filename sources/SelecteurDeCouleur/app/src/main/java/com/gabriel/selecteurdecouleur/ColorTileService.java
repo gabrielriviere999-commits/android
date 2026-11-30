@@ -12,7 +12,7 @@ public class ColorTileService extends TileService {
         );
         Tile tile = getQsTile();
         if (tile != null) {
-            tile.setState(Tile.STATE_ACTIVE);
+            tile.setState(Tile.STATE_INACTIVE);
             tile.updateTile();
         }
         startActivityAndCollapse(intent);
