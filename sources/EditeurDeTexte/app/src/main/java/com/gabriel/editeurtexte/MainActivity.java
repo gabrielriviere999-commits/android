@@ -10,6 +10,8 @@ import android.content.Intent;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.pm.PackageManager;
+import android.content.BroadcastReceiver;
+import android.content.IntentFilter;
 import android.net.Uri;
 import android.view.View;
 import android.view.Gravity;
@@ -85,15 +87,33 @@ public class MainActivity extends Activity {
 			if (joystickX != 0 || joystickY != 0) {joystickHandler.postDelayed(this, 16);}
 		}
 	};
+    private BubbleReceiver bubbleReceiver;
 	@Override
 	protected void onDestroy() {
 		joystickHandler.removeCallbacks(joystickRunnable);
+        if (bubbleReceiver != null) {
+            bubbleReceiver.desinscrire(this);
+            bubbleReceiver = null;
+        }
 		super.onDestroy();
 	}
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        if (this instanceof BubbleActivity) {
+            bubbleReceiver = new BubbleReceiver();
+            bubbleReceiver.enregistrer(this, new BubbleReceiver.FichierListener() {
+                    @Override
+                    public void ouvrirFichier(String uri) {
+                        Intent nouvelIntent = new Intent();
+                        nouvelIntent.setAction("OPEN_BUBBLE");
+                        nouvelIntent.putExtra("FICHIER_URI", uri);
+                        traiterIntent(nouvelIntent);
+                    }
+                }
+            );
+        }
 		joystick = findViewById(R.id.joystick);
 		joystick.setJoystickListener(new JoystickView.JoystickListener() {
 				@Override
@@ -970,14 +990,24 @@ public class MainActivity extends Activity {
         if (intent == null) {return;}
         String action = intent.getAction();
         Uri uri = null;
+        // Ouverture normale depuis un explorateur
         if (Intent.ACTION_VIEW.equals(action) || Intent.ACTION_EDIT.equals(action)) {
             uri = intent.getData();
+            // Partage de fichier
         } else if (Intent.ACTION_SEND.equals(action)) {
             uri = (Uri) intent.getParcelableExtra(Intent.EXTRA_STREAM);
+            // Ouverture depuis le raccourci de la bulle
+        } else if ("OPEN_BUBBLE".equals(action)) {
+            String uriTexte = intent.getStringExtra("FICHIER_URI");
+            if (uriTexte != null && uriTexte.length() > 0) {uri = Uri.parse(uriTexte);}
         }
+        // Si un fichier a été transmis, l'ouvrir
         if (uri != null) {
             lireFichier(uri);
-        } else if (Intent.ACTION_SEND.equals(action)) {
+            return;
+        }
+        // Si c'est un partage de texte
+        if (Intent.ACTION_SEND.equals(action)) {
             CharSequence texte = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
             if (texte != null) {
                 nouveauOnglet();
