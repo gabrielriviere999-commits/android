@@ -110,11 +110,11 @@ public class ExplorateurFichiers {
         LinearLayout boutons = new LinearLayout(activity);
         boutons.setOrientation(LinearLayout.HORIZONTAL);
         Button boutonParent = new Button(activity);
-        boutonParent.setText("Parent");
+        boutonParent.setText("↑");
         Button boutonActualiser = new Button(activity);
         boutonActualiser.setText("Actualiser");
         Button boutonCaches = new Button(activity);
-        boutonCaches.setText("Caches");
+        boutonCaches.setText("Cachés");
         boutonStockage = new Button(activity);
         boutonStockage.setText("SD / Interne");
         boutons.addView(boutonParent);
