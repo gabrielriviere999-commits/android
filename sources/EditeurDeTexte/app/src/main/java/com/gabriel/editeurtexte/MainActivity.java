@@ -3,6 +3,8 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Bundle;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.Manifest;
 import android.content.Intent;
 import android.content.Context;
@@ -59,10 +61,51 @@ public class MainActivity extends Activity {
 	private boolean retourLigne = true;
     private static final int REQUEST_OPEN = 100;
     private static final int REQUEST_STORAGE = 101;
+	private JoystickView joystick;
+	private Handler joystickHandler = new Handler(Looper.getMainLooper());
+	private float joystickX = 0;
+	private float joystickY = 0;
+	private final Runnable joystickRunnable = new Runnable() {
+		@Override
+		public void run() {
+			if (onglets != null && ongletActif >= 0
+                && ongletActif < onglets.size()) {
+				// Vitesse du défilement
+				int vitesseMax = 25;
+				int deplacementX = (int) (joystickX * vitesseMax);
+				int deplacementY = (int) (joystickY * vitesseMax);
+				// Récupération des vues de l'onglet actif
+				if (onglets.get(ongletActif).scrollVue != null) {
+					onglets.get(ongletActif).scrollVue.scrollBy(0, deplacementY);
+				}
+				if (onglets.get(ongletActif).scrollHorizontal != null) {
+					onglets.get(ongletActif).scrollHorizontal.scrollBy(deplacementX, 0);
+				}
+			}
+			if (joystickX != 0 || joystickY != 0) {joystickHandler.postDelayed(this, 16);}
+		}
+	};
+	@Override
+	protected void onDestroy() {
+		joystickHandler.removeCallbacks(joystickRunnable);
+		super.onDestroy();
+	}
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+		joystick = findViewById(R.id.joystick);
+		joystick.setJoystickListener(new JoystickView.JoystickListener() {
+				@Override
+				public void onMove(float x, float y) {
+					joystickX = x;
+					joystickY = y;
+					if (x != 0 || y != 0) {
+						joystickHandler.removeCallbacks(joystickRunnable);
+						joystickHandler.post(joystickRunnable);
+					} else {joystickHandler.removeCallbacks(joystickRunnable);}
+				}
+			});
         conteneurEditeur = (FrameLayout) findViewById(R.id.conteneurEditeur);
         layoutPrincipal = (LinearLayout) findViewById(R.id.layoutPrincipal);
         listeOnglets = (LinearLayout) findViewById(R.id.listeOnglets);
