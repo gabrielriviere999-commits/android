@@ -324,11 +324,32 @@ public final class Dessin {
         int row = Math.max(0, (int)((y + editor.getScrollY() - editor.getTotalPaddingTop()) / hauteurLigne()));
         return new int[]{col,row};
     }
+	private void placerCurseur(int x, int y) {
+		android.text.Editable texte = editor.getText();
+		int debut = 0;
+		// Trouver le début de la ligne touchée
+		for (int i = 0; i < y; i++) {
+			int nouvelleLigne = texte.toString().indexOf('\n', debut);
+			if (nouvelleLigne == -1) {
+				debut = texte.length();
+				break;
+			}
+			debut = nouvelleLigne + 1;
+		}
+		// Trouver la fin de la ligne
+		int fin = texte.toString().indexOf('\n', debut);
+		if (fin == -1) {fin = texte.length();}
+		// Positionner le curseur à la colonne touchée
+		int position = Math.min(debut + x, fin);
+		editor.requestFocus();
+		editor.setSelection(position);
+	}
     private void traiterTouch(MotionEvent e) {
         int action = e.getActionMasked();
         int[] c = cellule(e.getX(), e.getY());
         int x = c[0], y = c[1];
         if (action == MotionEvent.ACTION_DOWN) {
+			placerCurseur(x, y);
             dessinEnCours = lignes();
             baseGeste = new ArrayList<String>(dessinEnCours);
             sx = x; sy = y; ex = x; ey = y; dernierX = x; dernierY = y; geste = true;
