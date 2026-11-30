@@ -49,5 +49,65 @@
                 <data android:mimeType="text/*" />
             </intent-filter>
         </activity>
+        <!-- DEUXIEME ICONE : EDITEUR EN BULLE -->
+        <activity
+            android:name=".BubbleLauncherActivity"
+            android:label="Éditeur de texte - Bulle"
+            android:icon="@drawable/ic_launcher"
+            android:exported="true"
+            android:noHistory="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity="com.gabriel.editeurtexte.bubblelauncher"
+            android:launchMode="standard"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <!-- Icône d'accueil -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Ouverture de fichiers -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.EDIT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/*" />
+            </intent-filter>
+            <!-- Fichiers texte -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/*" />
+            </intent-filter>
+            <!-- Fichiers JSON -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/json" />
+            </intent-filter>
+            <!-- Fichiers XML -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/xml" />
+            </intent-filter>
+            <!-- Partage de fichiers -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/*" />
+            </intent-filter>
+        </activity>
+        <!-- ACTIVITE AFFICHÉE DANS LA BULLE -->
+        <activity
+            android:name=".BubbleActivity"
+            android:label="Éditeur de texte"
+            android:exported="false"
+            android:allowEmbedded="true"
+            android:resizeableActivity="true"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
+            android:windowSoftInputMode="adjustResize"
+            android:launchMode="singleTop"
+            android:taskAffinity="com.gabriel.editeurtexte.bubble" />
     </application>
 </manifest>
