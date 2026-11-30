@@ -4,26 +4,13 @@ import android.service.quicksettings.TileService;
 import android.content.Intent;
 public class ColorTileService extends TileService {
     @Override
-    public void onStartListening() {
-        super.onStartListening();
-        Tile tile = getQsTile();
-        if (tile != null) {
-            tile.setLabel("Extraire texte");
-            tile.setState(Tile.STATE_INACTIVE);
-            tile.updateTile();
-        }
-    }
-    @Override
     public void onClick() {
         super.onClick();
-        Intent intent = new Intent(
-            this,
-            MainActivity.class
-        );
-        intent.addFlags(
+        Intent i = new Intent(this, MainActivity.class);
+        i.addFlags(
             Intent.FLAG_ACTIVITY_NEW_TASK |
             Intent.FLAG_ACTIVITY_CLEAR_TOP
         );
-        startActivityAndCollapse(intent);
+        startActivityAndCollapse(i);
     }
 }
