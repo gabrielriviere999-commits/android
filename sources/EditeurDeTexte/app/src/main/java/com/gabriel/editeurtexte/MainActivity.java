@@ -393,11 +393,8 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(
             requestCode, permissions, grantResults);
         if (requestCode == REQUEST_STORAGE) {
-            if (grantResults.length > 0
-                && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                Toast.makeText(this,
-                               "Autorisation de lecture accordée",
-                               Toast.LENGTH_SHORT).show();
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                Toast.makeText(this, "Autorisation de lecture accordée", Toast.LENGTH_SHORT).show();
             }
         }
     }
@@ -989,25 +986,74 @@ public class MainActivity extends Activity {
     private void traiterIntent(Intent intent) {
         if (intent == null) {return;}
         String action = intent.getAction();
-        Uri uri = null;
+        ArrayList<Uri> fichiers = new ArrayList<Uri>();
         // Ouverture normale depuis un explorateur
         if (Intent.ACTION_VIEW.equals(action) || Intent.ACTION_EDIT.equals(action)) {
-            uri = intent.getData();
-            // Partage de fichier
-        } else if (Intent.ACTION_SEND.equals(action)) {
-            uri = (Uri) intent.getParcelableExtra(Intent.EXTRA_STREAM);
-            // Ouverture depuis le raccourci de la bulle
-        } else if ("OPEN_BUBBLE".equals(action)) {
-            String uriTexte = intent.getStringExtra("FICHIER_URI");
-            if (uriTexte != null && uriTexte.length() > 0) {uri = Uri.parse(uriTexte);}
+            Uri uri = intent.getData();
+            if (uri != null) {fichiers.add(uri);}
         }
-        // Si un fichier a été transmis, l'ouvrir
-        if (uri != null) {
-            lireFichier(uri);
+        // Partage d'un seul fichier
+        else if (Intent.ACTION_SEND.equals(action)) {
+            Uri uri = (Uri) intent.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (uri != null) {fichiers.add(uri);}
+        }
+        // Partage de plusieurs fichiers
+        else if (Intent.ACTION_SEND_MULTIPLE.equals(action)) {
+            ArrayList<Uri> liste = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+            if (liste != null) {
+                for (int i = 0; i < liste.size(); i++) {
+                    Uri uri = liste.get(i);
+                    if (uri != null && !fichiers.contains(uri)) {fichiers.add(uri);}
+                }
+            }
+        }
+        // Ouverture depuis le raccourci de la bulle
+        else if ("OPEN_BUBBLE".equals(action)) {
+            // Récupérer les URI du raccourci de la bulle (tableau)
+            String[] tableauFichiers = intent.getStringArrayExtra("FICHIERS_URI");
+            if (tableauFichiers != null) {
+                for (int i = 0; i < tableauFichiers.length; i++) {
+                    String texte = tableauFichiers[i];
+                    if (texte != null && texte.length() > 0) {
+                        Uri uri = Uri.parse(texte);
+                        if (!fichiers.contains(uri)) {fichiers.add(uri);}
+                    }
+                }
+            }
+            // Compatibilité avec les anciens envois sous forme de liste
+            ArrayList<String> listeTexte = intent.getStringArrayListExtra("FICHIERS_URI");
+            if (listeTexte != null) {
+                for (int i = 0; i < listeTexte.size(); i++) {
+                    String texte = listeTexte.get(i);
+                    if (texte != null && texte.length() > 0) {
+                        Uri uri = Uri.parse(texte);
+                        if (!fichiers.contains(uri)) {fichiers.add(uri);}
+                    }
+                }
+            }
+            // Compatibilité avec l'ancien système à fichier unique
+            String uriTexte = intent.getStringExtra("FICHIER_URI");
+            if (uriTexte != null && uriTexte.length() > 0) {
+                Uri uri = Uri.parse(uriTexte);
+                if (!fichiers.contains(uri)) {fichiers.add(uri);}
+            }
+        }
+        // Récupérer également les URI de ClipData
+        if (intent.getClipData() != null) {
+            android.content.ClipData clip = intent.getClipData();
+            for (int i = 0; i < clip.getItemCount(); i++) {
+                Uri uri = clip.getItemAt(i).getUri();
+                if (uri != null && !fichiers.contains(uri)) {fichiers.add(uri);}
+            }
+        }
+        // Ouvrir tous les fichiers dans des onglets séparés
+        if (fichiers.size() > 0) {
+            for (int i = 0; i < fichiers.size(); i++) {lireFichier(fichiers.get(i));}
             return;
         }
         // Si c'est un partage de texte
-        if (Intent.ACTION_SEND.equals(action)) {
+        if (Intent.ACTION_SEND.equals(action)
+            || Intent.ACTION_SEND_MULTIPLE.equals(action)) {
             CharSequence texte = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
             if (texte != null) {
                 nouveauOnglet();

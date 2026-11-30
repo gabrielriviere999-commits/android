@@ -6,21 +6,24 @@ import android.app.Person;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.ClipData;
 import android.net.Uri;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.graphics.drawable.Icon;
 import android.os.Build;
+import java.util.ArrayList;
 import java.util.Collections;
 public class BubbleHelper {
     private static final String CHANNEL_ID = "editeur_bulle";
     private static final String SHORTCUT_ID = "editeur_bulle_shortcut";
     private static final int NOTIFICATION_ID = 1001;
-    public static void creerBulle(Context context) {creerBulle(context, null);}
+    public static void creerBulle(Context context) {
+        creerBulle(context, null);
+    }
     public static void creerBulle(Context context, Intent fichierIntent) {
         if (Build.VERSION.SDK_INT < 30) {return;}
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-        // Création du canal de notification
         NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Éditeur en bulle", NotificationManager.IMPORTANCE_HIGH);
         channel.setDescription("Éditeur de texte en bulle");
         channel.setAllowBubbles(true);
@@ -29,25 +32,55 @@ public class BubbleHelper {
         Intent intent = new Intent(context, BubbleActivity.class);
         intent.setAction("OPEN_BUBBLE");
         if (fichierIntent != null) {
-            Uri uriFichier = fichierIntent.getData();
-            // Récupérer également les fichiers partagés
-            if (uriFichier == null &&
-                Intent.ACTION_SEND.equals(fichierIntent.getAction())) {
-                Object extra = fichierIntent.getParcelableExtra(Intent.EXTRA_STREAM);
-                if (extra instanceof Uri) {uriFichier = (Uri) extra;}
+            ArrayList<Uri> fichiers = new ArrayList<Uri>();
+            Uri uri = fichierIntent.getData();
+            if (uri != null) {fichiers.add(uri);}
+            // Partage d'un fichier
+            if (Intent.ACTION_SEND.equals(fichierIntent.getAction())) {
+                Uri u = (Uri) fichierIntent.getParcelableExtra(Intent.EXTRA_STREAM);
+                if (u != null && !fichiers.contains(u)) {fichiers.add(u);}
             }
-            if (uriFichier != null) {intent.putExtra("FICHIER_URI", uriFichier.toString());}
-            if (fichierIntent.getType() != null) {intent.putExtra("FICHIER_TYPE", fichierIntent.getType());}
+            // Partage de plusieurs fichiers
+            if (Intent.ACTION_SEND_MULTIPLE.equals(fichierIntent.getAction())) {
+                ArrayList<Uri> liste = fichierIntent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+                if (liste != null) {
+                    for (int i = 0; i < liste.size(); i++) {
+                        Uri u = liste.get(i);
+                        if (u != null && !fichiers.contains(u)) {fichiers.add(u);}
+                    }
+                }
+            }
+            // Récupérer également ClipData
+            ClipData clip = fichierIntent.getClipData();
+            if (clip != null) {
+                for (int i = 0; i < clip.getItemCount(); i++) {
+                    Uri u = clip.getItemAt(i).getUri();
+                    if (u != null && !fichiers.contains(u)) {fichiers.add(u);}
+                }
+            }
+            ArrayList<String> fichiersTexte = new ArrayList<String>();
+            for (int i = 0; i < fichiers.size(); i++) {fichiersTexte.add(fichiers.get(i).toString());}
+            if (fichiersTexte.size() > 0) {
+                String[] tableauFichiers = fichiersTexte.toArray(new String[fichiersTexte.size()]);
+                intent.putExtra("FICHIERS_URI", tableauFichiers);
+            }
+            if (fichierIntent.getType() != null) {
+                intent.putExtra("FICHIER_TYPE", fichierIntent.getType());
+            }
             intent.putExtra("FICHIER_ACTION", fichierIntent.getAction());
         }
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
         // Création ou mise à jour du raccourci
         ShortcutInfo shortcut = new ShortcutInfo.Builder(context, SHORTCUT_ID)
             .setShortLabel("Éditeur")
             .setLongLabel("Éditeur de texte")
-            .setIcon(Icon.createWithResource(context, R.drawable.ic_launcher))
+            .setIcon(
+            Icon.createWithResource(context, R.drawable.ic_launcher))
             .setIntent(intent)
-            .setActivity(new ComponentName(context, BubbleLauncherActivity.class))
+            .setActivity(
+            new ComponentName(context, BubbleLauncherActivity.class))
             .setLongLived(true)
             .setCategories(
             Collections.singleton("android.shortcut.conversation"))
@@ -71,7 +104,7 @@ public class BubbleHelper {
             .setContentTitle("Éditeur de texte")
             .setContentText(
             fichierIntent != null
-            ? "Ouverture du fichier dans l'éditeur"
+            ? "Ouverture des fichiers dans l'éditeur"
             : "Ouvrir l'éditeur"
         )
             .setCategory(Notification.CATEGORY_MESSAGE)
@@ -83,7 +116,6 @@ public class BubbleHelper {
             .setBubbleMetadata(bubble)
             .setShowWhen(false)
             .build();
-        // Affichage de la bulle
         manager.notify(NOTIFICATION_ID, notification);
     }
 }
