@@ -14,6 +14,7 @@ import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.HorizontalScrollView;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -24,6 +25,7 @@ import android.widget.EditText;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.text.Editable;
+import java.text.SimpleDateFormat;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -34,6 +36,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Locale;
+import java.util.Date;
+import java.security.MessageDigest;
 public class ExplorateurFichiers {
     public interface FichierListener {void fichierSelectionne(File fichier);}
     private Activity activity;
@@ -418,7 +422,7 @@ public class ExplorateurFichiers {
     private void afficherMenuFichier(final File fichier) {
 
         final String[] options = {
-            "Ouvrir les informations",
+            "Informations",
             "Renommer",
             "Copier",
             "Déplacer",
@@ -706,19 +710,67 @@ public class ExplorateurFichiers {
     }
     // --- INFORMATIONS SUR UN FICHIER --- //
     private void afficherInformations(File fichier) {
-        String type;
-        if (fichier.isDirectory()) {type = "Dossier";}
-        else {type = "Fichier";}
-        String message =
-            "Nom : " + fichier.getName()
-            + "\nType : " + type
-            + "\nChemin : " + fichier.getAbsolutePath()
-            + "\nTaille : " + fichier.length() + " octets"
-            + "\nModifié : " + fichier.lastModified();
+        String nom = fichier.getName();
+        String chemin = fichier.getAbsolutePath();
+        String tailleFichier = "Indisponible";
+        String md5 = "Indisponible";
+        String dateModification = "Indisponible";
+        String type = fichier.isDirectory() ? "Dossier" : "Fichier";
+        if (fichier.exists()) {
+            if (fichier.isFile()) {
+                long taille = fichier.length();
+                tailleFichier = String.format(Locale.getDefault(), "%.2f Ko", taille / 1024.0);
+                try {
+                    md5 = calculerMD5(fichier);
+                } catch (Exception e) {md5 = "Erreur de calcul";}
+            }
+            dateModification = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(new Date(fichier.lastModified()));
+        }
+        // Créer la fenêtre d'informations
+        LinearLayout layout = new LinearLayout(activity);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(25, 15, 25, 15);
+        TextView infos = new TextView(activity);
+        infos.setText(
+            "Type : " + type +
+            "\n\nNom : " + nom +
+            "\n\nChemin : " + chemin +
+            "\n\nTaille : " + tailleFichier +
+            "\n\nMD5 : " + md5 +
+            "\n\nDate de modification : " + dateModification
+        );
+        infos.setTextSize(14);
+        infos.setTextIsSelectable(true);
+        infos.setPadding(5, 5, 5, 5);
+        layout.addView(infos);
+        ScrollView scroll = new ScrollView(activity);
+        scroll.addView(layout);
         new AlertDialog.Builder(activity)
             .setTitle("Informations")
-            .setMessage(message)
-            .setPositiveButton("OK", null)
+            .setView(scroll)
+            .setPositiveButton("Fermer", null)
             .show();
+    }
+    // Calculer le MD5 d'un fichier
+    private String calculerMD5(File fichier) throws Exception {
+        InputStream input = new FileInputStream(fichier);
+        try {
+            return calculerMD5(input);
+        } finally {input.close();}
+    }
+    // Calculer le MD5 à partir d'un flux
+    private String calculerMD5(InputStream input) throws Exception {
+        MessageDigest digest = MessageDigest.getInstance("MD5");
+        byte[] buffer = new byte[8192];
+        int longueur;
+        try {
+            while ((longueur = input.read(buffer)) != -1) {digest.update(buffer, 0, longueur);}
+        } finally {input.close();}
+        byte[] hash = digest.digest();
+        StringBuilder resultat = new StringBuilder();
+        for (byte b : hash) {
+            resultat.append(String.format(Locale.US, "%02x", b & 0xff));
+        }
+        return resultat.toString();
     }
 }
