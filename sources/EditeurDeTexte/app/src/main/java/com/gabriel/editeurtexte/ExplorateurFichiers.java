@@ -9,17 +9,26 @@ import android.os.Build;
 import android.os.Environment;
 import android.provider.Settings;
 import android.view.View;
+import android.view.Gravity;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.widget.BaseAdapter;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.text.Editable;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Locale;
 public class ExplorateurFichiers {
     public interface FichierListener {void fichierSelectionne(File fichier);}
     private Activity activity;
@@ -29,7 +38,10 @@ public class ExplorateurFichiers {
     private ListView listeView;
     private Button boutonStockage;
     private ArrayList<File> fichiers;
-    private ArrayAdapter<String> adapter;
+    private ArrayList<File> fichiersFiltres = new ArrayList<File>();
+    private EditText champFiltre;
+    private BaseAdapter adapter;
+    private ArrayList<File> fichiersSelectionnes = new ArrayList<File>();
     private File dossierActuel;
     private boolean afficherFichiersCaches = false;
     public ExplorateurFichiers(
@@ -107,21 +119,57 @@ public class ExplorateurFichiers {
         texteChemin = new TextView(activity);
         texteChemin.setTextSize(13);
         principal.addView(texteChemin);
+        // Barre horizontale défilante
+        HorizontalScrollView defilement = new HorizontalScrollView(activity);
+        defilement.setHorizontalScrollBarEnabled(true);
+        defilement.setFillViewport(false);
+        // Ligne contenant les six boutons
         LinearLayout boutons = new LinearLayout(activity);
         boutons.setOrientation(LinearLayout.HORIZONTAL);
+        // Bouton Parent
         Button boutonParent = new Button(activity);
         boutonParent.setText("↑");
+        // Bouton Actualiser
         Button boutonActualiser = new Button(activity);
         boutonActualiser.setText("Actualiser");
+        // Bouton Cachés
         Button boutonCaches = new Button(activity);
         boutonCaches.setText("Cachés");
+        // Bouton Stockage
         boutonStockage = new Button(activity);
         boutonStockage.setText("SD / Interne");
+        // Bouton Nouveau dossier
+        Button boutonNouveauDossier = new Button(activity);
+        boutonNouveauDossier.setText("+ Dossier");
+        // Bouton Nouveau fichier
+        Button boutonNouveauFichier = new Button(activity);
+        boutonNouveauFichier.setText("+ Fichier");
+        // Ajout des six boutons sur la même ligne
         boutons.addView(boutonParent);
         boutons.addView(boutonActualiser);
         boutons.addView(boutonCaches);
         boutons.addView(boutonStockage);
-        principal.addView(boutons);
+        boutons.addView(boutonNouveauDossier);
+        boutons.addView(boutonNouveauFichier);
+        // Ajout de la ligne dans le défilement
+        defilement.addView(boutons);
+        // Ajout du défilement dans l'interface
+        principal.addView(defilement);
+        // Champ de filtrage
+        champFiltre = new EditText(activity);
+        champFiltre.setSingleLine(true);
+        champFiltre.setTextSize(15);
+        champFiltre.setHint("Rechercher un fichier ou dossier...");
+        principal.addView(champFiltre);
+        champFiltre.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {actualiserFiltre();}
+                @Override
+                public void afterTextChanged(Editable s) {}
+            });
+        // Liste des fichiers
         listeView = new ListView(activity);
         principal.addView(listeView, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         AlertDialog.Builder constructeur = new AlertDialog.Builder(activity);
@@ -174,6 +222,23 @@ public class ExplorateurFichiers {
                     afficherDossier();
                 }
             });
+        boutonNouveauDossier.setOnClickListener(
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    demanderNom(true);
+                }
+            }
+        );
+
+        boutonNouveauFichier.setOnClickListener(
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    demanderNom(false);
+                }
+            }
+        );
         listeView.setOnItemClickListener(
             new AdapterView.OnItemClickListener() {
                 @Override
@@ -182,7 +247,7 @@ public class ExplorateurFichiers {
                     View view,
                     int position,
                     long id) {
-                    File fichier = fichiers.get(position);
+                    File fichier = fichiersFiltres.get(position);
                     if (fichier.isDirectory()) {
                         dossierActuel = fichier;
                         afficherDossier();
@@ -201,8 +266,8 @@ public class ExplorateurFichiers {
                     View view,
                     int position,
                     long id) {
-                    File fichier = fichiers.get(position);
-                    afficherInformations(fichier);
+                    File fichier = fichiersFiltres.get(position);
+                    afficherMenuFichier(fichier);
                     return true;
                 }
             }
@@ -240,14 +305,87 @@ public class ExplorateurFichiers {
     }
     // --- MISE A JOUR DE LA LISTE --- //
     private void mettreAJourListe() {
-        ArrayList<String> noms = new ArrayList<String>();
-        for (int i = 0; i < fichiers.size(); i++) {
-            File fichier = fichiers.get(i);
-            if (fichier.isDirectory()) {noms.add("[DOSSIER] " + fichier.getName());}
-            else {noms.add(fichier.getName());}
-        }
-        adapter = new ArrayAdapter<String>(activity, android.R.layout.simple_list_item_1, noms);
+        actualiserFiltre();
+        adapter = new BaseAdapter() {
+            @Override
+            public int getCount() {return fichiersFiltres.size();}
+            @Override
+            public Object getItem(int position) {return fichiersFiltres.get(position);}
+            @Override
+            public long getItemId(int position) {return position;}
+            @Override
+            public View getView(int position, View convertView, android.view.ViewGroup parent) {
+                final File fichier = fichiersFiltres.get(position);
+                LinearLayout ligne = new LinearLayout(activity);
+                ligne.setOrientation(LinearLayout.HORIZONTAL);
+                ligne.setGravity(Gravity.CENTER_VERTICAL);
+                ligne.setPadding(5, 5, 5, 5);
+                CheckBox caseSelection = new CheckBox(activity);
+                caseSelection.setFocusable(false);
+                caseSelection.setFocusableInTouchMode(false);
+                caseSelection.setChecked(fichiersSelectionnes.contains(fichier));
+                caseSelection.setOnCheckedChangeListener(
+                    new android.widget.CompoundButton.OnCheckedChangeListener() {
+                        @Override
+                        public void onCheckedChanged(
+                            android.widget.CompoundButton bouton,
+                            boolean coche) {
+                            if (coche) {
+                                if (!fichiersSelectionnes.contains(fichier)) {fichiersSelectionnes.add(fichier);}
+                            } else {fichiersSelectionnes.remove(fichier);}
+                        }
+                    }
+                );
+                TextView nom = new TextView(activity);
+                nom.setTextSize(16);
+                nom.setPadding(10, 5, 5, 5);
+                if (fichier.isDirectory()) {nom.setText("[DOSSIER] " + fichier.getName());
+                } else {nom.setText(fichier.getName());}
+                ligne.addView(caseSelection);
+                ligne.addView(nom, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+                return ligne;
+            }
+        };
         listeView.setAdapter(adapter);
+    }
+    private void demanderNom(final boolean dossier) {
+        final EditText saisie = new EditText(activity);
+        saisie.setSingleLine(true);
+        if (dossier) {saisie.setHint("Nom du dossier");}
+        else {saisie.setHint("Nom du fichier (exemple : texte.txt)");}
+        new AlertDialog.Builder(activity)
+            .setTitle(dossier ? "Nouveau dossier" : "Nouveau fichier")
+            .setView(saisie)
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Créer",
+            new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    String nom = saisie.getText().toString().trim();
+                    if (nom.length() == 0 || nom.contains("/") || nom.contains("\\")) {
+                        Toast.makeText(activity, "Nom invalide.", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    File nouveau = new File(dossierActuel, nom);
+                    if (nouveau.exists()) {
+                        Toast.makeText(activity, "Ce nom existe déjà.", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    try {
+                        boolean resultat;
+                        if (dossier) {resultat = nouveau.mkdir();}
+                        else {resultat = nouveau.createNewFile();}
+                        if (resultat) {
+                            Toast.makeText(activity, "Création réussie.", Toast.LENGTH_SHORT).show();
+                            afficherDossier();
+                        } else {Toast.makeText(activity, "Impossible de créer.", Toast.LENGTH_SHORT).show();}
+                    } catch (Exception e) {
+                        Toast.makeText(activity, "Erreur : " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                }
+            }
+        )
+            .show();
     }
     private void actualiserBoutonStockage() {
         File carteSD = trouverCarteSD();
@@ -263,14 +401,108 @@ public class ExplorateurFichiers {
         if (surCarteSD) {boutonStockage.setText("Carte SD");}
         else {boutonStockage.setText("Stockage Interne");}
     }
+    private void afficherMenuFichier(final File fichier) {
+        final String[] options = {"Renommer", "Supprimer"};
+        AlertDialog.Builder builder = new AlertDialog.Builder(activity);
+        builder.setTitle(fichier.getName());
+        builder.setItems(options, new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    if (which == 0) {renommerFichier(fichier);}
+                    else if (which == 1) {confirmerSuppression(fichier);}
+                }
+            });
+        builder.show();
+    }
+    private void renommerFichier(final File fichier) {
+        final EditText saisie = new EditText(activity);
+        saisie.setSingleLine(true);
+        saisie.setText(fichier.getName());
+        saisie.setSelection(saisie.getText().length());
+        new AlertDialog.Builder(activity)
+            .setTitle("Renommer")
+            .setView(saisie)
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Renommer",
+            new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    String nom = saisie.getText().toString().trim();
+                    if (nom.length() == 0 || nom.contains("/") || nom.contains("\\")) {
+                        Toast.makeText(activity, "Nom invalide.", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    File destination = new File(fichier.getParentFile(), nom);
+                    if (destination.exists()) {
+                        Toast.makeText(activity, "Ce nom existe déjà.", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    if (fichier.renameTo(destination)) {
+                        fichiersSelectionnes.remove(fichier);
+                        afficherDossier();
+                    } else {Toast.makeText(activity, "Impossible de renommer.", Toast.LENGTH_SHORT).show();}
+                }
+            }
+        )
+            .show();
+    }
+    private void confirmerSuppression(final File fichier) {
+        final ArrayList<File> aSupprimer = new ArrayList<File>();
+        // Si plusieurs éléments sont cochés, on les prend tous.
+        if (fichiersSelectionnes.size() > 1 && fichiersSelectionnes.contains(fichier)) {aSupprimer.addAll(fichiersSelectionnes);}
+        else {aSupprimer.add(fichier);}
+        int nombre = aSupprimer.size();
+        String message;
+        if (nombre == 1) {message = "Supprimer définitivement cet élément ?";}
+        else {message = "Supprimer définitivement ces " + nombre + " éléments ?";}
+        new AlertDialog.Builder(activity)
+            .setTitle("Confirmer la suppression")
+            .setMessage(message)
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Supprimer",
+            new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    boolean resultat = true;
+                    for (int i = 0; i < aSupprimer.size(); i++) {
+                        File element = aSupprimer.get(i);
+                        if (element.exists()) {
+                            if (!supprimerRecursivement(element)) {resultat = false;}
+                        }
+                        fichiersSelectionnes.remove(element);
+                    }
+                    if (resultat) {Toast.makeText(activity, aSupprimer.size() + " élément(s) supprimé(s).", Toast.LENGTH_SHORT).show();}
+                    else {Toast.makeText(activity, "Certaines suppressions ont échoué.", Toast.LENGTH_LONG).show();}
+                    afficherDossier();
+                }
+            }
+        )
+            .show();
+    }
+    private boolean supprimerRecursivement(File fichier) {
+        if (fichier.isDirectory()) {
+            File[] contenu = fichier.listFiles();
+            if (contenu == null) {return false;}
+            for (int i = 0; i < contenu.length; i++) {
+                if (!supprimerRecursivement(contenu[i])) {return false;}
+            }
+        }
+        return fichier.delete();
+    }
+    private void actualiserFiltre() {
+        String recherche = champFiltre.getText().toString().toLowerCase(Locale.getDefault());
+        fichiersFiltres.clear();
+        for (int i = 0; i < fichiers.size(); i++) {
+            File fichier = fichiers.get(i);
+            if (fichier.getName().toLowerCase(Locale.getDefault()).contains(recherche)) {fichiersFiltres.add(fichier);}
+        }
+        if (adapter != null) {adapter.notifyDataSetChanged();}
+    }
     // --- INFORMATIONS SUR UN FICHIER --- //
     private void afficherInformations(File fichier) {
         String type;
-        if (fichier.isDirectory()) {
-            type = "Dossier";
-        } else {
-            type = "Fichier";
-        }
+        if (fichier.isDirectory()) {type = "Dossier";}
+        else {type = "Fichier";}
         String message =
             "Nom : " + fichier.getName()
             + "\nType : " + type
