@@ -28,6 +28,7 @@ fonctionnalités superflues.
 
 Fonctionnalités :
 - Thème noir ou sombre avec opacité et taille du texte réglables (menu style)
+- Application normale ou en bulle de notification
 - Multi-onglets
 - Boutons ↑ et ↓ pour aller tout en haut ou tout en bas du fichier
 - Recherche et remplacement de texte multiligne (menu rechercher)
@@ -62,6 +63,8 @@ Notes :
 - La taille de police suit les réglages du système.
 
 Compatibilité : Android 4.0.1+
+Dessin pleinement compatible : Android 4.3+
+Mode bulle de notification : Android 11+
 
 
 ## Extracteur Couleur
