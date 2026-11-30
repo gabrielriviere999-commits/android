@@ -6,6 +6,7 @@ import android.app.Person;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.graphics.drawable.Icon;
@@ -28,10 +29,15 @@ public class BubbleHelper {
         Intent intent = new Intent(context, BubbleActivity.class);
         intent.setAction("OPEN_BUBBLE");
         if (fichierIntent != null) {
-            if (fichierIntent.getData() != null) {intent.putExtra("FICHIER_URI", fichierIntent.getData().toString());}
-            if (fichierIntent.getType() != null) {
-                intent.putExtra("FICHIER_TYPE", fichierIntent.getType());
+            Uri uriFichier = fichierIntent.getData();
+            // Récupérer également les fichiers partagés
+            if (uriFichier == null &&
+                Intent.ACTION_SEND.equals(fichierIntent.getAction())) {
+                Object extra = fichierIntent.getParcelableExtra(Intent.EXTRA_STREAM);
+                if (extra instanceof Uri) {uriFichier = (Uri) extra;}
             }
+            if (uriFichier != null) {intent.putExtra("FICHIER_URI", uriFichier.toString());}
+            if (fichierIntent.getType() != null) {intent.putExtra("FICHIER_TYPE", fichierIntent.getType());}
             intent.putExtra("FICHIER_ACTION", fichierIntent.getAction());
         }
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -39,22 +45,16 @@ public class BubbleHelper {
         ShortcutInfo shortcut = new ShortcutInfo.Builder(context, SHORTCUT_ID)
             .setShortLabel("Éditeur")
             .setLongLabel("Éditeur de texte")
-            .setIcon(Icon.createWithResource(context, R.drawable.ic_launcher)
-                     )
+            .setIcon(Icon.createWithResource(context, R.drawable.ic_launcher))
             .setIntent(intent)
-            .setActivity(new ComponentName(context, BubbleLauncherActivity.class)
-                         )
+            .setActivity(new ComponentName(context, BubbleLauncherActivity.class))
             .setLongLived(true)
             .setCategories(
-            Collections.singleton("android.shortcut.conversation")
-        )
+            Collections.singleton("android.shortcut.conversation"))
             .build();
         ShortcutManager shortcutManager = (ShortcutManager) context.getSystemService(Context.SHORTCUT_SERVICE);
-        if (shortcutManager.getDynamicShortcuts().size() == 0) {
-            shortcutManager.addDynamicShortcuts(Collections.singletonList(shortcut));
-        } else {
-            shortcutManager.updateShortcuts(Collections.singletonList(shortcut));
-        }
+        if (shortcutManager.getDynamicShortcuts().size() == 0) {shortcutManager.addDynamicShortcuts(Collections.singletonList(shortcut));}
+        else {shortcutManager.updateShortcuts(Collections.singletonList(shortcut));}
         // Personne associée à la conversation
         Person personne = new Person.Builder()
             .setName("Éditeur de texte")
