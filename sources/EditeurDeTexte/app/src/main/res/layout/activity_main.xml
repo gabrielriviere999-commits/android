@@ -39,8 +39,14 @@
             <Button
                 android:id="@+id/btnOuvrir"
                 android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Ouvrir" 
+                android:textSize="12sp" />
+            <Button
+                android:id="@+id/btnSaf"
+                android:layout_width="wrap_content"
                 android:layout_height="match_parent"
-                android:text="Ouvrir"
+                android:text="SAF"
                 android:textSize="12sp" />
 			<Button
 				android:id="@+id/btnInfos"
