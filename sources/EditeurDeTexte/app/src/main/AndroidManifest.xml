@@ -52,7 +52,7 @@
         <!-- DEUXIEME ICONE : EDITEUR EN BULLE -->
         <activity
             android:name=".BubbleLauncherActivity"
-            android:label="Éditeur de texte - Bulle"
+            android:label="Bulle - Éditeur de texte"
             android:icon="@drawable/ic_launcher"
             android:exported="true"
             android:noHistory="true"
@@ -70,7 +70,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <action android:name="android.intent.action.EDIT" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/*" />
+                <data android:mimeType="*/*" />
             </intent-filter>
             <!-- Fichiers texte -->
             <intent-filter>
