@@ -411,6 +411,9 @@ public class MainActivity extends Activity {
 		menu.getMenu().add("Supprimer la ligne");
 		menu.getMenu().add("Pivoter les lignes");
 		menu.getMenu().add("Ajouter / supprimer du texte sur les lignes");
+		menu.getMenu().add("minuscules");
+		menu.getMenu().add("MAJUSCULES");
+		menu.getMenu().add("iNVERSER CASSE");
 		menu.setOnMenuItemClickListener(
 			new PopupMenu.OnMenuItemClickListener() {
 				@Override
@@ -426,6 +429,12 @@ public class MainActivity extends Activity {
 						pivoterLignes();
 					} else if ("Ajouter / supprimer du texte sur les lignes".equals(action)) {
 						ouvrirModificationLignes();
+					} else if ("minuscules".equals(action)) {
+						changerCasse(0);
+					} else if ("MAJUSCULES".equals(action)) {
+						changerCasse(1);
+					} else if ("iNVERSER CASSE".equals(action)) {
+						changerCasse(2);
 					}
 					return true;
 				}
@@ -672,6 +681,44 @@ public class MainActivity extends Activity {
 			.putString("supprimerFin", supprimerFin)
 			.apply();
 	}
+    // Convertir la casse des caractères sélectionnés
+    private void changerCasse(int mode) {
+        if (zoneTexte == null) {return;}
+        int debut = zoneTexte.getSelectionStart();
+        int fin = zoneTexte.getSelectionEnd();
+        // Vérifier qu'une sélection existe
+        if (debut < 0 || fin < 0 || debut == fin) {
+            Toast.makeText(this, "Sélectionnez d'abord du texte", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int debutSelection = Math.min(debut, fin);
+        int finSelection = Math.max(debut, fin);
+        String texte = zoneTexte.getText().subSequence(debutSelection, finSelection).toString();
+        StringBuilder resultat = new StringBuilder();
+        for (int i = 0; i < texte.length(); i++) {
+			char caractere = texte.charAt(i);
+			switch (mode) {
+				case 0:
+					// Minuscules
+					resultat.append(Character.toLowerCase(caractere));
+					break;
+				case 1:
+					// MAJUSCULES
+					resultat.append(Character.toUpperCase(caractere));
+					break;
+				case 2:
+					// Inverser la casse
+					if (Character.isUpperCase(caractere)) {resultat.append(Character.toLowerCase(caractere));}
+					else if (Character.isLowerCase(caractere)) {resultat.append(Character.toUpperCase(caractere));}
+					else {resultat.append(caractere);}
+					break;
+            }
+        }
+        // Remplacer uniquement le texte sélectionné
+        zoneTexte.getText().replace(debutSelection, finSelection, resultat.toString());
+        // Conserver la sélection après conversion
+        zoneTexte.setSelection(debutSelection, debutSelection + resultat.length());
+    }
     // --- GESTION DES ONGLETS --- //
     private void nouveauOnglet() {
         Onglet onglet = new Onglet("Sans titre " + (onglets.size() + 1));
