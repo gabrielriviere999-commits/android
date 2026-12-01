@@ -841,7 +841,7 @@ public class ExplorateurFichiers {
         final ScrollView scroll = new ScrollView(activity);
         scroll.addView(contenu);
         final AlertDialog.Builder builder = new AlertDialog.Builder(activity);
-        builder.setTitle("★ Mes favoris");
+        builder.setTitle("★ Favoris");
         builder.setView(scroll);
         builder.setNegativeButton("Fermer", null);
         fenetre = builder.create();
