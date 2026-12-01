@@ -64,6 +64,12 @@ public class ExplorateurFichiers {
         this.listener = listener;
         fichiers = new ArrayList<File>();
     }
+    // --- GESTION DES FAVORIS --- //
+    private ArrayList<File> favoris = new ArrayList<File>();
+    private Button boutonFavoris;
+    private Button boutonAjouterFavori;
+    private static final String PREFS_FAVORIS = "preferences_favoris";
+    private static final String CLE_FAVORIS = "liste_favoris";
     // --- OUVERTURE DE L'EXPLORATEUR --- //
     private static final String PREFS_NOM = "explorateur_fichiers";
     private static final String CLE_DERNIER_DOSSIER = "dernier_dossier";
@@ -225,7 +231,7 @@ public class ExplorateurFichiers {
         principal.addView(barreChemin);
         // Barre horizontale défilante
         HorizontalScrollView defilement = new HorizontalScrollView(activity);
-        defilement.setHorizontalScrollBarEnabled(true);
+        defilement.setHorizontalScrollBarEnabled(false);
         defilement.setFillViewport(false);
         // Ligne contenant les six boutons
         LinearLayout boutons = new LinearLayout(activity);
@@ -233,6 +239,12 @@ public class ExplorateurFichiers {
         // Bouton Parent
         Button boutonParent = new Button(activity);
         boutonParent.setText("↑");
+        // Bouton Favoris
+        boutonFavoris = new Button(activity);
+        boutonFavoris.setText("★ Favoris");
+        // Bouton Ajouter aux favoris
+        boutonAjouterFavori = new Button(activity);
+        boutonAjouterFavori.setText("☆ Ajouter");
         // Bouton Actualiser
         Button boutonActualiser = new Button(activity);
         boutonActualiser.setText("Actualiser");
@@ -251,8 +263,10 @@ public class ExplorateurFichiers {
         // Bouton Coller
         boutonColler = new Button(activity);
         boutonColler.setText("Coller");
-        // Ajout des six boutons sur la même ligne
+        // Ajout des boutons sur la même ligne
         boutons.addView(boutonParent);
+        boutons.addView(boutonFavoris);
+        boutons.addView(boutonAjouterFavori);
         boutons.addView(boutonActualiser);
         boutons.addView(boutonCaches);
         boutons.addView(boutonStockage);
@@ -347,6 +361,14 @@ public class ExplorateurFichiers {
                 public void onClick(View v) {collerElements();}
             }
         );
+        boutonFavoris.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {afficherFavoris();}
+            });
+        boutonAjouterFavori.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {ajouterFavori();}
+            });
         listeView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
                 @Override
                 public void onItemClick(
@@ -726,27 +748,6 @@ public class ExplorateurFichiers {
         }
         return true;
     }
-    private File trouverNomDisponible(File source, File destination) {
-        File parent = destination.getParentFile();
-        String nom = destination.getName();
-        String base = nom;
-        String extension = "";
-        if (source.isFile()) {
-            int point = nom.lastIndexOf(".");
-            if (point > 0) {
-                base = nom.substring(0, point);
-                extension = nom.substring(point);
-            }
-        }
-        int numero = 1;
-        File nouvelleDestination;
-        do {
-            String nouveauNom = base + " (" + numero + ")" + extension;
-            nouvelleDestination = new File(parent, nouveauNom);
-            numero++;
-        } while (nouvelleDestination.exists());
-        return nouvelleDestination;
-    }
     private boolean copierRecursivement(File source, File destination) {
         if (source.isDirectory()) {
             if (!destination.mkdir()) {return false;}
@@ -786,6 +787,147 @@ public class ExplorateurFichiers {
                 if (sortie != null) {sortie.close();}
             } catch (Exception e) {}
         }
+    }
+    // Charger les favoris
+    private void chargerFavoris() {
+        favoris.clear();
+        String donnees = activity.getSharedPreferences(PREFS_FAVORIS, Activity.MODE_PRIVATE).getString(CLE_FAVORIS, "");
+        if (donnees.length() == 0) return;
+        String[] chemins = donnees.split("\n");
+        for (String chemin : chemins) {
+            if (chemin.length() > 0) {favoris.add(new File(chemin));}
+        }
+    }
+    // Enregistrer les favoris
+    private void enregistrerFavoris() {
+        StringBuilder donnees = new StringBuilder();
+        for (int i = 0; i < favoris.size(); i++) {
+            if (i > 0) donnees.append("\n");
+            donnees.append(favoris.get(i).getAbsolutePath());
+        }
+        activity.getSharedPreferences(PREFS_FAVORIS, Activity.MODE_PRIVATE).edit()
+            .putString(CLE_FAVORIS, donnees.toString())
+            .apply();
+    }
+    // Ajouter le dossier actuel aux favoris
+    private void ajouterFavori() {
+        File element = dossierActuel;
+        if (favoris.contains(element)) {
+            Toast.makeText(activity, "Ce dossier est déjà dans les favoris.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        favoris.add(element);
+        enregistrerFavoris();
+        Toast.makeText(activity, "Ajouté aux favoris.", Toast.LENGTH_SHORT).show();
+    }
+    private void afficherFavoris() {
+        chargerFavoris();
+        final AlertDialog fenetre;
+        final LinearLayout contenu = new LinearLayout(activity);
+        contenu.setOrientation(LinearLayout.VERTICAL);
+        contenu.setPadding(10, 10, 10, 10);
+        final ScrollView scroll = new ScrollView(activity);
+        scroll.addView(contenu);
+        final AlertDialog.Builder builder = new AlertDialog.Builder(activity);
+        builder.setTitle("★ Mes favoris");
+        builder.setView(scroll);
+        builder.setNegativeButton("Fermer", null);
+        fenetre = builder.create();
+        final Runnable[] actualiser = new Runnable[1];
+        actualiser[0] = new Runnable() {
+            @Override
+            public void run() {
+                contenu.removeAllViews();
+                if (favoris.size() == 0) {
+                    TextView vide = new TextView(activity);
+                    vide.setText("Aucun favori enregistré.");
+                    vide.setPadding(15, 20, 15, 20);
+                    contenu.addView(vide);
+                    return;
+                }
+                for (int i = 0; i < favoris.size(); i++) {
+                    final int position = i;
+                    final File fichier = favoris.get(i);
+                    LinearLayout ligne = new LinearLayout(activity);
+                    ligne.setOrientation(LinearLayout.HORIZONTAL);
+                    ligne.setGravity(Gravity.CENTER_VERTICAL);
+                    // Nom du favori
+                    TextView nom = new TextView(activity);
+                    nom.setText(
+                        (fichier.isDirectory() ? "📁 DOSSIER" : "📄 FICHIER") +
+                        "\nNom : " + fichier.getName() +
+                        "\nChemin : " + fichier.getAbsolutePath()
+                    );
+                    nom.setTextSize(14);
+                    nom.setPadding(5, 10, 5, 10);
+                    ligne.addView(nom, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+                    // Bouton monter
+                    Button haut = new Button(activity);
+                    haut.setText("↑");
+                    haut.setEnabled(position > 0);
+                    haut.setOnClickListener(new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                Collections.swap(favoris, position, position - 1);
+                                enregistrerFavoris();
+                                actualiser[0].run();
+                            }
+                        });
+                    ligne.addView(haut);
+                    // Bouton descendre
+                    Button bas = new Button(activity);
+                    bas.setText("↓");
+                    bas.setEnabled(position < favoris.size() - 1);
+                    bas.setOnClickListener(new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                Collections.swap(favoris, position, position + 1);
+                                enregistrerFavoris();
+                                actualiser[0].run();
+                            }
+                        });
+                    ligne.addView(bas);
+                    // Bouton supprimer
+                    Button supprimer = new Button(activity);
+                    supprimer.setText("X");
+                    supprimer.setOnClickListener(new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                favoris.remove(position);
+                                enregistrerFavoris();
+                                actualiser[0].run();
+                                Toast.makeText(activity, "Favori supprimé.", Toast.LENGTH_SHORT).show();
+                            }
+                        });
+                    ligne.addView(supprimer);
+                    // Ouvrir le favori
+                    ligne.setOnClickListener(new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                if (!fichier.exists()) {
+                                    Toast.makeText(activity, "Cet élément n'existe plus.", Toast.LENGTH_SHORT).show();
+                                    return;
+                                }
+                                if (fichier.isDirectory()) {
+                                    dossierActuel = fichier;
+                                    memoriserDossier();
+                                    afficherDossier();
+                                    fenetre.dismiss();
+                                } else {
+                                    ArrayList<File> selection = new ArrayList<File>();
+                                    selection.add(fichier);
+                                    if (listener != null) {listener.fichiersSelectionnes(selection);}
+                                    fenetre.dismiss();
+                                    dialogue.dismiss();
+                                }
+                            }
+                        });
+                    contenu.addView(ligne);
+                }
+            }
+        };
+        actualiser[0].run();
+        fenetre.show();
     }
     private void actualiserFiltre() {
         String recherche = champFiltre.getText().toString().toLowerCase(Locale.getDefault());
