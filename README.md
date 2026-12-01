@@ -32,7 +32,7 @@ Fonctionnalités :
 - Multi-onglets
 - Ouverture de plusieurs fichiers en un coup (via partage système ou bouton ouvrir de l'éditeur en sélectionnant plusieurs fichiers et cliquer dessus)
 - Boutons ↑ et ↓ pour aller tout en haut ou tout en bas du fichier
-- Recherche et remplacement de texte multiligne (menu rechercher)
+- Recherche et remplacement de texte multiligne, et même tous les fichiers ouverts en un coup (menu rechercher)
 - Ajouts/suppressions de débuts/fin de ligne
 - Dupliquer ou supprimer la ligne courante
 - Inverser la ligne courante avec celle du dessus
