@@ -517,10 +517,7 @@ public class MainActivity extends Activity {
             params.setMargins(2, 2, 2, 2);
             listeOnglets.addView(conteneur, params);
         }
-        scrollOnglets.post(new Runnable() {
-                @Override
-                public void run() {scrollOnglets.fullScroll(View.FOCUS_RIGHT);}
-            });
+        // scrollOnglets.post(new Runnable() {@Override public void run() {scrollOnglets.fullScroll(View.FOCUS_RIGHT);}});
     }
     private void fermerOnglet(final int index) {
         if (index < 0 || index >= onglets.size()) {return;}
