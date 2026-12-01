@@ -43,7 +43,7 @@ public class ExplorateurFichiers {
     private Activity activity;
     private FichierListener listener;
     private AlertDialog dialogue;
-    private TextView texteChemin;
+    private EditText texteChemin;
     private ListView listeView;
     private Button boutonStockage;
     private ArrayList<File> fichiers;
@@ -189,9 +189,40 @@ public class ExplorateurFichiers {
         LinearLayout principal = new LinearLayout(activity);
         principal.setOrientation(LinearLayout.VERTICAL);
         principal.setPadding(15, 15, 15, 15);
-        texteChemin = new TextView(activity);
+        // Barre de chemin modifiable
+        LinearLayout barreChemin = new LinearLayout(activity);
+        barreChemin.setOrientation(LinearLayout.HORIZONTAL);
+        barreChemin.setGravity(Gravity.CENTER_VERTICAL);
+        texteChemin = new EditText(activity);
         texteChemin.setTextSize(13);
-        principal.addView(texteChemin);
+        texteChemin.setSingleLine(true);
+        texteChemin.setInputType(InputType.TYPE_CLASS_TEXT);
+        texteChemin.setHint("Entrer un chemin...");
+        texteChemin.setSelectAllOnFocus(true);
+        barreChemin.addView(texteChemin, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        Button boutonAller = new Button(activity);
+        boutonAller.setText("Aller");
+        boutonAller.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    String chemin = texteChemin.getText().toString().trim();
+                    if (chemin.length() == 0) {
+                        Toast.makeText(activity, "Entre un chemin.", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    File nouveauDossier = new File(chemin);
+                    if (nouveauDossier.exists() && nouveauDossier.isDirectory()) {
+                        if (nouveauDossier.canRead()) {
+                            dossierActuel = nouveauDossier;
+                            memoriserDossier();
+                            afficherDossier();
+                            Toast.makeText(activity, "Dossier ouvert.", Toast.LENGTH_SHORT).show();
+                        } else {Toast.makeText(activity, "Accès refusé.", Toast.LENGTH_SHORT).show();}
+                    } else {Toast.makeText(activity, "Chemin invalide ou dossier inexistant.", Toast.LENGTH_LONG).show();}
+                }
+            });
+        barreChemin.addView(boutonAller);
+        principal.addView(barreChemin);
         // Barre horizontale défilante
         HorizontalScrollView defilement = new HorizontalScrollView(activity);
         defilement.setHorizontalScrollBarEnabled(true);
