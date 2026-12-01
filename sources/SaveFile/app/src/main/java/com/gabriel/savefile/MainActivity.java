@@ -125,10 +125,6 @@ public class MainActivity extends Activity {
         pathView.setPadding(10, 10, 10, 10);
         pathView.setSingleLine(true);
         pathView.setHorizontallyScrolling(true);
-        HorizontalScrollView hsvPath = new HorizontalScrollView(this);
-        hsvPath.setHorizontalScrollBarEnabled(true);
-        hsvPath.addView(pathView);
-        layout.addView(hsvPath);
         // Champ de filtrage
         editFilter = new EditText(this);
         editFilter.setHint("🔎 Filtrer...");
