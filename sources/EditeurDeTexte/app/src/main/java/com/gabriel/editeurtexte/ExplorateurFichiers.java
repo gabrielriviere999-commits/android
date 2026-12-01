@@ -536,7 +536,8 @@ public class ExplorateurFichiers {
             "Renommer",
             "Copier",
             "Déplacer",
-            "Supprimer"
+            "Supprimer",
+            "★ Ajouter aux favoris"
         };
         AlertDialog.Builder builder = new AlertDialog.Builder(activity);
         builder.setTitle(fichier.getName());
@@ -548,6 +549,7 @@ public class ExplorateurFichiers {
                     else if (which == 2) {preparerCopie(fichier);}
                     else if (which == 3) {preparerDeplacement(fichier);}
                     else if (which == 4) {confirmerSuppression(fichier);}
+                    else if (which == 5) {ajouterElementFavori(fichier);}
                 }
             });
         builder.show();
@@ -819,6 +821,16 @@ public class ExplorateurFichiers {
         favoris.add(element);
         enregistrerFavoris();
         Toast.makeText(activity, "Ajouté aux favoris.", Toast.LENGTH_SHORT).show();
+    }
+    private void ajouterElementFavori(File element) {
+        chargerFavoris();
+        if (favoris.contains(element)) {
+            Toast.makeText(activity, "Cet élément est déjà dans les favoris.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        favoris.add(element);
+        enregistrerFavoris();
+        Toast.makeText(activity, element.getName() + " ajouté aux favoris.", Toast.LENGTH_SHORT).show();
     }
     private void afficherFavoris() {
         chargerFavoris();
