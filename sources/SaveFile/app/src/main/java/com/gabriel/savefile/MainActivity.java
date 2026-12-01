@@ -65,6 +65,7 @@ public class MainActivity extends Activity {
         editName.setHint("Nom du fichier");
         editName.setSingleLine(true);
         editName.setHorizontallyScrolling(true);
+        editName.setTextSize(13);
         layout.addView(editName);
         editName.addTextChangedListener(new android.text.TextWatcher() {
 				@Override
@@ -77,12 +78,14 @@ public class MainActivity extends Activity {
         editPath.setHint("Chemin du dossier");
         editPath.setSingleLine(true);
         editPath.setHorizontallyScrolling(true);
+        editPath.setTextSize(13);
         layout.addView(editPath);
         // Champ nom du dossier
         editFolderName = new EditText(this);
         editFolderName.setHint("Ajouter un dossier");
         editFolderName.setSingleLine(true);
         editFolderName.setHorizontallyScrolling(true);
+        editFolderName.setTextSize(13);
         layout.addView(editFolderName);
         // Boutons
         LinearLayout rowButtons = new LinearLayout(this);
@@ -130,6 +133,7 @@ public class MainActivity extends Activity {
         editFilter.setHint("🔎 Filtrer...");
         editFilter.setSingleLine(true);
         editFilter.setHorizontallyScrolling(true);
+        editFilter.setTextSize(13);
         layout.addView(editFilter);
         // Liste fichiers
         list = new ListView(this);
