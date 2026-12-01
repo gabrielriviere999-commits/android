@@ -149,6 +149,7 @@ public class MainActivity extends Activity {
         Button btnLigne = (Button) findViewById(R.id.btnLigne);
         Button btnTableauCsv = (Button) findViewById(R.id.btnTableauCsv);
         final Button btnDessin = (Button) findViewById(R.id.btnDessin);
+        Button btnListeOnglets = (Button) findViewById(R.id.btnListeOnglets);
         btnHaut.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {if (ongletActif >= 0) {onglets.get(ongletActif).scrollVue.smoothScrollTo(0, 0);}}
@@ -225,6 +226,10 @@ public class MainActivity extends Activity {
             });
         btnDessin.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {Dessin.afficherMenu(MainActivity.this, zoneTexte, btnDessin);}
+            });
+        btnListeOnglets.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {ouvrirListeOnglets();}
             });
         // Autorisations Android 6 et supérieur
         demanderPermissions();
@@ -518,6 +523,81 @@ public class MainActivity extends Activity {
             listeOnglets.addView(conteneur, params);
         }
         // scrollOnglets.post(new Runnable() {@Override public void run() {scrollOnglets.fullScroll(View.FOCUS_RIGHT);}});
+    }
+    // Popup : liste des onglets filtrable, avec X pour fermer chacun
+    private void ouvrirListeOnglets() {
+        final LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        final EditText champFiltre = new EditText(this);
+        champFiltre.setHint("Filtrer les onglets...");
+        champFiltre.setSingleLine(true);
+        layout.addView(champFiltre);
+        final LinearLayout liste = new LinearLayout(this);
+        liste.setOrientation(LinearLayout.VERTICAL);
+        final ScrollView scroll = new ScrollView(this);
+        scroll.addView(liste);
+        layout.addView(scroll);
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle("Onglets")
+            .setView(layout)
+            .setNegativeButton("Fermer", null)
+            .create();
+        // Reconstruire la liste à chaque frappe
+        champFiltre.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+                @Override
+                public void onTextChanged(CharSequence s, int a, int b, int c) {}
+                @Override
+                public void afterTextChanged(Editable s) {
+                    liste.removeAllViews();
+                    String filtreTexte = s.toString().toLowerCase(Locale.getDefault());
+                    int affiches = 0;
+                    for (int i = 0; i < onglets.size(); i++) {
+                        if (onglets.get(i).nom.toLowerCase(Locale.getDefault()).contains(filtreTexte)) {
+                            final int index = i;
+                            LinearLayout ligne = new LinearLayout(MainActivity.this);
+                            ligne.setOrientation(LinearLayout.HORIZONTAL);
+                            ligne.setGravity(Gravity.CENTER_VERTICAL);
+                            TextView titre = new TextView(MainActivity.this);
+                            titre.setText((i == ongletActif ? "● " : "") + onglets.get(i).nom);
+                            titre.setTextSize(15);
+                            titre.setPadding(10, 10, 0, 10);
+                            ligne.addView(titre, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+                            Button fermer = new Button(MainActivity.this);
+                            fermer.setText("X");
+                            fermer.setTextSize(11);
+                            fermer.setOnClickListener(new View.OnClickListener() {
+                                    @Override
+                                    public void onClick(View v) {
+                                        fermerOnglet(index);
+                                        // Relancer le filtre pour rafraîchir la liste
+                                        champFiltre.setText(champFiltre.getText());
+                                    }
+                                });
+                            titre.setOnClickListener(new View.OnClickListener() {
+                                    @Override
+                                    public void onClick(View v) {
+                                        afficherOnglet(index);
+                                        dialog.dismiss();
+                                    }
+                                });
+                            ligne.addView(fermer);
+                            liste.addView(ligne);
+                            affiches++;
+                        }
+                    }
+                    if (affiches == 0) {
+                        TextView vide = new TextView(MainActivity.this);
+                        vide.setText("Aucun onglet");
+                        vide.setPadding(10, 10, 10, 10);
+                        liste.addView(vide);
+                    }
+                }
+            });
+        champFiltre.setText(" ");
+        champFiltre.setText("");
+        dialog.show();
     }
     private void fermerOnglet(final int index) {
         if (index < 0 || index >= onglets.size()) {return;}
