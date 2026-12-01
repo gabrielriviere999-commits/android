@@ -15,14 +15,12 @@ import android.content.IntentFilter;
 import android.net.Uri;
 import android.view.View;
 import android.view.Gravity;
-import android.view.MenuItem;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.widget.FrameLayout;
 import android.widget.SeekBar;
 import android.widget.CheckBox;
 import android.widget.ScrollView;
-import android.widget.PopupMenu;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
@@ -60,6 +58,7 @@ public class MainActivity extends Activity {
     private String derniereRecherche = "";
     private String dernierRemplacement = "";
     private boolean derniereCasse = false;
+    private GestionLignes gestionLignes;
     private boolean retourLigne = true;
     private static final int REQUEST_OPEN = 100;
     private static final int REQUEST_STORAGE = 101;
@@ -97,6 +96,7 @@ public class MainActivity extends Activity {
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        gestionLignes = new GestionLignes(this, null);
         if (this instanceof BubbleActivity) {
             bubbleReceiver = new BubbleReceiver();
             bubbleReceiver.enregistrer(this, new BubbleReceiver.FichierListener() {
@@ -217,7 +217,7 @@ public class MainActivity extends Activity {
             });
         btnLigne.setOnClickListener(new View.OnClickListener() {
                 @Override
-                public void onClick(View v) {ouvrirMenuLigne(v);}
+                public void onClick(View v) {gestionLignes.ouvrirMenuLigne(v);}
             });
         btnTableauCsv.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -278,24 +278,24 @@ public class MainActivity extends Activity {
                     return true;
                 case android.view.KeyEvent.KEYCODE_J:
                     // Ctrl + J : Copier la ligne dans le presse-papiers
-                    copierLigne();
+                    gestionLignes.copierLigne();
                     return true;
                 case android.view.KeyEvent.KEYCODE_D:
                     if (event.isShiftPressed()) {
                         // Ctrl + Shift + D : Supprimer la ligne
-                        supprimerLigne();
+                        gestionLignes.supprimerLigne();
                     } else {
                         // Ctrl + D : Dupliquer la ligne
-                        dupliquerLigne();
+                        gestionLignes.dupliquerLigne();
                     }
                     return true;
                 case android.view.KeyEvent.KEYCODE_K:
                     // Ctrl + K : Supprimer la ligne
-                    supprimerLigne();
+                    gestionLignes.supprimerLigne();
                     return true;
                 case android.view.KeyEvent.KEYCODE_M:
                     // Ctrl + M : Échanger la ligne actuelle avec celle du dessus
-                    pivoterLignes();
+                    gestionLignes.pivoterLignes();
                     return true;
                 case android.view.KeyEvent.KEYCODE_L:
                     if (event.isShiftPressed()) {
@@ -305,7 +305,7 @@ public class MainActivity extends Activity {
                         String ajoutFin = prefs.getString("ajouterFin", "");
                         String retraitDebut = prefs.getString("supprimerDebut", "");
                         String retraitFin = prefs.getString("supprimerFin", "");
-                        appliquerModificationLignes(ajoutDebut, ajoutFin, retraitDebut, retraitFin);
+                        gestionLignes.appliquerModificationLignes(ajoutDebut, ajoutFin, retraitDebut, retraitFin);
                         return true;
                     }
                     break;
@@ -376,287 +376,6 @@ public class MainActivity extends Activity {
                 }
             }
         } else {Toast.makeText(this, "Le presse-papiers est vide", Toast.LENGTH_SHORT).show();}
-    }
-    // Menu des actions sur les lignes
-    private void ouvrirMenuLigne(View ancre) {
-        PopupMenu menu = new PopupMenu(this, ancre);
-        menu.getMenu().add("Copier la ligne (presse-papiers)");
-        menu.getMenu().add("Dupliquer la ligne");
-        menu.getMenu().add("Supprimer la ligne");
-        menu.getMenu().add("Pivoter les lignes");
-        menu.getMenu().add("Ajouter / supprimer du texte sur les lignes");
-        menu.getMenu().add("minuscules");
-        menu.getMenu().add("MAJUSCULES");
-        menu.getMenu().add("iNVERSER CASSE");
-        menu.setOnMenuItemClickListener(
-            new PopupMenu.OnMenuItemClickListener() {
-                @Override
-                public boolean onMenuItemClick(MenuItem item) {
-                    String action = item.getTitle().toString();
-                    if ("Copier la ligne (presse-papiers)".equals(action)) {copierLigne();}
-                    else if ("Dupliquer la ligne".equals(action)) {dupliquerLigne();}
-                    else if ("Supprimer la ligne".equals(action)) {supprimerLigne();}
-                    else if ("Pivoter les lignes".equals(action)) {pivoterLignes();}
-                    else if ("Ajouter / supprimer du texte sur les lignes".equals(action)) {ouvrirModificationLignes();}
-                    else if ("minuscules".equals(action)) {changerCasse(0);}
-                    else if ("MAJUSCULES".equals(action)) {changerCasse(1);}
-                    else if ("iNVERSER CASSE".equals(action)) {changerCasse(2);}
-                    return true;
-                }
-            });
-        menu.show();
-    }
-    // Copier la ligne dans le presse-papiers
-    private void copierLigne() {
-        int curseur = zoneTexte.getSelectionStart();
-        if (curseur < 0) {return;}
-        String texte = zoneTexte.getText().toString();
-        int debut = texte.lastIndexOf("\n", curseur - 1) + 1;
-        int fin = texte.indexOf("\n", curseur);
-        if (fin == -1) {fin = texte.length();}
-        String ligne = texte.substring(debut, fin);
-        android.content.ClipboardManager pressePapier = (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        android.content.ClipData clip = android.content.ClipData.newPlainText("Ligne", ligne);
-        pressePapier.setPrimaryClip(clip);
-        Toast.makeText(this, "Ligne copiée !", Toast.LENGTH_SHORT).show();
-    }
-    // Dupliquer la ligne actuelle en conservant le curseur sur l'originale
-    private void dupliquerLigne() {
-        int curseur = zoneTexte.getSelectionStart();
-        if (curseur < 0) {return;}
-        String texte = zoneTexte.getText().toString();
-        // Début et fin de la ligne actuelle
-        int debut = texte.lastIndexOf("\n", curseur - 1) + 1;
-        int fin = texte.indexOf("\n", curseur);
-        if (fin == -1) {fin = texte.length();}
-        // Mémoriser la position horizontale du curseur
-        int positionHorizontale = curseur - debut;
-        // Extraire la ligne
-        String ligne = texte.substring(debut, fin);
-        // Insérer une copie après la ligne actuelle
-        zoneTexte.getText().insert(fin, "\n" + ligne);
-        // Conserver le curseur sur la ligne originale
-        zoneTexte.setSelection(debut + positionHorizontale);
-    }
-    // Supprimer la ligne actuelle
-    private void supprimerLigne() {
-        int curseur = zoneTexte.getSelectionStart();
-        if (curseur < 0) {return;}
-        String texte = zoneTexte.getText().toString();
-        int debut = texte.lastIndexOf("\n", curseur - 1) + 1;
-        int fin = texte.indexOf("\n", curseur);
-        if (fin == -1) {
-            fin = texte.length();
-            // Si ce n'est pas la première ligne, supprimer aussi le retour à la ligne précédent.
-            if (debut > 0) {debut--;}
-        } else {
-            // Supprimer également le retour à la ligne suivant.
-            fin++;
-        }
-        zoneTexte.getText().delete(debut, fin);
-        // Replacer le curseur à l'endroit de la suppression
-        zoneTexte.setSelection(Math.min(debut, zoneTexte.length()));
-    }
-    // Échanger la ligne actuelle avec celle du dessus
-    private void pivoterLignes() {
-        int curseur = zoneTexte.getSelectionStart();
-        if (curseur < 0) {return;}
-        String texte = zoneTexte.getText().toString();
-        // Début de la ligne actuelle
-        int debut = texte.lastIndexOf("\n", curseur - 1) + 1;
-        // Vérifier qu'une ligne existe au-dessus
-        if (debut == 0) {
-            Toast.makeText(this, "Aucune ligne au-dessus", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // Début de la ligne précédente
-        int debutPrecedent = texte.lastIndexOf("\n", debut - 2) + 1;
-        // Fin de la ligne actuelle
-        int fin = texte.indexOf("\n", curseur);
-        if (fin == -1) {
-            fin = texte.length();
-        }
-        // Extraire les deux lignes
-        String lignePrecedente = texte.substring(debutPrecedent, debut - 1);
-        String ligneActuelle = texte.substring(debut, fin);
-        // Mémoriser la position horizontale du curseur
-        int positionHorizontale = curseur - debut;
-        // Construire les lignes inversées
-        String remplacement = ligneActuelle + "\n" + lignePrecedente;
-        // Effectuer l'échange
-        zoneTexte.getText().replace(debutPrecedent, fin, remplacement);
-        // Replacer le curseur sur la même ligne déplacée
-        int nouvellePosition = debutPrecedent + ligneActuelle.length() + 1 + Math.min(positionHorizontale, lignePrecedente.length());
-        zoneTexte.setSelection(Math.min(nouvellePosition, zoneTexte.length()));
-    }
-    // Fenêtre d'ajout et de suppression de texte sur plusieurs lignes
-    private void ouvrirModificationLignes() {
-        if (zoneTexte == null) {
-            return;
-        }
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(20, 10, 20, 10);
-        final EditText ajouterDebut = new EditText(this);
-        ajouterDebut.setHint("Ajouter en début de lignes");
-        ajouterDebut.setSingleLine(true);
-        final EditText ajouterFin = new EditText(this);
-        ajouterFin.setHint("Ajouter en fin de lignes");
-        ajouterFin.setSingleLine(true);
-        final EditText supprimerDebut = new EditText(this);
-        supprimerDebut.setHint("Supprimer en début de lignes");
-        supprimerDebut.setSingleLine(true);
-        final EditText supprimerFin = new EditText(this);
-        supprimerFin.setHint("Supprimer en fin de lignes");
-        supprimerFin.setSingleLine(true);
-        // Charger les dernières valeurs enregistrées
-        android.content.SharedPreferences prefs = getSharedPreferences("OptionsLignes", MODE_PRIVATE);
-        ajouterDebut.setText(prefs.getString("ajouterDebut", ""));
-        ajouterFin.setText(prefs.getString("ajouterFin", ""));
-        supprimerDebut.setText(prefs.getString("supprimerDebut", ""));
-        supprimerFin.setText(prefs.getString("supprimerFin", ""));
-        layout.addView(ajouterDebut);
-        layout.addView(ajouterFin);
-        layout.addView(supprimerDebut);
-        layout.addView(supprimerFin);
-        final ScrollView scroll = new ScrollView(this);
-        scroll.addView(layout);
-        final AlertDialog dialog = new AlertDialog.Builder(this)
-            .setTitle("Modifier les lignes sélectionnées")
-            .setView(scroll)
-            .setPositiveButton("Appliquer", null)
-            .setNegativeButton("Annuler", null)
-            .create();
-        dialog.setOnShowListener(new DialogInterface.OnShowListener() {
-                @Override
-                public void onShow(DialogInterface d) {
-                    dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                        .setOnClickListener(new View.OnClickListener() {
-                            @Override
-                            public void onClick(View v) {
-                                String debutAjout = ajouterDebut.getText().toString();
-                                String finAjout = ajouterFin.getText().toString();
-                                String debutSuppression = supprimerDebut.getText().toString();
-                                String finSuppression = supprimerFin.getText().toString();
-                                // Sauvegarder les quatre champs
-                                sauvegarderOptionsLignes(debutAjout, finAjout, debutSuppression, finSuppression);
-                                // Appliquer les modifications aux lignes
-                                appliquerModificationLignes(debutAjout, finAjout, debutSuppression, finSuppression);
-                                dialog.dismiss();
-                            }
-                        });
-                }
-            });
-        dialog.show();
-    }
-    private void appliquerModificationLignes(
-        String ajoutDebut,
-        String ajoutFin,
-        String retraitDebut,
-        String retraitFin) {
-        if (zoneTexte == null) {return;}
-        String texte = zoneTexte.getText().toString();
-        int debutSelection = zoneTexte.getSelectionStart();
-        int finSelection = zoneTexte.getSelectionEnd();
-        if (debutSelection < 0 || finSelection < 0) {return;}
-        int debut = Math.min(debutSelection, finSelection);
-        int fin = Math.max(debutSelection, finSelection);
-        // Déterminer les lignes concernées
-        int premiereLigne = 0;
-        for (int i = 0; i < debut; i++) {
-            if (texte.charAt(i) == '\n') {premiereLigne = i + 1;}
-        }
-        int dernierePosition = debut == fin
-            ? debut
-            : fin - 1;
-        int finDerniereLigne = texte.indexOf('\n', dernierePosition);
-        if (finDerniereLigne == -1) {finDerniereLigne = texte.length();}
-        StringBuilder resultat = new StringBuilder(texte);
-        // Parcourir les lignes de bas en haut
-        int position = finDerniereLigne;
-        while (position >= premiereLigne) {
-            int debutLigne = texte.lastIndexOf('\n', position - 1) + 1;
-            int finLigne = texte.indexOf('\n', debutLigne);
-            if (finLigne == -1) {finLigne = texte.length();}
-            // Ne pas inclure le caractère CR de CRLF
-            int finContenu = finLigne;
-            if (finContenu > debutLigne
-                && texte.charAt(finContenu - 1) == '\r') {
-                finContenu--;
-            }
-            String ligne = texte.substring(debutLigne, finContenu);
-            // Supprimer au début
-            if (!retraitDebut.isEmpty()
-                && ligne.startsWith(retraitDebut)) {
-                ligne = ligne.substring(retraitDebut.length());
-            }
-            // Supprimer à la fin
-            if (!retraitFin.isEmpty()
-                && ligne.endsWith(retraitFin)) {
-                ligne = ligne.substring(0, ligne.length() - retraitFin.length());
-            }
-            // Ajouter au début et à la fin
-            ligne = ajoutDebut + ligne + ajoutFin;
-            // Remplacer la ligne dans le résultat
-            resultat.replace(debutLigne, finContenu, ligne);
-            // Passer à la ligne précédente
-            if (debutLigne == premiereLigne) {break;}
-            position = debutLigne - 1;
-        }
-        // Appliquer les modifications
-        zoneTexte.getText().replace(0, zoneTexte.length(), resultat.toString());
-        Toast.makeText(this, "Modification des lignes terminée", Toast.LENGTH_SHORT).show();
-    }
-    private void sauvegarderOptionsLignes(
-        String ajouterDebut,
-        String ajouterFin,
-        String supprimerDebut,
-        String supprimerFin) {
-        android.content.SharedPreferences prefs = getSharedPreferences("OptionsLignes", MODE_PRIVATE);
-        prefs.edit()
-            .putString("ajouterDebut", ajouterDebut)
-            .putString("ajouterFin", ajouterFin)
-            .putString("supprimerDebut", supprimerDebut)
-            .putString("supprimerFin", supprimerFin)
-            .apply();
-    }
-    // Convertir la casse des caractères sélectionnés
-    private void changerCasse(int mode) {
-        if (zoneTexte == null) {return;}
-        int debut = zoneTexte.getSelectionStart();
-        int fin = zoneTexte.getSelectionEnd();
-        // Vérifier qu'une sélection existe
-        if (debut < 0 || fin < 0 || debut == fin) {
-            Toast.makeText(this, "Sélectionnez d'abord du texte", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        int debutSelection = Math.min(debut, fin);
-        int finSelection = Math.max(debut, fin);
-        String texte = zoneTexte.getText().subSequence(debutSelection, finSelection).toString();
-        StringBuilder resultat = new StringBuilder();
-        for (int i = 0; i < texte.length(); i++) {
-            char caractere = texte.charAt(i);
-            switch (mode) {
-                case 0:
-                    // Minuscules
-                    resultat.append(Character.toLowerCase(caractere));
-                    break;
-                case 1:
-                    // MAJUSCULES
-                    resultat.append(Character.toUpperCase(caractere));
-                    break;
-                case 2:
-                    // Inverser la casse
-                    if (Character.isUpperCase(caractere)) {resultat.append(Character.toLowerCase(caractere));}
-                    else if (Character.isLowerCase(caractere)) {resultat.append(Character.toUpperCase(caractere));}
-                    else {resultat.append(caractere);}
-                    break;
-            }
-        }
-        // Remplacer uniquement le texte sélectionné
-        zoneTexte.getText().replace(debutSelection, finSelection, resultat.toString());
-        // Conserver la sélection après conversion
-        zoneTexte.setSelection(debutSelection, debutSelection + resultat.length());
     }
     // --- GESTION DES ONGLETS --- //
     private void nouveauOnglet() {
@@ -739,6 +458,7 @@ public class MainActivity extends Activity {
             if (o.vue != null) {o.scrollHorizontal.setVisibility(o == onglet ? View.VISIBLE : View.GONE);}
         }
         zoneTexte = onglet.vue;
+        gestionLignes.actualiserEditeur(zoneTexte);
         Dessin.installer(zoneTexte);
         // Restaurer le curseur et le focus
         final EditText editeur = onglet.vue;
