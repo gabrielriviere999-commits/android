@@ -1211,9 +1211,16 @@ public class MainActivity extends Activity {
         Button btnTout = new Button(this);
         btnTout.setText("Remplacer tout");
         ligne2.addView(btnTout, params);
+        // --- Ligne 3 ---
+        LinearLayout ligne3 = new LinearLayout(this);
+        ligne3.setOrientation(LinearLayout.HORIZONTAL);
+        Button btnToutOnglets = new Button(this);
+        btnToutOnglets.setText("Remplacer tout onglets");
+        ligne3.addView(btnToutOnglets, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         // Ajout des 2 lignes au layout principal
         layout.addView(ligne1);
         layout.addView(ligne2);
+        layout.addView(ligne3);
         final AlertDialog dialog = new AlertDialog.Builder(this)
             .setTitle("Rechercher et remplacer")
             .setView(scroll)
@@ -1259,6 +1266,15 @@ public class MainActivity extends Activity {
                     String remplacement = champRemplacement.getText().toString();
                     if (recherche.length() == 0) {return;}
                     remplacerTout(recherche, remplacement, casse.isChecked());
+                }
+            });
+        btnToutOnglets.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    String recherche = champRecherche.getText().toString();
+                    String remplacement = champRemplacement.getText().toString();
+                    if (recherche.length() == 0) {return;}
+                    remplacerToutOnglets(recherche, remplacement, casse.isChecked());
                 }
             });
         dialog.show();
@@ -1373,5 +1389,48 @@ public class MainActivity extends Activity {
             zoneTexte.getText().replace(0, zoneTexte.length(), resultat.toString());
             Toast.makeText(this, nombre + " remplacement(s) effectué(s)", Toast.LENGTH_LONG).show();
         } else {Toast.makeText(this, "Aucune occurrence trouvée", Toast.LENGTH_SHORT).show();}
+    }
+    // Remplacer toutes les occurrences dans tous les onglets ouverts
+    private void remplacerToutOnglets(
+        String recherche,
+        String remplacement,
+        boolean respecterCasse) {
+        if (recherche.length() == 0) {return;}
+        int totalRemplacements = 0;
+        for (int i = 0; i < onglets.size(); i++) {
+            Onglet onglet = onglets.get(i);
+            // Récupérer le texte de l'onglet
+            String texte;
+            if (onglet.vue != null) {texte = onglet.vue.getText().toString();}
+            else {texte = onglet.contenu;}
+            StringBuilder resultat = new StringBuilder();
+            int position = 0;
+            int nombre = 0;
+            while (position < texte.length()) {
+                int trouve = trouverTexte(texte, recherche, position, respecterCasse);
+                if (trouve == -1) {
+                    resultat.append(texte.substring(position));
+                    break;
+                }
+                resultat.append(texte.substring(position, trouve));
+                resultat.append(remplacement);
+                position = trouve + recherche.length();
+                nombre++;
+            }
+            // Appliquer les modifications uniquement si nécessaire
+            if (nombre > 0) {
+                String nouveauTexte = resultat.toString();
+                onglet.contenu = nouveauTexte;
+                if (onglet.vue != null) {onglet.vue.getText().replace(0, onglet.vue.length(), nouveauTexte);}
+                totalRemplacements += nombre;
+            }
+        }
+        // Afficher le résultat
+        if (totalRemplacements > 0) {
+            actualiserOnglets();
+            Toast.makeText(this, totalRemplacements + " remplacement(s) effectué(s) dans tous les onglets", Toast.LENGTH_LONG).show();
+        } else {
+            Toast.makeText(this, "Aucune occurrence trouvée dans les onglets", Toast.LENGTH_SHORT).show();
+        }
     }
 }
