@@ -115,7 +115,6 @@ public class MainActivity extends Activity {
             hidService.setListener(serviceListener);
             afficher(hidService.getStatus());
             afficherConnexion(hidService.getConnectionText());
-            hidService.requestHid();
         }
         public void onServiceDisconnected(ComponentName name) {
             if (hidService != null) {hidService.setListener(null);}
@@ -126,9 +125,7 @@ public class MainActivity extends Activity {
         }
     };
 	private BroadcastReceiver fermetureReceiver = new BroadcastReceiver() {
-        public void onReceive(
-            android.content.Context context,
-            Intent intent) {
+        public void onReceive(android.content.Context context, Intent intent) {
             if (BluetoothHidService.ACTION_FERMER.equals(intent.getAction())) {finish();}
         }
     };
@@ -173,13 +170,14 @@ public class MainActivity extends Activity {
         return;
       }
       if (bluetoothAdapter.isEnabled()) {actualiserAppareils();}
-      if (hidDisponible) {
-        Intent serviceIntent = new Intent(this, BluetoothHidService.class);
-        startService(serviceIntent);
-        bindService(serviceIntent, connectionService, BIND_AUTO_CREATE);
-      }
       if (!hidDisponible) {afficher("Interface complète disponible, mais le clavier HID " + "nécessite Android 9 minimum.");}
-      else if (bluetoothAdapter.isEnabled()) {afficher("Démarrage du service Bluetooth...");}
+        else if (bluetoothAdapter.isEnabled()) {
+            if (caseConnexionAuto != null && caseConnexionAuto.isChecked()) {
+                Intent serviceIntent = new Intent(this, BluetoothHidService.class);
+                startService(serviceIntent);
+                bindService(serviceIntent, connectionService, BIND_AUTO_CREATE);
+            } else {afficher("Bluetooth prêt. Appuie sur Connecter pour activer le clavier HID.");}
+        }
       else {afficher("Active le Bluetooth.");}
 	}
     /* Interface générale. */
@@ -261,7 +259,7 @@ public class MainActivity extends Activity {
         caseConnexionAuto = new CheckBox(this);
         caseConnexionAuto.setText("Connexion automatique");
         caseConnexionAuto.setTextColor(Color.WHITE);
-        caseConnexionAuto.setChecked(getSharedPreferences("clavier_bluetooth", MODE_PRIVATE).getBoolean(PREF_CONNEXION_AUTO, true));
+        caseConnexionAuto.setChecked(getSharedPreferences("clavier_bluetooth", MODE_PRIVATE).getBoolean(PREF_CONNEXION_AUTO, false));
         sectionBluetooth.addView(caseConnexionAuto);
         caseConnexionAuto.setOnCheckedChangeListener(
             new CompoundButton.OnCheckedChangeListener() {
@@ -277,60 +275,55 @@ public class MainActivity extends Activity {
         );
         /* Texte d'etat Bluetooth : uniquement dans cette section. */
         sectionBluetooth.addView(connexion);
-        ajouterBouton(sectionBluetooth, "Activer Bluetooth",
-            new View.OnClickListener() {
+        ajouterBouton(sectionBluetooth, "Activer Bluetooth", new View.OnClickListener() {
                 public void onClick(View v) {
                     activerBluetooth();
                 }
             }
         );
-        ajouterBouton(sectionBluetooth, "Activer le clavier HID",
-            new View.OnClickListener() {
+        ajouterBouton(sectionBluetooth, "Activer le clavier HID", new View.OnClickListener() {
                 public void onClick(View v) {
                     demanderProfilHID();
                 }
             }
         );
-        ajouterBouton(sectionBluetooth, "Rendre détectable",
+        ajouterBouton(sectionBluetooth, "Désactiver le clavier HID",
             new View.OnClickListener() {
+                public void onClick(View v) {
+                    desactiverProfilHID();
+                }
+            });
+        ajouterBouton(sectionBluetooth, "Rendre détectable", new View.OnClickListener() {
                 public void onClick(View v) {
                     rendreDetectable();
                 }
             }
         );
-        ajouterBouton(sectionBluetooth, "Actualiser les ordinateurs",
-            new View.OnClickListener() {
+        ajouterBouton(sectionBluetooth, "Actualiser les ordinateurs", new View.OnClickListener() {
                 public void onClick(View v) {
                     actualiserAppareils();
                 }
             }
         );
         appareils = new ArrayList<BluetoothDevice>();
-        listeAdapter = new ArrayAdapter<String>(
-            this,
-            android.R.layout.simple_spinner_item,
-            new ArrayList<String>()
-        );
+        listeAdapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, new ArrayList<String>());
         listeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         listeAppareils = new Spinner(this);
         listeAppareils.setAdapter(listeAdapter);
         sectionBluetooth.addView(listeAppareils);
-        ajouterBouton(sectionBluetooth, "Connecter",
-            new View.OnClickListener() {
+        ajouterBouton(sectionBluetooth, "Connecter", new View.OnClickListener() {
                 public void onClick(View v) {
                     connecter();
                 }
             }
         );
-        ajouterBouton(sectionBluetooth, "Déconnecter",
-            new View.OnClickListener() {
+        ajouterBouton(sectionBluetooth, "Déconnecter", new View.OnClickListener() {
                 public void onClick(View v) {
                     deconnecter();
                 }
             }
         );
-        ajouterBouton(sectionBluetooth, "Quitter",
-            new View.OnClickListener() {
+        ajouterBouton(sectionBluetooth, "Quitter", new View.OnClickListener() {
                 public void onClick(View v) {
                     quitter();
                 }
@@ -348,9 +341,7 @@ public class MainActivity extends Activity {
         sectionWifi.addView(caseConnexionAutoWifi);
         caseConnexionAutoWifi.setOnCheckedChangeListener(
             new CompoundButton.OnCheckedChangeListener() {
-                public void onCheckedChanged(
-                    CompoundButton buttonView,
-                    boolean isChecked) {
+                public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
                     getSharedPreferences("clavier_bluetooth", MODE_PRIVATE).edit()
                         .putBoolean(PREF_WIFI_AUTO, isChecked)
                         .apply();
@@ -365,31 +356,22 @@ public class MainActivity extends Activity {
         champIp.setText(ipMemorisee);
         champIp.setSingleLine(true);
         sectionWifi.addView(champIp);
-        ajouterBouton(sectionWifi, "Connecter",
-            new View.OnClickListener() {
-                public void onClick(View v) {
-                    connecterWifi();
-                }
+        ajouterBouton(sectionWifi, "Connecter", new View.OnClickListener() {
+                public void onClick(View v) {connecterWifi();}
             }
         );
-        ajouterBouton(sectionWifi, "Déconnecter",
-            new View.OnClickListener() {
-                public void onClick(View v) {
-                    deconnecterWifi();
-                }
+        ajouterBouton(sectionWifi, "Déconnecter", new View.OnClickListener() {
+                public void onClick(View v) {deconnecterWifi();}
             }
         );
-        ajouterBouton(sectionWifi, "Quitter",
-            new View.OnClickListener() {
-                public void onClick(View v) {
-                    quitter();
-                }
+        ajouterBouton(sectionWifi, "Quitter", new View.OnClickListener() {
+                public void onClick(View v) {quitter();}
             }
         );
         /* Champ multiligne pour envoyer du texte au PC en Wi-Fi. */
         final EditText champTextePC = new EditText(this);
         champTextePC.setHint("Texte à envoyer au PC...");
-	    	champTextePC.setTextSize(12);
+	    champTextePC.setTextSize(12);
         champTextePC.setMinLines(3);
         champTextePC.setMaxLines(6);
         champTextePC.setSingleLine(false);
@@ -485,7 +467,7 @@ public class MainActivity extends Activity {
         clavier.addView(pavetactile, pavParams);
         LinearLayout boutonsSouris = new LinearLayout(this);
         boutonsSouris.setOrientation(LinearLayout.HORIZONTAL);
-		    ajouterBoutonSourisMaintenu(boutonsSouris, "Clic molette", 4);
+	    ajouterBoutonSourisMaintenu(boutonsSouris, "Clic molette", 4);
         ajouterBoutonSourisMaintenu(boutonsSouris, "Clic gauche", 1);
         ajouterBoutonSourisMaintenu(boutonsSouris, "Clic droit", 2);
         clavier.addView(boutonsSouris);
@@ -1901,7 +1883,29 @@ public class MainActivity extends Activity {
         if (hidService != null) {
             hidService.requestHid();
             afficher("Activation du clavier HID...");
-        } else {afficher("Démarrage du service Bluetooth...");}
+        } else {
+            Intent serviceIntent = new Intent(this, BluetoothHidService.class);
+            startService(serviceIntent);
+            bindService(serviceIntent, connectionService, BIND_AUTO_CREATE);
+            afficher("Démarrage du service Bluetooth...");
+        }
+    }
+    private void desactiverProfilHID() {
+        if (!hidDisponible) {
+            afficher("Le clavier HID nécessite Android 9 minimum.");
+            return;
+        }
+        if (hidService == null) {
+            afficher("Le service HID n'est pas actif.");
+            return;
+        }
+        // Libère toutes les touches et les boutons de souris.
+        relacherToutesLesTouches();
+        // Désactive la reconnexion automatique et mémorise le choix.
+        hidService.setAutoReconnect(false);
+        caseConnexionAuto.setChecked(false);
+        // Désenregistre le profil HID.
+        hidService.desactiverHid();
     }
     private void rendreDetectable() {
         if (bluetoothAdapter == null || !bluetoothAdapter.isEnabled()) {
@@ -1932,20 +1936,24 @@ public class MainActivity extends Activity {
         } catch (Exception e) {afficher("Erreur : " + e.getMessage());}
     }
     private void connecter() {
-        if (hidService == null) {
-            afficher("Service HID non prêt.");
-            return;
-        }
         int position = listeAppareils.getSelectedItemPosition();
         if (position < 0 || position >= appareils.size()) {
             afficher("Sélectionne un ordinateur.");
             return;
         }
-        try {
-            BluetoothDevice device = appareils.get(position);
-            hidService.connect(device.getAddress());
-            afficher("Connexion demandée à " + device.getName() + ".");
-        } catch (Exception e) {afficher("Erreur : " + e.getMessage());}
+        if (bluetoothAdapter == null || !bluetoothAdapter.isEnabled()) {
+            afficher("Active le Bluetooth.");
+            return;
+        }
+        BluetoothDevice device = appareils.get(position);
+        if (hidService == null) {
+            demanderProfilHID();
+            // La connexion sera effectuée dans onServiceConnected().
+            return;
+        }
+        hidService.requestHid();
+        hidService.connect(device.getAddress());
+        afficher("Connexion demandée à " + device.getName() + ".");
     }
     private void deconnecter() {
         relacherToutesLesTouches();

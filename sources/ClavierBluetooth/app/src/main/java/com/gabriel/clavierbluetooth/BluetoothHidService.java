@@ -70,9 +70,7 @@ public class BluetoothHidService extends Service {
     };
     public interface Listener { void onStatusChanged(String message, String connectionText); }
     public class LocalBinder extends Binder {
-        public BluetoothHidService getService() {
-            return BluetoothHidService.this;
-        }
+        public BluetoothHidService getService() {return BluetoothHidService.this;}
     }
     private final IBinder binder = new LocalBinder();
     private BluetoothAdapter bluetoothAdapter;
@@ -81,7 +79,8 @@ public class BluetoothHidService extends Service {
     private Listener listener;
     private boolean profilDemande = false;
     private boolean hidEnregistre = false;
-    private boolean autoReconnect = true;
+    private boolean desactivationVolontaire = false;
+    private boolean autoReconnect = false;
     private boolean connexionManuelle = false;
     private boolean receiverEnregistre = false;
     private boolean fermetureDemandee = false;
@@ -90,8 +89,7 @@ public class BluetoothHidService extends Service {
     private String connectionText = "Non connecté.";
     private Handler handler = new Handler();
     private Executor executor = new Executor() {public void execute(Runnable command) {handler.post(command);}};
-    private BluetoothProfile.ServiceListener profileListener =
-        new BluetoothProfile.ServiceListener() {
+    private BluetoothProfile.ServiceListener profileListener = new BluetoothProfile.ServiceListener() {
         public void onServiceConnected(int profile, BluetoothProfile proxy) {
             if (profile != BluetoothProfile.HID_DEVICE) {return;}
             hidDevice = (BluetoothHidDevice) proxy;
@@ -106,10 +104,10 @@ public class BluetoothHidService extends Service {
             hidEnregistre = false;
             setStatus("Profil HID interrompu. Nouvelle tentative...", "Non connecté.");
             handler.postDelayed(new Runnable() {
-                public void run() {
-                    requestHid();
-                }
-            }, 2500);
+                    public void run() {
+                        if (!desactivationVolontaire) {requestHid();}
+                    }
+                }, 2500);
         }
     };
     private BluetoothHidDevice.Callback hidCallback =
@@ -122,26 +120,27 @@ public class BluetoothHidService extends Service {
             }
             if (registered) {
                 setStatus("Clavier HID enregistré.", connectionText);
-                if (ordinateur == null) {
-                    restaurerOrdinateur();
+                if (ordinateur == null) {restaurerOrdinateur();}
+                if (ordinateur != null) {
+                    if (autoReconnect) {programmerReconnexion(1200);}
+                    else if (connexionManuelle) {tenterConnexion();}
                 }
-            if (ordinateur != null) {
-                if (autoReconnect) {programmerReconnexion(1200);}
-                else if (connexionManuelle) {tenterConnexion();}
-            }
             } else {
                 setStatus("Clavier HID non enregistré.", "Non connecté.");
-                /* Android peut retirer l'enregistrement HID lorsque l'application n'est plus considérée au premier plan. Le service au premier plan tente alors de le rétablir. */
-                handler.postDelayed(new Runnable() {
-                    public void run() {
-                        if (bluetoothAdapter != null &&
-                            bluetoothAdapter.isEnabled() &&
-                            hidDevice != null &&
-                            !hidEnregistre) {
-                            enregistrerHID();
-                        }
-                    }
-                }, 1800);
+                // Ne pas réenregistrer le profil si l'utilisateur l'a désactivé.
+                if (!desactivationVolontaire) {
+                    handler.postDelayed(new Runnable() {
+                            public void run() {
+                                if (!desactivationVolontaire &&
+                                    bluetoothAdapter != null &&
+                                    bluetoothAdapter.isEnabled() &&
+                                    hidDevice != null &&
+                                    !hidEnregistre) {
+                                    enregistrerHID();
+                                }
+                            }
+                        }, 1800);
+                }
             }
         }
         public void onConnectionStateChanged(BluetoothDevice device, int state) {
@@ -153,31 +152,24 @@ public class BluetoothHidService extends Service {
                 String nom = "ordinateur";
                 try {
                     if (device != null && device.getName() != null) {nom = device.getName();}
-                } catch (Exception e) {
-                }
+                } catch (Exception e) {}
                 setStatus("Connexion HID établie.", "Connecté : " + nom);
             } else if (state == BluetoothProfile.STATE_CONNECTING) {setStatus("Connexion Bluetooth en cours...", "Connexion en cours...");}
               else if (state == BluetoothProfile.STATE_DISCONNECTED) {
                 setStatus("Connexion interrompue.", "Non connecté.");
                 if (autoReconnect && ordinateur != null) {programmerReconnexion(2500);}
-            } else if (state == BluetoothProfile.STATE_DISCONNECTING) {
-                setStatus("Déconnexion en cours...", "Déconnexion en cours...");
-            }
+            } else if (state == BluetoothProfile.STATE_DISCONNECTING) {setStatus("Déconnexion en cours...", "Déconnexion en cours...");}
         }
     };
     private BroadcastReceiver bluetoothReceiver = new BroadcastReceiver() {
         public void onReceive(Context context, Intent intent) {
-            if (!BluetoothAdapter.ACTION_STATE_CHANGED.equals(intent.getAction())) {
-                return;
-            }
-            int state = intent.getIntExtra(
-                BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR);
+            if (!BluetoothAdapter.ACTION_STATE_CHANGED.equals(intent.getAction())) {return;}
+            int state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR);
             if (state == BluetoothAdapter.STATE_ON) {
-                setStatus("Bluetooth activé. Recherche du profil HID...", connectionText);
+                setStatus("Bluetooth activé.", connectionText);
                 profilDemande = false;
-                requestHid();
-            } else if (state == BluetoothAdapter.STATE_TURNING_OFF ||
-                       state == BluetoothAdapter.STATE_OFF) {
+                if (!desactivationVolontaire) {requestHid();}
+            } else if (state == BluetoothAdapter.STATE_TURNING_OFF || state == BluetoothAdapter.STATE_OFF) {
                 hidEnregistre = false;
                 profilDemande = false;
                 if (hidDevice != null && bluetoothAdapter != null) {
@@ -199,7 +191,7 @@ public class BluetoothHidService extends Service {
         registerReceiver(bluetoothReceiver, filter);
         receiverEnregistre = true;
         if (bluetoothAdapter == null) {setStatus("Bluetooth indisponible sur cet appareil.", "Non connecté.");}
-        else if (bluetoothAdapter.isEnabled()) {requestHid();}
+        else if (bluetoothAdapter.isEnabled()) {setStatus("Bluetooth activé. En attente d'une connexion.", "Non connecté.");}
         else {setStatus("Active le Bluetooth.", "Non connecté.");}
     }
     @Override
@@ -215,15 +207,13 @@ public class BluetoothHidService extends Service {
             fermeture.setPackage(getPackageName());
             sendBroadcast(fermeture);
             /* Efface aussi une éventuelle notification repostée. */
-            NotificationManager manager =
-              (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             if (manager != null) {manager.cancel(NOTIFICATION_ID);}
             stopForeground(true);
             stopSelf();
             return START_NOT_STICKY;
         }
         demarrerNotification();
-        if (bluetoothAdapter != null && bluetoothAdapter.isEnabled()) {requestHid();}
         return START_STICKY;
 	  }
     @Override
@@ -240,8 +230,7 @@ public class BluetoothHidService extends Service {
         if (listener != null) {listener.onStatusChanged(status, connectionText);}
         actualiserNotification();
     }
-    /* Pendant la fermeture, on ne republie jamais la notification :
-     * un notify() après stopForeground(true) la ferait réapparaître. */
+    /* Pendant la fermeture, on ne republie jamais la notification : un notify() après stopForeground(true) la ferait réapparaître. */
     private boolean notificationActive() {return !fermetureDemandee;}
     public void requestHid() {
         if (bluetoothAdapter == null) {bluetoothAdapter = BluetoothAdapter.getDefaultAdapter();}
@@ -253,20 +242,16 @@ public class BluetoothHidService extends Service {
             setStatus("Active le Bluetooth.", "Non connecté.");
             return;
         }
+        // Un appel explicite à requestHid() permet de réactiver le profil.
+        desactivationVolontaire = false;
         if (hidDevice != null) {
-            if (!hidEnregistre) {
-                enregistrerHID();
-            }
+            if (!hidEnregistre) {enregistrerHID();}
             return;
         }
         if (profilDemande) {return;}
         setStatus("Recherche du profil HID...", connectionText);
         try {
-            profilDemande = bluetoothAdapter.getProfileProxy(
-                getApplicationContext(),
-                profileListener,
-                BluetoothProfile.HID_DEVICE
-            );
+            profilDemande = bluetoothAdapter.getProfileProxy(getApplicationContext(), profileListener, BluetoothProfile.HID_DEVICE);
             if (!profilDemande) {setStatus("Impossible d'obtenir le profil HID.", connectionText);}
         } catch (Exception e) {
             profilDemande = false;
@@ -275,30 +260,12 @@ public class BluetoothHidService extends Service {
     }
     private void enregistrerHID() {
         if (hidDevice == null || hidEnregistre) {return;}
-        BluetoothHidDeviceAppSdpSettings settings =
-            new BluetoothHidDeviceAppSdpSettings(
-                "Clavier Bluetooth",
-                "Clavier AZERTY Android",
-                "Gabriel",
-                BluetoothHidDevice.SUBCLASS1_KEYBOARD,
-                DESCRIPTEUR_HID
-            );
+        BluetoothHidDeviceAppSdpSettings settings = new BluetoothHidDeviceAppSdpSettings("Clavier Bluetooth", "Clavier AZERTY Android", "Gabriel", BluetoothHidDevice.SUBCLASS1_KEYBOARD, DESCRIPTEUR_HID);
         try {
-            boolean result = hidDevice.registerApp(
-                settings,
-                null,
-                null,
-                executor,
-                hidCallback
-            );
-            if (result) {
-                setStatus("Enregistrement HID demandé...", connectionText);
-            } else {
-                setStatus("Échec de la demande d'enregistrement HID.", connectionText);
-            }
-        } catch (Exception e) {
-            setStatus("Erreur d'enregistrement HID : " + e.getMessage(), connectionText);
-        }
+            boolean result = hidDevice.registerApp(settings, null, null, executor, hidCallback);
+            if (result) {setStatus("Enregistrement HID demandé...", connectionText);}
+            else {setStatus("Échec de la demande d'enregistrement HID.", connectionText);}
+        } catch (Exception e) {setStatus("Erreur d'enregistrement HID : " + e.getMessage(), connectionText);}
     }
     public void connect(String address) {
         if (address == null || address.length() == 0) {
@@ -338,9 +305,8 @@ public class BluetoothHidService extends Service {
                 return;
             }
             boolean accepted = hidDevice.connect(ordinateur);
-            if (accepted) {
-                setStatus("Demande de connexion envoyée à Windows.", "Connexion en cours...");
-            } else {
+            if (accepted) {setStatus("Demande de connexion envoyée à Windows.", "Connexion en cours...");}
+            else {
                 setStatus("Windows n'a pas accepté la demande. Nouvelle tentative...", "Non connecté.");
                 programmerReconnexion(3000);
             }
@@ -360,7 +326,16 @@ public class BluetoothHidService extends Service {
             connexionManuelle = false;
             tentativesConnexion = 0;
             handler.removeCallbacks(reconnexionRunnable);
+            return;
         }
+        // Récupérer le dernier ordinateur mémorisé.
+        restaurerOrdinateur();
+        if (ordinateur == null) {
+            setStatus("Aucun ordinateur mémorisé pour la reconnexion.", "Non connecté.");
+            return;
+        }
+        // Activer le profil HID uniquement pour la reconnexion automatique.
+        requestHid();
     }
     private Runnable reconnexionRunnable = new Runnable() {
         public void run() {
@@ -387,6 +362,44 @@ public class BluetoothHidService extends Service {
             setStatus("Déconnexion demandée.", "Déconnexion en cours...");
         } catch (Exception e) {setStatus("Erreur de déconnexion : " + e.getMessage(), connectionText);}
     }
+    public void desactiverHid() {
+        // Empêche toute reconnexion ou réactivation automatique.
+        desactivationVolontaire = true;
+        autoReconnect = false;
+        connexionManuelle = false;
+        tentativesConnexion = 0;
+        handler.removeCallbacks(reconnexionRunnable);
+        if (hidDevice == null) {
+            hidEnregistre = false;
+            setStatus("Profil HID désactivé.", "Non connecté.");
+            return;
+        }
+        try {
+            // Libère les touches du clavier et les boutons de la souris.
+            if (hidEnregistre && ordinateur != null) {
+                try {
+                    hidDevice.sendReport(ordinateur, 1, new byte[8]);
+                    hidDevice.sendReport(ordinateur, 2, new byte[7]);
+                } catch (Exception e) {
+                    // On poursuit la désactivation même si la libération échoue.
+                }
+                // Déconnecte l'ordinateur avant de désenregistrer le profil.
+                try {
+                    hidDevice.disconnect(ordinateur);
+                } catch (Exception e) {}
+                // Désenregistre réellement l'application HID.
+                boolean resultat = hidDevice.unregisterApp();
+                if (resultat) {setStatus("Désactivation du clavier HID demandée...", "Non connecté.");}
+                else {
+                    desactivationVolontaire = false;
+                    setStatus("Échec de la désactivation du profil HID.", "Non connecté.");
+                }
+            } else {setStatus("Profil HID déjà désactivé.", "Non connecté.");}
+        } catch (Exception e) {
+            desactivationVolontaire = false;
+            setStatus("Erreur de désactivation HID : " + e.getMessage(), "Non connecté.");
+        }
+    }
     public void sendReport(byte[] report) {
         if (report == null || report.length != 8) {return;}
         if (hidDevice == null || !hidEnregistre || ordinateur == null) {return;}
@@ -398,9 +411,7 @@ public class BluetoothHidService extends Service {
             byte[] copy = new byte[8];
             System.arraycopy(report, 0, copy, 0, 8);
             boolean result = hidDevice.sendReport(ordinateur, 1, copy);
-            if (!result) {
-                setStatus("Échec de l'envoi du rapport clavier.", connectionText);
-            }
+            if (!result) {setStatus("Échec de l'envoi du rapport clavier.", connectionText);}
         } catch (Exception e) {setStatus("Erreur d'envoi HID : " + e.getMessage(), connectionText);}
     }
     public void sendMouseReport(byte[] report) {
@@ -422,8 +433,7 @@ public class BluetoothHidService extends Service {
     }
     private void restaurerOrdinateur() {
         if (bluetoothAdapter == null) {return;}
-        String address = getSharedPreferences(PREFS, MODE_PRIVATE)
-            .getString(PREF_HOST, null);
+        String address = getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_HOST, null);
         if (address != null) {
             try { ordinateur = bluetoothAdapter.getRemoteDevice(address);}
             catch (Exception e) {ordinateur = null;}
@@ -431,14 +441,9 @@ public class BluetoothHidService extends Service {
     }
     private void creerCanalNotification() {
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel channel = new NotificationChannel(
-                CHANNEL_ID,
-                "Clavier Bluetooth",
-                NotificationManager.IMPORTANCE_LOW
-            );
+            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Clavier Bluetooth", NotificationManager.IMPORTANCE_LOW);
             channel.setDescription("Maintient le clavier Bluetooth HID actif.");
-            NotificationManager manager =
-                (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             if (manager != null) {manager.createNotificationChannel(channel);}
         }
     }
@@ -474,14 +479,14 @@ public class BluetoothHidService extends Service {
         builder.setOnlyAlertOnce(true);
         NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (manager != null) {
-			      ajouterBoutonFermer(builder);
+			ajouterBoutonFermer(builder);
             manager.notify(NOTIFICATION_ID, builder.build());
         }
     }
 	private void ajouterBoutonFermer(Notification.Builder builder) {
       Intent closeIntent = new Intent(this, BluetoothHidService.class);
       closeIntent.setAction(ACTION_FERMER);
-      PendingIntent closePending = PendingIntent.getService(this,	10,	closeIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+      PendingIntent closePending = PendingIntent.getService(this, 10, closeIntent,PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
       builder.addAction(android.R.drawable.ic_menu_close_clear_cancel, "Fermer", closePending);
 	}
     @Override
@@ -496,9 +501,7 @@ public class BluetoothHidService extends Service {
         if (hidDevice != null) {
             try {
                 if (hidEnregistre) {hidDevice.unregisterApp();}
-                if (bluetoothAdapter != null) {
-                    bluetoothAdapter.closeProfileProxy(BluetoothProfile.HID_DEVICE, hidDevice);
-                }
+                if (bluetoothAdapter != null) {bluetoothAdapter.closeProfileProxy(BluetoothProfile.HID_DEVICE, hidDevice);}
             } catch (Exception e) {}
             hidDevice = null;
             hidEnregistre = false;
