@@ -39,7 +39,7 @@ import java.util.Locale;
 import java.util.Date;
 import java.security.MessageDigest;
 public class ExplorateurFichiers {
-    public interface FichierListener {void fichierSelectionne(File fichier);}
+    public interface FichierListener {void fichiersSelectionnes(ArrayList<File> fichiers);}
     private Activity activity;
     private FichierListener listener;
     private AlertDialog dialogue;
@@ -251,14 +251,12 @@ public class ExplorateurFichiers {
                 public void onClick(View v) {demanderNom(false);}
             }
         );
-        boutonColler.setOnClickListener(
-            new View.OnClickListener() {
+        boutonColler.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {collerElements();}
             }
         );
-        listeView.setOnItemClickListener(
-            new AdapterView.OnItemClickListener() {
+        listeView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
                 @Override
                 public void onItemClick(
                     AdapterView<?> parent,
@@ -270,14 +268,17 @@ public class ExplorateurFichiers {
                         dossierActuel = fichier;
                         afficherDossier();
                     } else {
-                        if (listener != null) {listener.fichierSelectionne(fichier);}
+                        ArrayList<File> aOuvrir = new ArrayList<File>();
+                        if (fichiersSelectionnes.contains(fichier)) {aOuvrir.addAll(fichiersSelectionnes);}
+                        else {aOuvrir.add(fichier);}
+                        if (listener != null) {listener.fichiersSelectionnes(aOuvrir);}
+                        fichiersSelectionnes.clear();
                         dialogue.dismiss();
                     }
                 }
             }
         );
-        listeView.setOnItemLongClickListener(
-            new AdapterView.OnItemLongClickListener() {
+        listeView.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
                 @Override
                 public boolean onItemLongClick(
                     AdapterView<?> parent,

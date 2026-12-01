@@ -77,12 +77,8 @@ public class MainActivity extends Activity {
                 int deplacementX = (int) (joystickX * vitesseMax);
                 int deplacementY = (int) (joystickY * vitesseMax);
                 // Récupération des vues de l'onglet actif
-                if (onglets.get(ongletActif).scrollVue != null) {
-                    onglets.get(ongletActif).scrollVue.scrollBy(0, deplacementY);
-                }
-                if (onglets.get(ongletActif).scrollHorizontal != null) {
-                    onglets.get(ongletActif).scrollHorizontal.scrollBy(deplacementX, 0);
-                }
+                if (onglets.get(ongletActif).scrollVue != null) {onglets.get(ongletActif).scrollVue.scrollBy(0, deplacementY);}
+                if (onglets.get(ongletActif).scrollHorizontal != null) {onglets.get(ongletActif).scrollHorizontal.scrollBy(deplacementX, 0);}
             }
             if (joystickX != 0 || joystickY != 0) {joystickHandler.postDelayed(this, 16);}
         }
@@ -180,7 +176,12 @@ public class MainActivity extends Activity {
                         MainActivity.this,
                         new ExplorateurFichiers.FichierListener() {
                             @Override
-                            public void fichierSelectionne(File fichier) {lireFichier(Uri.fromFile(fichier));}
+                            public void fichiersSelectionnes(ArrayList<File> fichiers) {
+                                for (int i = 0; i < fichiers.size(); i++) {
+                                    File fichier = fichiers.get(i);
+                                    lireFichier(Uri.fromFile(fichier));
+                                }
+                            }
                         }
                     );
                     explorateur.ouvrir();
@@ -230,12 +231,9 @@ public class MainActivity extends Activity {
         // Fichier reçu depuis un explorateur
         traiterIntent(getIntent());
         // Créer un onglet uniquement si aucun fichier n'a été ouvert
-        if (onglets.size() == 0) {
-            nouveauOnglet();
-        }
+        if (onglets.size() == 0) {nouveauOnglet();}
     }
-    // Créer un éditeur (un EditText par onglet, pour conserver
-    // l'historique d'annulation natif de chacun)
+    // Créer un éditeur (un EditText par onglet, pour conserver l'historique d'annulation natif de chacun)
     private EditText creerEditeur(final Onglet onglet) {
         EditText ed = new EditText(this);
         ed.setGravity(Gravity.TOP | Gravity.LEFT);
@@ -244,9 +242,7 @@ public class MainActivity extends Activity {
         ed.setPadding(10, 10, 10, 10);
         ed.setMinimumWidth(0);
         ed.setTypeface(Typeface.MONOSPACE);
-        ed.setInputType(android.text.InputType.TYPE_CLASS_TEXT
-                        | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                        | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        ed.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         ed.setSingleLine(false);
         ed.setHorizontallyScrolling(!retourLigne);
         ed.setMinWidth(0);
@@ -256,15 +252,11 @@ public class MainActivity extends Activity {
         // Marquer l'onglet comme modifié (le texte vit dans l'EditText)
         ed.addTextChangedListener(new TextWatcher() {
                 @Override
-                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-                }
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
                 @Override
-                public void onTextChanged(CharSequence s, int start, int before, int count) {
-                    onglet.modifie = true;
-                }
+                public void onTextChanged(CharSequence s, int start, int before, int count) {onglet.modifie = true;}
                 @Override
-                public void afterTextChanged(Editable s) {
-                }
+                public void afterTextChanged(Editable s) {}
             });
         return ed;
     }
@@ -325,14 +317,10 @@ public class MainActivity extends Activity {
                     }
                     break;
                 case android.view.KeyEvent.KEYCODE_TAB:
-                    // Ctrl + Tab : Onglet suivant
-                    // Ctrl + Shift + Tab : Onglet précédent
+                    // Ctrl + Tab : Onglet suivant, Ctrl + Shift + Tab : Onglet précédent
                     if (onglets.size() > 1) {
-                        if (event.isShiftPressed()) {
-                            afficherOnglet((ongletActif - 1 + onglets.size()) % onglets.size());
-                        } else {
-                            afficherOnglet((ongletActif + 1) % onglets.size());
-                        }
+                        if (event.isShiftPressed()) {afficherOnglet((ongletActif - 1 + onglets.size()) % onglets.size());}
+                        else {afficherOnglet((ongletActif + 1) % onglets.size());}
                     }
                     return true;
                 case android.view.KeyEvent.KEYCODE_T:
@@ -346,9 +334,7 @@ public class MainActivity extends Activity {
                     return true;
                 case android.view.KeyEvent.KEYCODE_W:
                     // Ctrl + W : Fermer l'onglet actif
-                    if (ongletActif >= 0) {
-                        fermerOnglet(ongletActif);
-                    }
+                    if (ongletActif >= 0) {fermerOnglet(ongletActif);}
                     return true;
             }
         }
@@ -360,28 +346,15 @@ public class MainActivity extends Activity {
             if (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)
                 != PackageManager.PERMISSION_GRANTED
                 || checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                != PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(
-                    new String[] {
-                        Manifest.permission.READ_EXTERNAL_STORAGE,
-                        Manifest.permission.WRITE_EXTERNAL_STORAGE
-                    },
-                    REQUEST_STORAGE
-                );
+                != PackageManager.PERMISSION_GRANTED) {requestPermissions(new String[] {Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQUEST_STORAGE);
             }
         }
     }
     @Override
-    public void onRequestPermissionsResult(
-        int requestCode,
-        String[] permissions,
-        int[] grantResults) {
-        super.onRequestPermissionsResult(
-            requestCode, permissions, grantResults);
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQUEST_STORAGE) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                Toast.makeText(this, "Autorisation de lecture accordée", Toast.LENGTH_SHORT).show();
-            }
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {Toast.makeText(this, "Autorisation de lecture accordée", Toast.LENGTH_SHORT).show();}
         }
     }
     // Coller le contenu du presse-papiers
@@ -402,9 +375,7 @@ public class MainActivity extends Activity {
                     zoneTexte.requestFocus();
                 }
             }
-        } else {
-            Toast.makeText(this, "Le presse-papiers est vide", Toast.LENGTH_SHORT).show();
-        }
+        } else {Toast.makeText(this, "Le presse-papiers est vide", Toast.LENGTH_SHORT).show();}
     }
     // Menu des actions sur les lignes
     private void ouvrirMenuLigne(View ancre) {
@@ -422,23 +393,14 @@ public class MainActivity extends Activity {
                 @Override
                 public boolean onMenuItemClick(MenuItem item) {
                     String action = item.getTitle().toString();
-                    if ("Copier la ligne (presse-papiers)".equals(action)) {
-                        copierLigne();
-                    } else if ("Dupliquer la ligne".equals(action)) {
-                        dupliquerLigne();
-                    } else if ("Supprimer la ligne".equals(action)) {
-                        supprimerLigne();
-                    } else if ("Pivoter les lignes".equals(action)) {
-                        pivoterLignes();
-                    } else if ("Ajouter / supprimer du texte sur les lignes".equals(action)) {
-                        ouvrirModificationLignes();
-                    } else if ("minuscules".equals(action)) {
-                        changerCasse(0);
-                    } else if ("MAJUSCULES".equals(action)) {
-                        changerCasse(1);
-                    } else if ("iNVERSER CASSE".equals(action)) {
-                        changerCasse(2);
-                    }
+                    if ("Copier la ligne (presse-papiers)".equals(action)) {copierLigne();}
+                    else if ("Dupliquer la ligne".equals(action)) {dupliquerLigne();}
+                    else if ("Supprimer la ligne".equals(action)) {supprimerLigne();}
+                    else if ("Pivoter les lignes".equals(action)) {pivoterLignes();}
+                    else if ("Ajouter / supprimer du texte sur les lignes".equals(action)) {ouvrirModificationLignes();}
+                    else if ("minuscules".equals(action)) {changerCasse(0);}
+                    else if ("MAJUSCULES".equals(action)) {changerCasse(1);}
+                    else if ("iNVERSER CASSE".equals(action)) {changerCasse(2);}
                     return true;
                 }
             });
@@ -447,15 +409,11 @@ public class MainActivity extends Activity {
     // Copier la ligne dans le presse-papiers
     private void copierLigne() {
         int curseur = zoneTexte.getSelectionStart();
-        if (curseur < 0) {
-            return;
-        }
+        if (curseur < 0) {return;}
         String texte = zoneTexte.getText().toString();
         int debut = texte.lastIndexOf("\n", curseur - 1) + 1;
         int fin = texte.indexOf("\n", curseur);
-        if (fin == -1) {
-            fin = texte.length();
-        }
+        if (fin == -1) {fin = texte.length();}
         String ligne = texte.substring(debut, fin);
         android.content.ClipboardManager pressePapier = (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         android.content.ClipData clip = android.content.ClipData.newPlainText("Ligne", ligne);
@@ -465,16 +423,12 @@ public class MainActivity extends Activity {
     // Dupliquer la ligne actuelle en conservant le curseur sur l'originale
     private void dupliquerLigne() {
         int curseur = zoneTexte.getSelectionStart();
-        if (curseur < 0) {
-            return;
-        }
+        if (curseur < 0) {return;}
         String texte = zoneTexte.getText().toString();
         // Début et fin de la ligne actuelle
         int debut = texte.lastIndexOf("\n", curseur - 1) + 1;
         int fin = texte.indexOf("\n", curseur);
-        if (fin == -1) {
-            fin = texte.length();
-        }
+        if (fin == -1) {fin = texte.length();}
         // Mémoriser la position horizontale du curseur
         int positionHorizontale = curseur - debut;
         // Extraire la ligne
@@ -487,18 +441,14 @@ public class MainActivity extends Activity {
     // Supprimer la ligne actuelle
     private void supprimerLigne() {
         int curseur = zoneTexte.getSelectionStart();
-        if (curseur < 0) {
-            return;
-        }
+        if (curseur < 0) {return;}
         String texte = zoneTexte.getText().toString();
         int debut = texte.lastIndexOf("\n", curseur - 1) + 1;
         int fin = texte.indexOf("\n", curseur);
         if (fin == -1) {
             fin = texte.length();
             // Si ce n'est pas la première ligne, supprimer aussi le retour à la ligne précédent.
-            if (debut > 0) {
-                debut--;
-            }
+            if (debut > 0) {debut--;}
         } else {
             // Supprimer également le retour à la ligne suivant.
             fin++;
@@ -510,9 +460,7 @@ public class MainActivity extends Activity {
     // Échanger la ligne actuelle avec celle du dessus
     private void pivoterLignes() {
         int curseur = zoneTexte.getSelectionStart();
-        if (curseur < 0) {
-            return;
-        }
+        if (curseur < 0) {return;}
         String texte = zoneTexte.getText().toString();
         // Début de la ligne actuelle
         int debut = texte.lastIndexOf("\n", curseur - 1) + 1;
@@ -606,40 +554,30 @@ public class MainActivity extends Activity {
         String ajoutFin,
         String retraitDebut,
         String retraitFin) {
-        if (zoneTexte == null) {
-            return;
-        }
+        if (zoneTexte == null) {return;}
         String texte = zoneTexte.getText().toString();
         int debutSelection = zoneTexte.getSelectionStart();
         int finSelection = zoneTexte.getSelectionEnd();
-        if (debutSelection < 0 || finSelection < 0) {
-            return;
-        }
+        if (debutSelection < 0 || finSelection < 0) {return;}
         int debut = Math.min(debutSelection, finSelection);
         int fin = Math.max(debutSelection, finSelection);
         // Déterminer les lignes concernées
         int premiereLigne = 0;
         for (int i = 0; i < debut; i++) {
-            if (texte.charAt(i) == '\n') {
-                premiereLigne = i + 1;
-            }
+            if (texte.charAt(i) == '\n') {premiereLigne = i + 1;}
         }
         int dernierePosition = debut == fin
             ? debut
             : fin - 1;
         int finDerniereLigne = texte.indexOf('\n', dernierePosition);
-        if (finDerniereLigne == -1) {
-            finDerniereLigne = texte.length();
-        }
+        if (finDerniereLigne == -1) {finDerniereLigne = texte.length();}
         StringBuilder resultat = new StringBuilder(texte);
         // Parcourir les lignes de bas en haut
         int position = finDerniereLigne;
         while (position >= premiereLigne) {
             int debutLigne = texte.lastIndexOf('\n', position - 1) + 1;
             int finLigne = texte.indexOf('\n', debutLigne);
-            if (finLigne == -1) {
-                finLigne = texte.length();
-            }
+            if (finLigne == -1) {finLigne = texte.length();}
             // Ne pas inclure le caractère CR de CRLF
             int finContenu = finLigne;
             if (finContenu > debutLigne
@@ -662,9 +600,7 @@ public class MainActivity extends Activity {
             // Remplacer la ligne dans le résultat
             resultat.replace(debutLigne, finContenu, ligne);
             // Passer à la ligne précédente
-            if (debutLigne == premiereLigne) {
-                break;
-            }
+            if (debutLigne == premiereLigne) {break;}
             position = debutLigne - 1;
         }
         // Appliquer les modifications
@@ -761,20 +697,14 @@ public class MainActivity extends Activity {
         if (hasFocus) {actualiserLargeurs();}
     }
     private void afficherOnglet(int index) {
-        if (index < 0 || index >= onglets.size()) {
-            return;
-        }
+        if (index < 0 || index >= onglets.size()) {return;}
         // Effacer la sélection de dessin
         if (Dessin.instance != null) {Dessin.instance.effacerSelection();}
         // Sauvegarder la position de l'ancien onglet
         if (ongletActif >= 0) {
             Onglet ancien = onglets.get(ongletActif);
-            if (zoneTexte != null) {
-                ancien.positionCurseur = zoneTexte.getSelectionStart();
-            }
-            if (ancien.scrollVue != null) {
-                ancien.positionScroll = ancien.scrollVue.getScrollY();
-            }
+            if (zoneTexte != null) {ancien.positionCurseur = zoneTexte.getSelectionStart();}
+            if (ancien.scrollVue != null) {ancien.positionScroll = ancien.scrollVue.getScrollY();}
         }
         ongletActif = index;
         final Onglet onglet = onglets.get(index);
@@ -806,11 +736,7 @@ public class MainActivity extends Activity {
         // Afficher uniquement le conteneur de l'onglet actif
         for (int i = 0; i < onglets.size(); i++) {
             Onglet o = onglets.get(i);
-            if (o.vue != null) {
-                o.scrollHorizontal.setVisibility(
-                    o == onglet ? View.VISIBLE : View.GONE
-                );
-            }
+            if (o.vue != null) {o.scrollHorizontal.setVisibility(o == onglet ? View.VISIBLE : View.GONE);}
         }
         zoneTexte = onglet.vue;
         Dessin.installer(zoneTexte);
@@ -832,9 +758,7 @@ public class MainActivity extends Activity {
         final ScrollView scroll = onglet.scrollVue;
         scroll.post(new Runnable() {
                 @Override
-                public void run() {
-                    scroll.scrollTo(0, onglet.positionScroll);
-                }
+                public void run() {scroll.scrollTo(0, onglet.positionScroll);}
             });
     }
     private void actualiserOnglets() {
@@ -845,11 +769,8 @@ public class MainActivity extends Activity {
             LinearLayout conteneur = new LinearLayout(this);
             conteneur.setOrientation(LinearLayout.HORIZONTAL);
             conteneur.setGravity(Gravity.CENTER_VERTICAL);
-            if (i == ongletActif) {
-                conteneur.setBackgroundColor(0xff444444);
-            } else {
-                conteneur.setBackgroundColor(0xff000000);
-            }
+            if (i == ongletActif) {conteneur.setBackgroundColor(0xff444444);}
+            else {conteneur.setBackgroundColor(0xff000000);}
             TextView titre = new TextView(this);
             titre.setText(onglet.getNomAffiche());
             titre.setTextColor(Color.WHITE);
@@ -858,9 +779,7 @@ public class MainActivity extends Activity {
             titre.setPadding(12, 0, 8, 0);
             titre.setOnClickListener(new View.OnClickListener() {
                     @Override
-                    public void onClick(View v) {
-                        afficherOnglet(index);
-                    }
+                    public void onClick(View v) {afficherOnglet(index);}
                 });
             Button fermer = new Button(this);
             fermer.setText("x");
@@ -870,9 +789,7 @@ public class MainActivity extends Activity {
             fermer.setPadding(5, 0, 5, 0);
             fermer.setOnClickListener(new View.OnClickListener() {
                     @Override
-                    public void onClick(View v) {
-                        fermerOnglet(index);
-                    }
+                    public void onClick(View v) {fermerOnglet(index);}
                 });
             conteneur.addView(titre, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT));
             conteneur.addView(fermer, new LinearLayout.LayoutParams(38, LinearLayout.LayoutParams.MATCH_PARENT));
@@ -882,20 +799,14 @@ public class MainActivity extends Activity {
         }
         scrollOnglets.post(new Runnable() {
                 @Override
-                public void run() {
-                    scrollOnglets.fullScroll(View.FOCUS_RIGHT);
-                }
+                public void run() {scrollOnglets.fullScroll(View.FOCUS_RIGHT);}
             });
     }
     private void fermerOnglet(final int index) {
-        if (index < 0 || index >= onglets.size()) {
-            return;
-        }
+        if (index < 0 || index >= onglets.size()) {return;}
         final Onglet onglet = onglets.get(index);
         // Synchroniser le contenu depuis l'éditeur avant de vérifier
-        if (onglet.vue != null) {
-            onglet.contenu = onglet.vue.getText().toString();
-        }
+        if (onglet.vue != null) {onglet.contenu = onglet.vue.getText().toString();}
         if (onglet.modifie) {
             new AlertDialog.Builder(this)
                 .setTitle("Fermer l'onglet")
@@ -903,15 +814,11 @@ public class MainActivity extends Activity {
                 .setPositiveButton("Fermer",
                 new DialogInterface.OnClickListener() {
                     @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        supprimerOnglet(index);
-                    }
+                    public void onClick(DialogInterface dialog, int which) {supprimerOnglet(index);}
                 })
                 .setNegativeButton("Annuler", null)
                 .show();
-        } else {
-            supprimerOnglet(index);
-        }
+        } else {supprimerOnglet(index);}
     }
     private void supprimerOnglet(int index) {
         Onglet supprime = onglets.get(index);
@@ -935,20 +842,15 @@ public class MainActivity extends Activity {
             } else if (index < ongletActif) {
                 ongletActif--;
                 afficherOnglet(ongletActif);
-            } else {
-                actualiserOnglets();
-            }
+            } else {actualiserOnglets();}
         }
     }
     // --- OUVERTURE DE FICHIERS --- //
     private void ouvrirFichier() {
         Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
         intent.setType("*/*");
-        try {
-            startActivityForResult(Intent.createChooser(intent, "Choisir un fichier"), REQUEST_OPEN);
-        } catch (Exception e) {
-            Toast.makeText(this, "Impossible d'ouvrir l'explorateur", Toast.LENGTH_SHORT).show();
-        }
+        try {startActivityForResult(Intent.createChooser(intent, "Choisir un fichier"), REQUEST_OPEN);}
+        catch (Exception e) {Toast.makeText(this, "Impossible d'ouvrir l'explorateur", Toast.LENGTH_SHORT).show();}
     }
     @Override
     protected void onActivityResult(
@@ -958,9 +860,7 @@ public class MainActivity extends Activity {
             && resultCode == RESULT_OK
             && data != null) {
             Uri uri = data.getData();
-            if (uri != null) {
-                lireFichier(uri);
-            }
+            if (uri != null) {lireFichier(uri);}
         }
     }
     @Override
@@ -1098,21 +998,14 @@ public class MainActivity extends Activity {
                     long taille = fichier.length();
                     tailleFichier = String.format(Locale.getDefault(), "%.2f Ko", taille / 1024.0);
                     dateModification = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(new Date(fichier.lastModified()));
-                    try {
-                        md5 = calculerMD5(fichier);
-                    } catch (Exception e) {md5 = "Erreur de calcul";}
+                    try {md5 = calculerMD5(fichier);}
+                    catch (Exception e) {md5 = "Erreur de calcul";}
                 }
             } else {
                 // URI Android (MiXplorer, SAF, DocumentsProvider...)
                 chemin = obtenirCheminPhysique(uri);
                 // Récupérer le nom et la taille
-                try {
-                    android.database.Cursor cursor = getContentResolver().query(uri,
-                                                                                new String[] {
-                                                                                    android.provider.OpenableColumns.DISPLAY_NAME,
-                                                                                    android.provider.OpenableColumns.SIZE
-                                                                                },
-                                                                                null, null, null);
+                try {android.database.Cursor cursor = getContentResolver().query(uri, new String[] {android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE}, null, null, null);
                     if (cursor != null) {
                         try {
                             if (cursor.moveToFirst()) {
@@ -1176,18 +1069,16 @@ public class MainActivity extends Activity {
     // Calculer le MD5 d'un fichier classique
     private String calculerMD5(File fichier) throws Exception {
         InputStream input = new FileInputStream(fichier);
-        try {
-            return calculerMD5(input);
-        } finally {input.close();}
+        try {return calculerMD5(input);}
+        finally {input.close();}
     }
     // Calculer le MD5 à partir d'un flux
     private String calculerMD5(InputStream input) throws Exception {
         MessageDigest digest = MessageDigest.getInstance("MD5");
         byte[] buffer = new byte[8192];
         int longueur;
-        try {
-            while ((longueur = input.read(buffer)) != -1) {digest.update(buffer, 0, longueur);}
-        } finally {input.close();}
+        try {while ((longueur = input.read(buffer)) != -1) {digest.update(buffer, 0, longueur);}}
+        finally {input.close();}
         byte[] hash = digest.digest();
         StringBuilder resultat = new StringBuilder();
         for (byte b : hash) {resultat.append(String.format(Locale.US, "%02x", b & 0xff));}
@@ -1206,11 +1097,8 @@ public class MainActivity extends Activity {
                     if (chemin != null && chemin.startsWith("/")) {return chemin;}
                 }
             }
-        } catch (Exception e) {
-            android.util.Log.e("CHEMIN", "Erreur : ", e);
-        } finally {
-            if (cursor != null) {cursor.close();}
-        }
+        } catch (Exception e) {android.util.Log.e("CHEMIN", "Erreur : ", e);}
+        finally {if (cursor != null) {cursor.close();}}
         return "Chemin physique indisponible";
     }
     // --- ENREGISTREMENT --- //
@@ -1252,12 +1140,9 @@ public class MainActivity extends Activity {
             onglet.modifie = false;
             actualiserOnglets();
             Toast.makeText(this, "Enregistrement terminé", Toast.LENGTH_SHORT).show();
-        } catch (Exception e) {
-            Toast.makeText(this, "Erreur d'enregistrement : " + e.getMessage(), Toast.LENGTH_LONG).show();
-        }
+        } catch (Exception e) {Toast.makeText(this, "Erreur d'enregistrement : " + e.getMessage(), Toast.LENGTH_LONG).show();}
     }
-    private void sauvegarderNouveau(
-        Onglet onglet, String nomFichier) {
+    private void sauvegarderNouveau(Onglet onglet, String nomFichier) {
         try {
             if (!nomFichier.contains(".")) {nomFichier += ".txt";}
             File dossier = new File(android.os.Environment.getExternalStorageDirectory(), "EditeurTexte");
@@ -1325,9 +1210,7 @@ public class MainActivity extends Activity {
                             });
                         actualiserOnglets();
                         Toast.makeText(MainActivity.this, "Fichier rechargé", Toast.LENGTH_SHORT).show();
-                    } catch (Exception e) {
-                        Toast.makeText(MainActivity.this, "Erreur de rechargement : " + e.getMessage(), Toast.LENGTH_LONG).show();
-                    }
+                    } catch (Exception e) {Toast.makeText(MainActivity.this, "Erreur de rechargement : " + e.getMessage(), Toast.LENGTH_LONG).show();}
                 }
             })
             .setNegativeButton("Annuler", null)
@@ -1417,9 +1300,7 @@ public class MainActivity extends Activity {
         layout.addView(sliderOpacite);
         // Bouton clair / sombre
         final Button btnTheme = new Button(this);
-        btnTheme.setText(themeSombre
-                         ? "Passer en mode clair"
-                         : "Passer en mode sombre");
+        btnTheme.setText(themeSombre ? "Passer en mode clair" : "Passer en mode sombre");
         btnTheme.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -1458,9 +1339,7 @@ public class MainActivity extends Activity {
                 // Appliquer la couleur du texte
                 o.vue.setTextColor(couleurTexte);
                 // Appliquer la couleur du curseur
-                if (Build.VERSION.SDK_INT >= 29) {
-                    o.vue.setTextCursorDrawable(null);
-                }
+                if (Build.VERSION.SDK_INT >= 29) {o.vue.setTextCursorDrawable(null);}
             }
         }
     }
@@ -1496,18 +1375,14 @@ public class MainActivity extends Activity {
         champRecherche.setHint("Rechercher le texte...");
         champRecherche.setTextSize(15);
         champRecherche.setSingleLine(false);
-        champRecherche.setInputType(android.text.InputType.TYPE_CLASS_TEXT
-                                    | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                                    | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        champRecherche.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         champRecherche.setGravity(Gravity.TOP | Gravity.LEFT);
         champRecherche.setMaxLines(5);
         final EditText champRemplacement = new EditText(this);
         champRemplacement.setHint("Remplacer par...");
         champRemplacement.setTextSize(15);
         champRemplacement.setSingleLine(false);
-        champRemplacement.setInputType(android.text.InputType.TYPE_CLASS_TEXT
-                                       | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                                       | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        champRemplacement.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         champRemplacement.setGravity(Gravity.TOP | Gravity.LEFT);
         champRemplacement.setMaxLines(5);
         final CheckBox casse = new CheckBox(this);
