@@ -30,6 +30,7 @@ Fonctionnalités :
 - Thème noir ou sombre avec opacité et taille du texte réglables (menu style)
 - Application normale ou en bulle de notification
 - Multi-onglets
+- Ouverture de plusieurs fichiers en un coup (via partage système ou bouton ouvrir de l'éditeur en sélectionnant plusieurs fichiers et cliquer dessus)
 - Boutons ↑ et ↓ pour aller tout en haut ou tout en bas du fichier
 - Recherche et remplacement de texte multiligne (menu rechercher)
 - Ajouts/suppressions de débuts/fin de ligne
