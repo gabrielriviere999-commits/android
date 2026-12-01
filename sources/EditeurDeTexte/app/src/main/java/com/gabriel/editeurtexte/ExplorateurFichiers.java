@@ -104,22 +104,82 @@ public class ExplorateurFichiers {
         return true;
     }
     private File trouverCarteSD() {
-        if (Build.VERSION.SDK_INT < 19) {return null;}
-        File[] dossiers = activity.getExternalFilesDirs(null);
-        if (dossiers == null) {return null;}
-        for (int i = 0; i < dossiers.length; i++) {
-            File dossier = dossiers[i];
-            if (dossier == null) {continue;}
-            String chemin = dossier.getAbsolutePath();
-            int positionAndroid = chemin.indexOf("/Android/");
-            if (positionAndroid > 0) {
-                String racine = chemin.substring(0, positionAndroid);
-                // Ne pas confondre avec le stockage interne
-                if (!racine.contains("emulated")) {
-                    File carteSD = new File(racine);
-                    if (carteSD.exists() && carteSD.isDirectory()) {return carteSD;}
+        // Android 4.4 et versions supérieures
+        if (Build.VERSION.SDK_INT >= 19) {
+            File[] dossiers = activity.getExternalFilesDirs(null);
+            if (dossiers != null) {
+                for (int i = 0; i < dossiers.length; i++) {
+                    File dossier = dossiers[i];
+                    if (dossier == null) continue;
+                    String chemin = dossier.getAbsolutePath();
+                    int positionAndroid = chemin.indexOf("/Android/");
+                    if (positionAndroid > 0) {
+                        String racine = chemin.substring(0, positionAndroid);
+                        if (!racine.contains("emulated")) {
+                            File carteSD = new File(racine);
+                            if (carteSD.exists() && carteSD.isDirectory()) {return carteSD;}
+                        }
+                    }
                 }
             }
+        }
+        // Android 4.2 et 4.3 : chemins classiques
+        String[] chemins = {
+            "/storage/extSdCard",
+            "/storage/sdcard1",
+            "/storage/sdcard2",
+            "/storage/external_SD",
+            "/storage/ext_sd",
+            "/mnt/extSdCard",
+            "/mnt/sdcard/external_sd",
+            "/mnt/sdcard2",
+            "/mnt/external_sd",
+            "/mnt/ext_sd",
+            "/sdcard2"
+        };
+        for (int i = 0; i < chemins.length; i++) {
+            File carteSD = new File(chemins[i]);
+            if (carteSD.exists() && carteSD.isDirectory()) {
+                if (carteSD.canRead()) {return carteSD;}
+            }
+        }
+        // Dernière tentative : lecture des points de montage
+        return rechercherCarteSDDansMontages();
+    }
+    private File rechercherCarteSDDansMontages() {
+        java.io.BufferedReader lecteur = null;
+        try {
+            lecteur = new java.io.BufferedReader(new java.io.FileReader("/proc/mounts"));
+            String ligne;
+            while ((ligne = lecteur.readLine()) != null) {
+                String[] parties = ligne.split("\\s+");
+                if (parties.length < 3) continue;
+                String chemin = parties[1];
+                String systeme = parties[2];
+                // Types de systèmes de fichiers possibles
+                if (!systeme.equals("vfat") &&
+                    !systeme.equals("exfat") &&
+                    !systeme.equals("fuse") &&
+                    !systeme.equals("sdcardfs")) {
+                    continue;
+                }
+                // Ne pas sélectionner la mémoire interne
+                if (chemin.contains("emulated") ||
+                    chemin.equals("/storage/emulated") ||
+                    chemin.equals("/sdcard") ||
+                    chemin.equals("/mnt/sdcard") ||
+                    chemin.equals("/storage/self/primary")) {
+                    continue;
+                }
+                File dossier = new File(chemin.replace("\\040", " "));
+                if (dossier.exists() && dossier.isDirectory() && dossier.canRead()) {return dossier;}
+            }
+        } catch (Exception e) {
+            // Aucun point de montage accessible
+        } finally {
+            try {
+                if (lecteur != null) lecteur.close();
+            } catch (Exception ignored) {}
         }
         return null;
     }
@@ -398,9 +458,7 @@ public class ExplorateurFichiers {
                             Toast.makeText(activity, "Création réussie.", Toast.LENGTH_SHORT).show();
                             afficherDossier();
                         } else {Toast.makeText(activity, "Impossible de créer.", Toast.LENGTH_SHORT).show();}
-                    } catch (Exception e) {
-                        Toast.makeText(activity, "Erreur : " + e.getMessage(), Toast.LENGTH_LONG).show();
-                    }
+                    } catch (Exception e) {Toast.makeText(activity, "Erreur : " + e.getMessage(), Toast.LENGTH_LONG).show();}
                 }
             }
         )
@@ -410,7 +468,6 @@ public class ExplorateurFichiers {
         File carteSD = trouverCarteSD();
         if (carteSD == null) {
             boutonStockage.setText("Carte SD indisponible");
-            boutonStockage.setEnabled(false);
             return;
         }
         boutonStockage.setEnabled(true);
@@ -421,7 +478,6 @@ public class ExplorateurFichiers {
         else {boutonStockage.setText("Stockage Interne");}
     }
     private void afficherMenuFichier(final File fichier) {
-
         final String[] options = {
             "Informations",
             "Renommer",
