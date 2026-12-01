@@ -68,9 +68,7 @@ public class MainActivity extends Activity {
         layout.addView(editName);
         editName.addTextChangedListener(new android.text.TextWatcher() {
 				@Override
-				public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-					lastTypedName = s.toString();
-				}
+				public void beforeTextChanged(CharSequence s, int start, int count, int after) {lastTypedName = s.toString();}
 				@Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
 				@Override public void afterTextChanged(android.text.Editable s) {}
 			});
@@ -143,15 +141,11 @@ public class MainActivity extends Activity {
         // Le filtre est installé une seule fois.
         editFilter.addTextChangedListener(new android.text.TextWatcher() {
 				@Override
-				public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-				}
+				public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
 				@Override
-				public void onTextChanged(CharSequence s, int start, int before, int count) {
-					applyFilter();
-				}
+				public void onTextChanged(CharSequence s, int start, int before, int count) {applyFilter();}
 				@Override
-				public void afterTextChanged(android.text.Editable s) {
-				}
+				public void afterTextChanged(android.text.Editable s) {}
 			});
         setContentView(layout);
         loadFavorites();
@@ -163,27 +157,18 @@ public class MainActivity extends Activity {
         // BOUTONS
         saveButton.setOnClickListener(new View.OnClickListener() {
 				@Override
-				public void onClick(View v) {
-					saveFile();
-				}
+				public void onClick(View v) {saveFile();}
 			});
 		restoreLastNameButton.setOnClickListener(new View.OnClickListener() {
 				@Override
 				public void onClick(View v) {
-					if (lastSavedName != null && !lastSavedName.isEmpty()) {
-						editName.setText(lastSavedName);
-					} else {
-						pathView.setText("Aucun fichier enregistré précédemment.");
-					}
+					if (lastSavedName != null && !lastSavedName.isEmpty()) {editName.setText(lastSavedName);}
+                    else {pathView.setText("Aucun fichier enregistré précédemment.");}
 				}
 			});
         restoreNameButton.setOnClickListener(new View.OnClickListener() {
 				@Override
-				public void onClick(View v) {
-					if (receivedUri != null) {
-						editName.setText(getNameFromUri(receivedUri));
-					}
-				}
+				public void onClick(View v) {if (receivedUri != null) {editName.setText(getNameFromUri(receivedUri));}}
 			});
         newFolderButton.setOnClickListener(new View.OnClickListener() {
 				@Override
@@ -205,9 +190,7 @@ public class MainActivity extends Activity {
 					if (newDir.mkdir()) {
 						pathView.setText("Dossier créé :\n" + newDir.getAbsolutePath());
 						listDir(currentDir);
-					} else {
-						pathView.setText("Impossible de créer le dossier.");
-					}
+					} else {pathView.setText("Impossible de créer le dossier.");}
 				}
 			});
         addFavButton.setOnClickListener(new View.OnClickListener() {
@@ -222,28 +205,20 @@ public class MainActivity extends Activity {
 						favorites.add(path);
 						saveFavorites();
 						pathView.setText("Favori ajouté : " + path);
-					} else {
-						pathView.setText("Déjà dans les favoris.");
-					}
+					} else {pathView.setText("Déjà dans les favoris.");}
 				}
 			});
         openFavButton.setOnClickListener(new View.OnClickListener() {
 				@Override
-				public void onClick(View v) {
-					showFavoritesDialog();
-				}
+				public void onClick(View v) {showFavoritesDialog();}
 			});
 		internalButton.setOnClickListener(new View.OnClickListener() {
 				@Override
-				public void onClick(View v) {
-					openInternalStorage();
-				}
+				public void onClick(View v) {openInternalStorage();}
 			});
         sdButton.setOnClickListener(new View.OnClickListener() {
 				@Override
-				public void onClick(View v) {
-					openSDCard();
-				}
+				public void onClick(View v) {openSDCard();}
 			});
         goButton.setOnClickListener(new View.OnClickListener() {
 				@Override
@@ -303,13 +278,9 @@ public class MainActivity extends Activity {
                     try {
                         Intent intent = new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION);
                         startActivity(intent);
-                    } catch (Exception e2) {
-                        pathView.setText("Impossible d'ouvrir les paramètres de stockage.");
-                    }
+                    } catch (Exception e2) {pathView.setText("Impossible d'ouvrir les paramètres de stockage.");}
                 }
-            } else {
-                initializeExplorer();
-            }
+            } else {initializeExplorer();}
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             if (checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
 				!= PackageManager.PERMISSION_GRANTED) {
@@ -320,12 +291,8 @@ public class MainActivity extends Activity {
 					},
 					REQUEST_STORAGE_PERMISSION
                 );
-            } else {
-                initializeExplorer();
-            }
-        } else {
-            initializeExplorer();
-        }
+            } else {initializeExplorer();}
+        } else {initializeExplorer();}
     }
     @Override
     protected void onResume() {
@@ -334,9 +301,7 @@ public class MainActivity extends Activity {
             if (Environment.isExternalStorageManager()) {
                 // pathView.setText("Accès complet aux fichiers autorisé.");
                 initializeExplorer();
-            } else {
-                pathView.setText("Autorisation de stockage requise.");
-            }
+            } else {pathView.setText("Autorisation de stockage requise.");}
         }
     }
     // --- INITIALISATION EXPLORATEUR --- //
@@ -364,9 +329,7 @@ public class MainActivity extends Activity {
             currentDir = internal;
             chosenFolder = internal;
             listDir(currentDir);
-        } else {
-            pathView.setText("Stockage interne introuvable.");
-        }
+        } else {pathView.setText("Stockage interne introuvable.");}
     }
     // --- BOUTON SD CARD --- //
     private void openSDCard() {
@@ -375,24 +338,33 @@ public class MainActivity extends Activity {
             currentDir = sd;
             chosenFolder = sd;
             listDir(sd);
-        } else {
-            pathView.setText("Aucune carte SD détectée.");
-        }
+        } else {pathView.setText("Aucune carte SD détectée.");}
     }
     // --- DETECTION CARTE SD --- //
     private File detectSDCard() {
-        File[] dirs = getExternalFilesDirs(null);
-        if (dirs == null) return null;
-        for (File f : dirs) {
-            if (f == null) continue;
-            String path = f.getAbsolutePath();
-            int androidIndex = path.indexOf("/Android/");
-            if (androidIndex > 0) {
-                String root = path.substring(0, androidIndex);
-                if (!root.contains("emulated")) {
-                    return new File(root);
+        if (Build.VERSION.SDK_INT >= 19) {
+            File[] dirs = getExternalFilesDirs(null);
+            if (dirs == null) return null;
+            for (File f : dirs) {
+                if (f == null) continue;
+                String path = f.getAbsolutePath();
+                int index = path.indexOf("/Android/");
+                if (index > 0) {
+                    String root = path.substring(0, index);
+                    if (!root.contains("emulated")) {return new File(root);}
                 }
             }
+        }
+        // Compatibilité Android 4.2 et versions antérieures
+        String[] paths = {
+            "/storage/extSdCard",
+            "/storage/sdcard1",
+            "/mnt/extSdCard",
+            "/mnt/sdcard/external_sd"
+        };
+        for (String path : paths) {
+            File f = new File(path);
+            if (f.exists() && f.isDirectory()) {return f;}
         }
         return null;
     }
@@ -401,19 +373,16 @@ public class MainActivity extends Activity {
         Intent intent = getIntent();
         if (intent == null) return;
         String action = intent.getAction();
-        if (Intent.ACTION_SEND.equals(action)) {
-            receivedUri = (Uri) intent.getParcelableExtra(Intent.EXTRA_STREAM);
-        } else if (Intent.ACTION_VIEW.equals(action)) {
-            receivedUri = intent.getData();
-        }
+        if (Intent.ACTION_SEND.equals(action)) {receivedUri = (Uri) intent.getParcelableExtra(Intent.EXTRA_STREAM);}
+        else if (Intent.ACTION_VIEW.equals(action)) {receivedUri = intent.getData();}
         if (receivedUri != null) {
             String name = getNameFromUri(receivedUri);
             editName.setText(name);
             try {
-                getContentResolver().takePersistableUriPermission(
-					receivedUri,
-					Intent.FLAG_GRANT_READ_URI_PERMISSION
-                );
+                if (Build.VERSION.SDK_INT >= 19) {
+                    try {getContentResolver().takePersistableUriPermission(receivedUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);}
+                    catch (Exception ignored) {}
+                }
             } catch (Exception ignored) {}
         }
     }
@@ -434,9 +403,7 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             String path = uri.getLastPathSegment();
             if (path != null && !path.isEmpty()) result = path;
-        } finally {
-            if (c != null) c.close();
-        }
+        } finally {if (c != null) c.close();}
         return result;
     }
     // --- EXPLORATEUR --- //
@@ -455,23 +422,16 @@ public class MainActivity extends Activity {
         File[] fs = dir.listFiles();
         allFiles = new ArrayList<File>();
         if (fs != null) {
-            // Tri : dossiers d'abord, puis fichiers,
-            // et ordre alphabétique insensible aux majuscules.
+            // Tri : dossiers d'abord, puis fichiers, et ordre alphabétique insensible aux majuscules.
             Arrays.sort(fs, new Comparator<File>() {
 					@Override
 					public int compare(File f1, File f2) {
-						if (f1.isDirectory() && !f2.isDirectory()) {
-							return -1;
-						}
-						if (!f1.isDirectory() && f2.isDirectory()) {
-							return 1;
-						}
+						if (f1.isDirectory() && !f2.isDirectory()) {return -1;}
+						if (!f1.isDirectory() && f2.isDirectory()) {return 1;}
 						return f1.getName().compareToIgnoreCase(f2.getName());
 					}
 				});
-            for (File f : fs) {
-                allFiles.add(f);
-            }
+            for (File f : fs) {allFiles.add(f);}
         }
         // Lorsqu'on change de dossier, on conserve le texte du filtre.
         // Il peut donc être réutilisé immédiatement.
@@ -481,18 +441,11 @@ public class MainActivity extends Activity {
 			.putString("last_folder", dir.getAbsolutePath())
 			.apply();
     }
-    /**
-     * Applique le filtre actuel à la liste.
-     * Les dossiers et fichiers sont déjà triés dans listDir().
-     */
+    /* Applique le filtre actuel à la liste. Les dossiers et fichiers sont déjà triés dans listDir(). */
     private void applyFilter() {
-        if (allFiles == null) {
-            return;
-        }
+        if (allFiles == null) {return;}
         String filter = "";
-        if (editFilter != null) {
-            filter = editFilter.getText().toString().trim().toLowerCase();
-        }
+        if (editFilter != null) {filter = editFilter.getText().toString().trim().toLowerCase();}
         items = new ArrayList<String>();
         files = new ArrayList<File>();
         // Le dossier parent reste toujours disponible.
@@ -517,23 +470,16 @@ public class MainActivity extends Activity {
 		list.setAdapter(adapter);
     }
 	private class FileAdapter extends ArrayAdapter<String> {
-		FileAdapter(ArrayList<String> data) {
-			super(MainActivity.this, android.R.layout.simple_list_item_1, data);
-		}
+		FileAdapter(ArrayList<String> data) {super(MainActivity.this, android.R.layout.simple_list_item_1, data);}
 		@Override
 		public View getView(int position, View convertView, ViewGroup parent) {
 			TextView tv;
-			if (convertView instanceof TextView) {
-				tv = (TextView) convertView;
-			} else {
-				tv = new TextView(MainActivity.this);
-			}
+			if (convertView instanceof TextView) {tv = (TextView) convertView;}
+            else {tv = new TextView(MainActivity.this);}
 			File f = files.get(position);
 			tv.setText(getItem(position));
             // Dossiers en vert
-			if (f.isDirectory()) {
-				tv.setTextColor(android.graphics.Color.GREEN);
-			}
+			if (f.isDirectory()) {tv.setTextColor(android.graphics.Color.GREEN);}
             // Réduit la hauteur de la ligne
 			tv.setPadding(10, 2, 10, 2);
             // Taille du texte
@@ -545,8 +491,7 @@ public class MainActivity extends Activity {
 	}
     private void loadFavorites() {
         favorites.clear();
-        String fav = getSharedPreferences("savefile", MODE_PRIVATE)
-			.getString("favorites", "");
+        String fav = getSharedPreferences("savefile", MODE_PRIVATE).getString("favorites", "");
         if (!fav.isEmpty()) {
             String[] parts = fav.split(";");
             for (String p : parts) {
@@ -556,9 +501,7 @@ public class MainActivity extends Activity {
     }
     private void saveFavorites() {
         StringBuilder sb = new StringBuilder();
-        for (String f : favorites) {
-            sb.append(f).append(";");
-        }
+        for (String f : favorites) {sb.append(f).append(";");}
         getSharedPreferences("savefile", MODE_PRIVATE)
 			.edit()
 			.putString("favorites", sb.toString())
@@ -583,9 +526,7 @@ public class MainActivity extends Activity {
 						currentDir = f;
 						chosenFolder = f;
 						listDir(f);
-					} else {
-						pathView.setText("Favori invalide :\n" + path);
-					}
+					} else {pathView.setText("Favori invalide :\n" + path);}
 				}
 			});
 			
@@ -597,11 +538,7 @@ public class MainActivity extends Activity {
 						keyCode == android.view.KeyEvent.KEYCODE_SPACE)) {
 						int pos = favList.getSelectedItemPosition();
 						if (pos >= 0) {
-							favList.performItemClick(
-								favList.getChildAt(pos - favList.getFirstVisiblePosition()),
-								pos,
-								favList.getItemIdAtPosition(pos)
-							);
+							favList.performItemClick(favList.getChildAt(pos - favList.getFirstVisiblePosition()), pos, favList.getItemIdAtPosition(pos));
 						}
 						return true;
 					}
@@ -611,15 +548,10 @@ public class MainActivity extends Activity {
         builder.setView(favList);
         builder.setNegativeButton("Fermer", null);
         AlertDialog dialog = builder.show();
-		dialog.getWindow().setLayout(
-			android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-			android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-		);
+		dialog.getWindow().setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
     }
     private class FavoriteAdapter extends ArrayAdapter<String> {
-        FavoriteAdapter(ArrayList<String> data) {
-            super(MainActivity.this, android.R.layout.simple_list_item_1, data);
-        }
+        FavoriteAdapter(ArrayList<String> data) {super(MainActivity.this, android.R.layout.simple_list_item_1, data);}
         @Override
         public View getView(final int position, View convertView, ViewGroup parent) {
             LinearLayout row;
@@ -633,11 +565,7 @@ public class MainActivity extends Activity {
             TextView tv = new TextView(getContext());
 			tv.setText(getItem(position));
 			tv.setPadding(20, 20, 20, 20); // important pour le clic
-			tv.setLayoutParams(new LinearLayout.LayoutParams(
-								   0,
-								   LinearLayout.LayoutParams.WRAP_CONTENT,
-								   1f
-							   ));
+			tv.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
             // CLIC SUR LE FAVORI → ouvrir le dossier
 			tv.setOnClickListener(new View.OnClickListener() {
 					@Override
@@ -648,9 +576,7 @@ public class MainActivity extends Activity {
 							currentDir = f;
 							chosenFolder = f;
 							listDir(f);
-						} else {
-							pathView.setText("Favori invalide : " + path);
-						}
+						} else {pathView.setText("Favori invalide : " + path);}
 					}
 				});
             Button up = new Button(getContext());
@@ -768,9 +694,7 @@ public class MainActivity extends Activity {
             out = new FileOutputStream(outFile);
             byte[] buf = new byte[8192];
             int len;
-            while ((len = in.read(buf)) != -1) {
-                out.write(buf, 0, len);
-            }
+            while ((len = in.read(buf)) != -1) {out.write(buf, 0, len);}
             out.flush();
             pathView.setText("Enregistré dans :\n" + outFile.getAbsolutePath());
             lastSavedName = fileName;
@@ -779,15 +703,12 @@ public class MainActivity extends Activity {
 				.putString("last_name", lastSavedName)
 				.apply();
             finish();
-        } catch (Exception e) {
-            pathView.setText("Erreur lors de l'enregistrement :\n" + e.toString());
-        } finally {
+        } catch (Exception e) {pathView.setText("Erreur lors de l'enregistrement :\n" + e.toString());}
+        finally {
             try { if (in != null) in.close(); } catch (Exception ignored) {}
             try { if (out != null) out.close(); } catch (Exception ignored) {}
         }
     }
     // --- NETTOYAGE NOM FICHIER --- //
-    private String sanitizeFileName(String name) {
-        return name.replaceAll("[\\\\/:*?\"<>|]", "_");
-    }
+    private String sanitizeFileName(String name) {return name.replaceAll("[\\\\/:*?\"<>|]", "_");}
 }
