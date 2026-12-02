@@ -1,6 +1,7 @@
 package com.gabriel.editeurtexte;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.ProgressDialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -554,6 +555,39 @@ public class ExplorateurFichiers {
             });
         builder.show();
     }
+private ProgressDialog creerProgression(String message) {
+        ProgressDialog progression = new ProgressDialog(activity);
+        progression.setTitle("Veuillez patienter");
+        progression.setMessage(message);
+        progression.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
+        progression.setIndeterminate(true);
+        progression.setCancelable(false);
+        progression.setProgress(0);
+        progression.show();
+        return progression;
+    }
+    private interface OperationFichier {boolean executer();}
+    private interface FinOperation {void terminer(boolean resultat);}
+    private void executerAvecProgression(final String message, final OperationFichier operation, final FinOperation fin) {
+        final ProgressDialog progression = creerProgression(message);
+        Thread thread = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    boolean resultat = false;
+                    try {resultat = operation.executer();}
+                    catch (Exception e) {resultat = false;}
+                    final boolean resultatFinal = resultat;
+                    activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                progression.dismiss();
+                                fin.terminer(resultatFinal);
+                            }
+                        });
+                }
+            });
+        thread.start();
+    }
     private void renommerFichier(final File fichier) {
         final EditText saisie = new EditText(activity);
         saisie.setSingleLine(true);
@@ -602,18 +636,29 @@ public class ExplorateurFichiers {
             .setPositiveButton("Supprimer",
             new DialogInterface.OnClickListener() {
                 @Override
-                public void onClick(DialogInterface dialog, int which) {
-                    boolean resultat = true;
-                    for (int i = 0; i < aSupprimer.size(); i++) {
-                        File element = aSupprimer.get(i);
-                        if (element.exists()) {
-                            if (!supprimerRecursivement(element)) {resultat = false;}
+                public void onClick(DialogInterface dialog, int which) {executerAvecProgression("Suppression en cours...", new OperationFichier() {
+                            @Override
+                            public boolean executer() {
+                                boolean resultat = true;
+                                for (int i = 0; i < aSupprimer.size(); i++) {
+                                    File element = aSupprimer.get(i);
+                                    if (element.exists()) {
+                                        if (!supprimerRecursivement(element)) {resultat = false;}
+                                    }
+                                }
+                                return resultat;
+                            }
+                        },
+                        new FinOperation() {
+                            @Override
+                            public void terminer(boolean resultat) {
+                                for (int i = 0; i < aSupprimer.size(); i++) {fichiersSelectionnes.remove(aSupprimer.get(i));}
+                                if (resultat) {Toast.makeText(activity, aSupprimer.size() + " élément(s) supprimé(s).", Toast.LENGTH_SHORT).show();}
+                                else {Toast.makeText(activity, "Certaines suppressions ont échoué.", Toast.LENGTH_LONG).show();}
+                                afficherDossier();
+                            }
                         }
-                        fichiersSelectionnes.remove(element);
-                    }
-                    if (resultat) {Toast.makeText(activity, aSupprimer.size() + " élément(s) supprimé(s).", Toast.LENGTH_SHORT).show();}
-                    else {Toast.makeText(activity, "Certaines suppressions ont échoué.", Toast.LENGTH_LONG).show();}
-                    afficherDossier();
+                    );
                 }
             }
         )
@@ -703,12 +748,24 @@ public class ExplorateurFichiers {
         }
         // Aucun conflit : collage direct
         if (!destination.exists()) {
-            boolean resultat = executerCollage(source, destination, deplacement);
-            if (resultat) {
-                compteurs[0]++;
-                fichiersSelectionnes.remove(source);
-            } else {compteurs[1]++;}
-            traiterElementCollage(elements, position + 1, deplacement, compteurs);
+            executerAvecProgression(
+                deplacement ? "Déplacement en cours..." : "Copie en cours...",
+                new OperationFichier() {
+                    @Override
+                    public boolean executer() {return executerCollage(source, destination, deplacement);}
+                },
+                new FinOperation() {
+                    @Override
+                    public void terminer(boolean resultat) {
+                        if (resultat) {
+                            compteurs[0]++;
+                            fichiersSelectionnes.remove(source);
+                        }
+                        else {compteurs[1]++;}
+                        traiterElementCollage(elements, position + 1, deplacement, compteurs);
+                    }
+                }
+            );
             return;
         }
         // Un élément porte déjà ce nom
@@ -719,13 +776,26 @@ public class ExplorateurFichiers {
             new DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(DialogInterface dialog, int which) {
-                    if (destination.exists()) {supprimerRecursivement(destination);}
-                    boolean resultat = executerCollage(source, destination, deplacement);
-                    if (resultat) {
-                        compteurs[0]++;
-                        fichiersSelectionnes.remove(source);
-                    } else {compteurs[1]++;}
-                    traiterElementCollage(elements, position + 1, deplacement, compteurs);
+                    executerAvecProgression(
+                        deplacement ? "Déplacement en cours..." : "Copie en cours...",
+                        new OperationFichier() {
+                            @Override
+                            public boolean executer() {
+                                if (destination.exists()) {supprimerRecursivement(destination);}
+                                return executerCollage(source, destination, deplacement);
+                            }
+                        },
+                        new FinOperation() {
+                            @Override
+                            public void terminer(boolean resultat) {
+                                if (resultat) {
+                                    compteurs[0]++;
+                                    fichiersSelectionnes.remove(source);
+                                } else {compteurs[1]++;}
+                                traiterElementCollage(elements, position + 1, deplacement, compteurs);
+                            }
+                        }
+                    );
                 }
             })
             .setNegativeButton("Ignorer",
