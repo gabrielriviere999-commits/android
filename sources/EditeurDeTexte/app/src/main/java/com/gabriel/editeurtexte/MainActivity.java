@@ -1210,17 +1210,24 @@ public class MainActivity extends Activity {
         ligne2.addView(btnRemplacer, params);
         Button btnTout = new Button(this);
         btnTout.setText("Remplacer tout");
-        ligne2.addView(btnTout, params);
+        ligne2.addView(btnTout, params);     
         // --- Ligne 3 ---
         LinearLayout ligne3 = new LinearLayout(this);
         ligne3.setOrientation(LinearLayout.HORIZONTAL);
+        Button btnRechercherToutOnglets = new Button(this);
+        btnRechercherToutOnglets.setText("Rechercher tout onglets");
+        ligne3.addView(btnRechercherToutOnglets, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        // --- Ligne 4 ---
+        LinearLayout ligne4 = new LinearLayout(this);
+        ligne4.setOrientation(LinearLayout.HORIZONTAL);
         Button btnToutOnglets = new Button(this);
         btnToutOnglets.setText("Remplacer tout onglets");
-        ligne3.addView(btnToutOnglets, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        // Ajout des 2 lignes au layout principal
+        ligne4.addView(btnToutOnglets, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        // Ajout des lignes au layout principal
         layout.addView(ligne1);
         layout.addView(ligne2);
         layout.addView(ligne3);
+        layout.addView(ligne4);
         final AlertDialog dialog = new AlertDialog.Builder(this)
             .setTitle("Rechercher et remplacer")
             .setView(scroll)
@@ -1268,6 +1275,17 @@ public class MainActivity extends Activity {
                     remplacerTout(recherche, remplacement, casse.isChecked());
                 }
             });
+        btnRechercherToutOnglets.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    String recherche = champRecherche.getText().toString();
+                    if (recherche.length() == 0) {
+                        Toast.makeText(MainActivity.this, "Saisissez un texte à rechercher", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    rechercherToutOnglets(recherche, casse.isChecked());
+                }
+            });
         btnToutOnglets.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -1279,11 +1297,7 @@ public class MainActivity extends Activity {
             });
         dialog.show();
     }
-    private int trouverTexte(
-        String texte,
-        String recherche,
-        int depart,
-        boolean respecterCasse) {
+    private int trouverTexte(String texte, String recherche, int depart, boolean respecterCasse) {
         if (recherche.length() == 0) {return -1;}
         int longueur = texte.length();
         int taille = recherche.length();
@@ -1292,9 +1306,7 @@ public class MainActivity extends Activity {
         }
         return -1;
     }
-    private void rechercherTextePrecedent(
-        String recherche,
-        boolean respecterCasse) {
+    private void rechercherTextePrecedent(String recherche, boolean respecterCasse) {
         String texte = zoneTexte.getText().toString();
         int depart = zoneTexte.getSelectionStart() - 1;
         int position = -1;
@@ -1322,9 +1334,7 @@ public class MainActivity extends Activity {
         }
         else {Toast.makeText(this, "Texte introuvable", Toast.LENGTH_SHORT).show();}
     }
-    private void rechercherTexteSuivant(
-        String recherche,
-        boolean respecterCasse) {
+    private void rechercherTexteSuivant(String recherche, boolean respecterCasse) {
         String texte = zoneTexte.getText().toString();
         int depart = zoneTexte.getSelectionEnd();
         int position = trouverTexte(texte, recherche, depart, respecterCasse);
@@ -1390,11 +1400,67 @@ public class MainActivity extends Activity {
             Toast.makeText(this, nombre + " remplacement(s) effectué(s)", Toast.LENGTH_LONG).show();
         } else {Toast.makeText(this, "Aucune occurrence trouvée", Toast.LENGTH_SHORT).show();}
     }
+    // Rechercher toutes les occurrences dans tous les onglets ouverts
+    private void rechercherToutOnglets(String recherche, boolean respecterCasse) {
+        if (recherche.length() == 0) {return;}
+        StringBuilder resultat = new StringBuilder();
+        int total = 0;
+        for (int i = 0; i < onglets.size(); i++) {
+            Onglet onglet = onglets.get(i);
+            String texte;
+            if (onglet.vue != null) {texte = onglet.vue.getText().toString();}
+            else {texte = onglet.contenu;}
+            int position = 0;
+            int nombre = 0;
+            while (position <= texte.length() - recherche.length()) {
+                int trouve = trouverTexte(texte, recherche, position, respecterCasse);
+                if (trouve == -1) {break;}
+                // Calculer le numéro de ligne
+                int numeroLigne = 1;
+                for (int j = 0; j < trouve; j++) {
+                    if (texte.charAt(j) == '\n') {numeroLigne++;}
+                }
+                // Récupérer toute l'occurrence, même si elle contient plusieurs lignes
+                String contenuOccurrence = texte.substring(trouve, trouve + recherche.length());
+                // Ajouter le résultat
+                if (nombre == 0) {
+                    resultat.append("\n");
+                    resultat.append("=== ");
+                    resultat.append(onglet.nom);
+                    resultat.append(" ===\n");
+                }
+                resultat.append("Ligne ");
+                resultat.append(numeroLigne);
+                resultat.append(" :\n");
+                resultat.append(contenuOccurrence);
+                resultat.append("\n\n");
+                nombre++;
+                total++;
+                // Continuer après l'occurrence trouvée
+                position = trouve + recherche.length();
+            }
+        }
+        if (total == 0) {
+            Toast.makeText(this, "Aucune occurrence trouvée dans les onglets", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // Afficher les résultats dans une fenêtre
+        TextView affichage = new TextView(this);
+        affichage.setText(total + " occurrence(s) trouvée(s)\n" + resultat.toString());
+        affichage.setTextSize(14);
+        affichage.setPadding(15, 15, 15, 15);
+        affichage.setTextIsSelectable(true);
+        affichage.setTypeface(Typeface.MONOSPACE);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(affichage);
+        new AlertDialog.Builder(this)
+            .setTitle("Résultats de recherche")
+            .setView(scroll)
+            .setPositiveButton("Fermer", null)
+            .show();
+    }
     // Remplacer toutes les occurrences dans tous les onglets ouverts
-    private void remplacerToutOnglets(
-        String recherche,
-        String remplacement,
-        boolean respecterCasse) {
+    private void remplacerToutOnglets(String recherche, String remplacement, boolean respecterCasse) {
         if (recherche.length() == 0) {return;}
         int totalRemplacements = 0;
         for (int i = 0; i < onglets.size(); i++) {
