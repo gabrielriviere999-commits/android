@@ -58,6 +58,7 @@ public class ExplorateurFichiers {
     private ArrayList<File> elementsEnAttente = new ArrayList<File>();
     private boolean modeDeplacement = false;
     private Button boutonColler;
+    private Button boutonToutSelectionner;
     public ExplorateurFichiers(
         Activity activity,
         FichierListener listener) {
@@ -264,6 +265,9 @@ public class ExplorateurFichiers {
         // Bouton Coller
         boutonColler = new Button(activity);
         boutonColler.setText("Coller");
+        // Bouton Tout sélectionner
+        boutonToutSelectionner = new Button(activity);
+        boutonToutSelectionner.setText("Tout sélectionner");
         // Ajout des boutons sur la même ligne
         boutons.addView(boutonParent);
         boutons.addView(boutonFavoris);
@@ -274,6 +278,7 @@ public class ExplorateurFichiers {
         boutons.addView(boutonNouveauDossier);
         boutons.addView(boutonNouveauFichier);
         boutons.addView(boutonColler);
+        boutons.addView(boutonToutSelectionner);
         // Ajout de la ligne dans le défilement
         defilement.addView(boutons);
         // Ajout du défilement dans l'interface
@@ -362,6 +367,34 @@ public class ExplorateurFichiers {
                 public void onClick(View v) {collerElements();}
             }
         );
+        boutonToutSelectionner.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    // Vérifier si tous les éléments visibles sont déjà sélectionnés
+                    boolean toutEstSelectionne = true;
+                    for (int i = 0; i < fichiersFiltres.size(); i++) {
+                        if (!fichiersSelectionnes.contains(fichiersFiltres.get(i))) {
+                            toutEstSelectionne = false;
+                            break;
+                        }
+                    }
+                    if (toutEstSelectionne) {
+                        // Tout désélectionner parmi les éléments visibles
+                        fichiersSelectionnes.removeAll(fichiersFiltres);
+                        boutonToutSelectionner.setText("Tout sélectionner");
+                        Toast.makeText(activity, "Éléments désélectionnés.", Toast.LENGTH_SHORT).show();
+                    } else {
+                        // Tout sélectionner parmi les éléments visibles
+                        for (int i = 0; i < fichiersFiltres.size(); i++) {
+                            File fichier = fichiersFiltres.get(i);
+                            if (!fichiersSelectionnes.contains(fichier)) {fichiersSelectionnes.add(fichier);}
+                        }
+                        boutonToutSelectionner.setText("Tout désélectionner");
+                        Toast.makeText(activity, "Éléments sélectionnés.", Toast.LENGTH_SHORT).show();
+                    }
+                    adapter.notifyDataSetChanged();
+                }
+            });
         boutonFavoris.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {afficherFavoris();}
@@ -480,6 +513,7 @@ public class ExplorateurFichiers {
             }
         };
         listeView.setAdapter(adapter);
+        actualiserBoutonToutSelectionner();
     }
     private void demanderNom(final boolean dossier) {
         final EditText saisie = new EditText(activity);
@@ -860,6 +894,18 @@ private ProgressDialog creerProgression(String message) {
             } catch (Exception e) {}
         }
     }
+    private void actualiserBoutonToutSelectionner() {
+        if (boutonToutSelectionner == null) return;
+        boolean toutEstSelectionne = fichiersFiltres.size() > 0;
+        for (int i = 0; i < fichiersFiltres.size(); i++) {
+            if (!fichiersSelectionnes.contains(fichiersFiltres.get(i))) {
+                toutEstSelectionne = false;
+                break;
+            }
+        }
+        if (toutEstSelectionne) {boutonToutSelectionner.setText("Tout désélectionner");}
+        else {boutonToutSelectionner.setText("Tout sélectionner");}
+    }
     // Charger les favoris
     private void chargerFavoris() {
         favoris.clear();
@@ -1019,6 +1065,7 @@ private ProgressDialog creerProgression(String message) {
             if (fichier.getName().toLowerCase(Locale.getDefault()).contains(recherche)) {fichiersFiltres.add(fichier);}
         }
         if (adapter != null) {adapter.notifyDataSetChanged();}
+        actualiserBoutonToutSelectionner();
     }
     // --- INFORMATIONS SUR UN FICHIER --- //
     private void afficherInformations(File fichier) {
