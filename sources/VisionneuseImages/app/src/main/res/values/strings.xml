@@ -16,4 +16,9 @@
         <item>Image normale</item>
         <item>Panorama 360°</item>
     </string-array>
+    <string-array name="resolutions_360">
+        <item>2048 x 1024</item>
+        <item>4096 x 2048</item>
+        <item>8192 x 4096</item>
+    </string-array>
 </resources>
