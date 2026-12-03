@@ -254,7 +254,14 @@ public class AfficheurTexte extends FrameLayout {
         contenuCharge = contenu.toString();
         activity.runOnUiThread(new Runnable() {
                 @Override
-                public void run() {appliquerSurlignage();}
+                public void run() {
+                    // Affiche réellement le contenu du fichier.
+                    texte.setText(contenuCharge, TextView.BufferType.SPANNABLE);
+                    // Réapplique les éventuels surlignages de recherche.
+                    appliquerSurlignage();
+                    // Actualise le compteur de recherche.
+                    mettreAJourCompteur();
+                }
             });
     }
     // --- TACTILE --- //
