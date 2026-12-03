@@ -334,17 +334,14 @@ public class MainActivity extends Activity {
                 maxLargeur360 = 2048;
                 maxHauteur360 = 1024;
                 break;
-
             case 1:
                 maxLargeur360 = 4096;
                 maxHauteur360 = 2048;
                 break;
-
             case 2:
                 maxLargeur360 = 8192;
                 maxHauteur360 = 4096;
                 break;
-
             default:
                 maxLargeur360 = 4096;
                 maxHauteur360 = 2048;
