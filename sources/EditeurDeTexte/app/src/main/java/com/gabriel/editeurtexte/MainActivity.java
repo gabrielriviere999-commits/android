@@ -498,6 +498,10 @@ public class MainActivity extends Activity {
             else {conteneur.setBackgroundColor(0xff000000);}
             TextView titre = new TextView(this);
             titre.setText(onglet.getNomAffiche());
+            int largeurMax = (int) (180 * getResources().getDisplayMetrics().density);
+            titre.setMaxWidth(largeurMax);
+            titre.setSingleLine(true);
+            titre.setEllipsize(android.text.TextUtils.TruncateAt.END);
             titre.setTextColor(Color.WHITE);
             titre.setTextSize(13);
             titre.setGravity(Gravity.CENTER);
