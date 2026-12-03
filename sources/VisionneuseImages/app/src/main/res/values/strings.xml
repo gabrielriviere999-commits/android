@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="modes_tri">
+        <item>Nom (A - Z)</item>
+        <item>Nom (Z - A)</item>
+        <item>Date (plus ancien)</item>
+        <item>Date (plus récent)</item>
+    </string-array>
+    <string-array name="modes_vignettes">
+        <item>Pas de vignettes</item>
+        <item>Vignettes horizontales</item>
+        <item>Vignettes verticales</item>
+        <item>Automatique</item>
+    </string-array>
+    <string-array name="modes_affichage">
+        <item>Image normale</item>
+        <item>Panorama 360°</item>
+    </string-array>
+</resources>
