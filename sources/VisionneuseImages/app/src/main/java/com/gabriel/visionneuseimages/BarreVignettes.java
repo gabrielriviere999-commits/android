@@ -205,12 +205,14 @@ public class BarreVignettes {
         defilementHorizontal.addView(listeVignettes, new HorizontalScrollView.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, tailleVignette + 12, Gravity.BOTTOM);
         conteneur.addView(defilementHorizontal, params);
-        defilementHorizontal.setOnScrollChangeListener(
-            new View.OnScrollChangeListener() {
-                @Override
-                public void onScrollChange(View v, int scrollX, int scrollY, int oldScrollX, int oldScrollY) {chargerVignettesVisibles();}
-            }
-        );
+        if (android.os.Build.VERSION.SDK_INT >= 23) {
+            defilementHorizontal.setOnScrollChangeListener(
+                new View.OnScrollChangeListener() {
+                    @Override
+                    public void onScrollChange(View v, int scrollX, int scrollY, int oldScrollX, int oldScrollY) {chargerVignettesVisibles();}
+                }
+           );
+        }
     }
     private void construireVertical() {
         listeVignettes.setOrientation(LinearLayout.VERTICAL);
@@ -227,11 +229,13 @@ public class BarreVignettes {
         defilementVertical.addView(listeVignettes, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(tailleVignette + 12, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         conteneur.addView(defilementVertical, params);
-        defilementVertical.setOnScrollChangeListener(new View.OnScrollChangeListener() {
-                @Override
-                public void onScrollChange(View v, int scrollX, int scrollY, int oldScrollX, int oldScrollY) {chargerVignettesVisibles();}
-            }
-        );
+        if (android.os.Build.VERSION.SDK_INT >= 23) {
+            defilementVertical.setOnScrollChangeListener(new View.OnScrollChangeListener() {
+                    @Override
+                    public void onScrollChange(View v, int scrollX, int scrollY, int oldScrollX, int oldScrollY) {chargerVignettesVisibles();}
+                }
+            );
+        }
     }
     // --- AJOUT DES VUES DES MINIATURES --- //
     private boolean estUneVideo(Uri uri) {

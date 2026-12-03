@@ -68,7 +68,7 @@ public class ImageViewZoom extends ImageView {
     private void initialiser() {
         setFocusable(true);
         setFocusableInTouchMode(true);
-        setDefaultFocusHighlightEnabled(false);
+        if (android.os.Build.VERSION.SDK_INT >= 26) {setDefaultFocusHighlightEnabled(false);}
         setScaleType(ScaleType.MATRIX);
         peinture.setFilterBitmap(true);
         peinture.setAntiAlias(true);

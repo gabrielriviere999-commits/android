@@ -61,7 +61,7 @@ public class AffichageImage360 extends GLSurfaceView {
         super(context);
         setFocusable(true);
         setFocusableInTouchMode(true);
-        setDefaultFocusHighlightEnabled(false);
+        if (android.os.Build.VERSION.SDK_INT >= 26) {setDefaultFocusHighlightEnabled(false);}
         final boolean es3 = es3Disponible(context);
         if (!es3) {Log.w(ETIQUETTE, "OpenGL ES 3.0 indisponible : mode tuiles désactivé, repli ES 2.0");}
         // OpenGL ES 3.0 : nécessaire pour les tableaux de textures (sampler2DArray).
