@@ -451,8 +451,8 @@ public class BarreVignettes {
     private GradientDrawable creerFond(boolean active, boolean selectionnee) {
         GradientDrawable fond = new GradientDrawable();
         fond.setColor(Color.TRANSPARENT);
-        if (active) {fond.setStroke(3, Color.parseColor("#33B5E5"));}
-        else {fond.setStroke(1, Color.WHITE);}
+        if (active) {fond.setStroke(4, Color.parseColor("#33B5E5"));}
+        else {fond.setStroke(3, Color.parseColor("#CCCCCC"));}
         fond.setCornerRadius(4);
         return fond;
     }
