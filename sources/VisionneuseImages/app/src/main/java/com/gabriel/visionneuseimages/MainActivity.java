@@ -159,10 +159,14 @@ public class MainActivity extends Activity {
         final android.content.SharedPreferences preferencesAffichage = getSharedPreferences("preferences_affichage", MODE_PRIVATE);
         modeAffichage = preferencesAffichage.getInt("mode_affichage", 0);
         spinnerAffichage.setSelection(modeAffichage);
+        spinnerResolution360.setVisibility(modeAffichage == 1 ? View.VISIBLE : View.GONE);
         spinnerAffichage.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
                 @Override
                 public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                     modeAffichage = position;
+                    // Afficher la résolution uniquement en mode panorama 360°.
+                    if (modeAffichage == 1) {spinnerResolution360.setVisibility(View.VISIBLE);}
+                    else {spinnerResolution360.setVisibility(View.GONE);}
                     preferencesAffichage.edit().putInt("mode_affichage", position).apply();
                     if (imageActive >= 0 && imageActive < images.size()) {afficherImage(imageActive);}
                 }
