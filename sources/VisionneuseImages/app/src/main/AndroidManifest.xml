@@ -112,6 +112,16 @@
             android:taskAffinity="com.gabriel.visionneuseimages.bubble" />
         <!-- QUICK TILE -->
         <service
+            android:name=".QuickTileNormal"
+            android:label="Visionneuse d'images"
+            android:icon="@android:drawable/ic_menu_gallery"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
             android:name=".QuickTile"
             android:label="Visionneuse en bulle"
             android:icon="@android:drawable/ic_menu_gallery"
