@@ -886,7 +886,7 @@ public class AffichageImage360 extends GLSurfaceView {
             float sensibiliteActuelle = sensibilite * facteurZoom;
             angleHorizontal -= dx * sensibiliteActuelle;
             angleVertical -= dy * sensibiliteActuelle;
-            float limite = 1.45f;
+            float limite = (float) (Math.PI / 2.0);
             if (angleVertical > limite) {angleVertical = limite;}
             if (angleVertical < -limite) {angleVertical = -limite;}
         }
