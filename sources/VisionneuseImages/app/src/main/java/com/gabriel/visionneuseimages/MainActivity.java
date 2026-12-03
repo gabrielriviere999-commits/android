@@ -918,6 +918,8 @@ public class MainActivity extends Activity {
         }
         if (imageActive < 0) {return false;}
         trierImages(critereTri);
+        // S'il n'y a qu'une seule image, le tri ne déclenche pas l'affichage.
+        if (images.size() == 1) {afficherImage(imageActive);}
         return true;
     }
     private void trierImages(final int critere) {
