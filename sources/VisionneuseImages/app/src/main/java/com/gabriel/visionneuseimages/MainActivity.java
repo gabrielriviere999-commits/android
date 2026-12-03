@@ -36,6 +36,7 @@ public class MainActivity extends Activity {
     private ArrayList<Uri> images = new ArrayList<Uri>();
     private int imageActive = -1;
     private ImageViewZoom imageView;
+    private TextView zoneClavier;
     private TextView titreImage;
     private BubbleReceiver bubbleReceiver;
     private Spinner spinnerTri;
@@ -153,7 +154,22 @@ public class MainActivity extends Activity {
                 }
             });
         titreImage = (TextView) findViewById(R.id.titreImage);
-        FrameLayout conteneurImage = (FrameLayout) findViewById(R.id.conteneurImage);
+        final FrameLayout conteneurImage = (FrameLayout) findViewById(R.id.conteneurImage);
+        // Petite zone de focus clavier
+        zoneClavier = new TextView(this);
+        zoneClavier.setText("✥");
+        zoneClavier.setTextSize(20);
+        zoneClavier.setGravity(android.view.Gravity.CENTER);
+        zoneClavier.setTextColor(android.graphics.Color.WHITE);
+        zoneClavier.setBackgroundColor(0x66000000);
+        zoneClavier.setFocusable(true);
+        zoneClavier.setFocusableInTouchMode(true);
+        zoneClavier.setClickable(true);
+        zoneClavier.setContentDescription("Commandes clavier pour déplacer l'image");
+        int tailleZone = (int) (44 * getResources().getDisplayMetrics().density);
+        FrameLayout.LayoutParams paramsZone = new FrameLayout.LayoutParams(tailleZone, tailleZone, android.view.Gravity.BOTTOM | android.view.Gravity.RIGHT);
+        paramsZone.setMargins(0, 0, 12, 12);
+        conteneurImage.addView(zoneClavier, paramsZone);
         barreVignettes = new BarreVignettes(this, conteneurImage, new BarreVignettes.ImageListener() {
                 @Override
                 public void imageSelectionnee(int position) {afficherImage(position);}
@@ -262,6 +278,7 @@ public class MainActivity extends Activity {
                 }
             });
         traiterIntent(getIntent());
+        zoneClavier.requestFocus();
     }
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
@@ -285,9 +302,7 @@ public class MainActivity extends Activity {
             int touche = event.getKeyCode();
             // Zoom avec Ctrl
             if (event.isCtrlPressed()) {
-                if (touche == android.view.KeyEvent.KEYCODE_PLUS
-                    || touche == android.view.KeyEvent.KEYCODE_EQUALS
-                    || touche == android.view.KeyEvent.KEYCODE_NUMPAD_ADD) {
+                if (touche == android.view.KeyEvent.KEYCODE_PLUS || touche == android.view.KeyEvent.KEYCODE_EQUALS || touche == android.view.KeyEvent.KEYCODE_NUMPAD_ADD) {
                     modifierZoomActif(1.15f);
                     return true;
                 }
@@ -297,15 +312,9 @@ public class MainActivity extends Activity {
                 }
             }
             // Déplacement avec les flèches
-            boolean fleche = touche == android.view.KeyEvent.KEYCODE_DPAD_LEFT
-                || touche == android.view.KeyEvent.KEYCODE_DPAD_RIGHT
-                || touche == android.view.KeyEvent.KEYCODE_DPAD_UP
-                || touche == android.view.KeyEvent.KEYCODE_DPAD_DOWN;
-            if (fleche) {
-                if (modeAffichage == 1
-                    && affichage360 != null
-                    && affichage360.getVisibility() == View.VISIBLE
-                    && affichage360.hasFocus()) {
+            boolean fleche = touche == android.view.KeyEvent.KEYCODE_DPAD_LEFT || touche == android.view.KeyEvent.KEYCODE_DPAD_RIGHT || touche == android.view.KeyEvent.KEYCODE_DPAD_UP || touche == android.view.KeyEvent.KEYCODE_DPAD_DOWN;
+            if (fleche && zoneClavier != null && zoneClavier.hasFocus()) {
+                if (modeAffichage == 1 && affichage360 != null && affichage360.getVisibility() == View.VISIBLE) {
                     float dx = 0;
                     float dy = 0;
                     switch (touche) {
@@ -325,9 +334,7 @@ public class MainActivity extends Activity {
                     affichage360.deplacerVue(dx, dy);
                     return true;
                 }
-                if (imageView != null
-                    && imageView.getVisibility() == View.VISIBLE
-                    && imageView.hasFocus()) {
+                if (imageView != null && imageView.getVisibility() == View.VISIBLE) {
                     imageView.deplacerImage(touche);
                     return true;
                 }

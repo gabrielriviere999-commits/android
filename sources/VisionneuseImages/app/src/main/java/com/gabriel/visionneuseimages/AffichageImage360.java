@@ -32,8 +32,6 @@ public class AffichageImage360 extends GLSurfaceView {
     public void definirCouleurSelectionneeListener(CouleurSelectionneeListener listener) {couleurListener = listener;}
     public AffichageImage360(Context context) {
         super(context);
-        setFocusable(true);
-        setFocusableInTouchMode(true);
         // ES 2.0 suffit : le nouveau moteur n'utilise plus les tableaux de textures ES 3.
         setEGLContextClientVersion(2);
         moteur = new Moteur360();

@@ -66,8 +66,6 @@ public class ImageViewZoom extends ImageView {
         initialiser();
     }
     private void initialiser() {
-        setFocusable(true);
-        setFocusableInTouchMode(true);
         setScaleType(ScaleType.MATRIX);
         peinture.setFilterBitmap(true);
         peinture.setAntiAlias(true);
