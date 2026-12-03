@@ -66,6 +66,10 @@
                 android:id="@+id/spinnerAffichage"
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent" />
+            <Spinner
+                android:id="@+id/spinnerResolution360"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
             <Button
                 android:id="@+id/btnOpacite"
                 android:layout_width="wrap_content"
