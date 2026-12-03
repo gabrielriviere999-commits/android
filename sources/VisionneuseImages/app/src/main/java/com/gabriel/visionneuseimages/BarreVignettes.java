@@ -179,9 +179,12 @@ public class BarreVignettes {
         listeVignettes.setOrientation(LinearLayout.HORIZONTAL);
         listeVignettes.setGravity(Gravity.CENTER_VERTICAL);
         listeVignettes.setPadding(4, 3, 4, 3);
+        listeVignettes.setClipToPadding(false);
         defilementHorizontal = new HorizontalScrollView(activity);
-        defilementHorizontal.setHorizontalScrollBarEnabled(false);
+        defilementHorizontal.setHorizontalScrollBarEnabled(true);
         defilementHorizontal.setVerticalScrollBarEnabled(false);
+        defilementHorizontal.setScrollbarFadingEnabled(false);
+        defilementHorizontal.setScrollBarStyle(View.SCROLLBARS_INSIDE_INSET);
         defilementHorizontal.setFillViewport(false);
         defilementHorizontal.setBackgroundColor(0xCC202020);
         defilementHorizontal.addView(listeVignettes, new HorizontalScrollView.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -198,9 +201,12 @@ public class BarreVignettes {
         listeVignettes.setOrientation(LinearLayout.VERTICAL);
         listeVignettes.setGravity(Gravity.CENTER_HORIZONTAL);
         listeVignettes.setPadding(3, 4, 3, 4);
+        listeVignettes.setClipToPadding(false);
         defilementVertical = new ScrollView(activity);
-        defilementVertical.setVerticalScrollBarEnabled(false);
+        defilementVertical.setVerticalScrollBarEnabled(true);
         defilementVertical.setHorizontalScrollBarEnabled(false);
+        defilementVertical.setScrollbarFadingEnabled(false);
+        defilementVertical.setScrollBarStyle(View.SCROLLBARS_INSIDE_INSET);
         defilementVertical.setFillViewport(false);
         defilementVertical.setBackgroundColor(0xCC202020);
         defilementVertical.addView(listeVignettes, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
