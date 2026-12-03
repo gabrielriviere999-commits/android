@@ -29,6 +29,8 @@ import java.util.Locale;
 import android.content.res.Configuration;
 public class MainActivity extends Activity {
     private View layoutPrincipal;
+    private android.widget.Button boutonInterface;
+    private boolean interfaceVisible = true;
     private View conteneurImage;
     private View panneauOpacite;
     private android.widget.SeekBar curseurOpacite;
@@ -189,11 +191,11 @@ public class MainActivity extends Activity {
         final FrameLayout conteneurImage = (FrameLayout) findViewById(R.id.conteneurImage);
         // Petite zone de focus clavier
         zoneClavier = new TextView(this);
-        zoneClavier.setText("✥");
+        // zoneClavier.setText("✥");
         zoneClavier.setTextSize(20);
         zoneClavier.setGravity(android.view.Gravity.CENTER);
         zoneClavier.setTextColor(android.graphics.Color.WHITE);
-        zoneClavier.setBackgroundColor(0x66000000);
+        zoneClavier.setBackgroundColor(0x00000000);
         zoneClavier.setFocusable(true);
         zoneClavier.setFocusableInTouchMode(true);
         zoneClavier.setClickable(true);
@@ -309,6 +311,7 @@ public class MainActivity extends Activity {
                     else {panneauOpacite.setVisibility(View.VISIBLE);}
                 }
             });
+        installerBoutonInterface();
         traiterIntent(getIntent());
         zoneClavier.requestFocus();
     }
@@ -327,6 +330,64 @@ public class MainActivity extends Activity {
     private void modifierZoomActif(float facteur) {
         if (modeAffichage == 1 && affichage360 != null) {affichage360.modifierZoom(facteur);}
         else if (imageView != null) {imageView.modifierZoom(facteur);}
+    }
+    // --- BOUTON FLOTTANT AFFICHER/MASQUER L'INTERFACE --- //
+    private void installerBoutonInterface() {
+        FrameLayout conteneur = (FrameLayout) findViewById(R.id.conteneurImage);
+        if (boutonInterface != null) {return;}
+        boutonInterface = new android.widget.Button(this);
+        boutonInterface.setText("≡");
+        boutonInterface.setTextSize(18);
+        boutonInterface.setContentDescription("Afficher ou masquer l'interface");
+        // Rendu flottant : fond sombre semi-transparent, pas d'ombre par défaut.
+        boutonInterface.setBackgroundColor(0x66000000);
+        boutonInterface.setTextColor(android.graphics.Color.parseColor("#66FFFFFF"));
+        // Certaines versions d'ImageButton n'ont pas setText : au cas où, on ignore l'erreur.
+        try {boutonInterface.setText("≡");} catch (Exception e) {}
+        boutonInterface.setContentDescription("Afficher ou masquer l'interface");
+        int taille = (int) (48 * getResources().getDisplayMetrics().density);
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(taille, taille, android.view.Gravity.BOTTOM | android.view.Gravity.LEFT);
+        params.setMargins(4, 0, 0, 112);
+        boutonInterface.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {basculerInterface();}
+            });
+        conteneur.addView(boutonInterface, params);
+    }
+    private void basculerInterface() {appliquerEtatInterface(!interfaceVisible);}
+    private final Object tagMasqueeParNous = new Object();
+    private void appliquerEtatInterface(boolean visible) {
+        interfaceVisible = visible;
+        // Barre d'outils, titre, panneau d'opacité.
+        View barre = findViewById(R.id.barreOutils);
+        if (barre != null) {barre.setVisibility(visible ? View.VISIBLE : View.GONE);}
+        View titre = findViewById(R.id.titreImage);
+        if (titre != null) {titre.setVisibility(visible ? View.VISIBLE : View.GONE);}
+        View panneau = findViewById(R.id.panneauOpacite);
+        if (panneau != null) {panneau.setVisibility(visible ? View.GONE : View.GONE);}
+        if (panneau != null) {panneau.setVisibility(View.GONE);}
+        // Vignettes et autres enfants du conteneur.
+        FrameLayout conteneur = (FrameLayout) findViewById(R.id.conteneurImage);
+        if (conteneur != null) {
+            for (int i = 0; i < conteneur.getChildCount(); i++) {
+                View enfant = conteneur.getChildAt(i);
+                boolean aConserver = enfant == imageView || enfant == videoView || enfant == affichage360 || enfant == zoneClavier || enfant == boutonInterface;
+                if (aConserver) {continue;}
+                if (visible) {
+                    // On ne réaffiche que ce que NOUS avions masqué.
+                    if (enfant.getTag() == tagMasqueeParNous) {
+                        enfant.setVisibility(View.VISIBLE);
+                        enfant.setTag(null);
+                    }
+                } else {
+                    // On ne masque que ce qui est actuellement visible.
+                    if (enfant.getVisibility() == View.VISIBLE) {
+                        enfant.setTag(tagMasqueeParNous);
+                        enfant.setVisibility(View.GONE);
+                    }
+                }
+            }
+        }
     }
     private void appliquerResolution360(int choix) {
         switch (choix) {
