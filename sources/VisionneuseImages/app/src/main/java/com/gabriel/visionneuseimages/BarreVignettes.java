@@ -239,6 +239,27 @@ public class BarreVignettes {
             || nom.endsWith(".mpg")
             || nom.endsWith(".ts");
     }
+    private boolean estUnAudio(Uri uri) {
+        if (uri == null) return false;
+        try {
+            String type = activity.getContentResolver().getType(uri);
+            if (type != null && type.startsWith("audio/")) return true;
+        } catch (Exception e) {}
+        String nom = uri.getLastPathSegment();
+        if (nom == null) return false;
+        nom = nom.toLowerCase(java.util.Locale.getDefault());
+        return nom.endsWith(".mp3")
+            || nom.endsWith(".wav")
+            || nom.endsWith(".ogg")
+            || nom.endsWith(".oga")
+            || nom.endsWith(".opus")
+            || nom.endsWith(".m4a")
+            || nom.endsWith(".aac")
+            || nom.endsWith(".flac")
+            || nom.endsWith(".wma")
+            || nom.endsWith(".mid")
+            || nom.endsWith(".midi");
+    }
     private void ajouterVignettes() {
         for (int i = 0; i < images.size(); i++) {
             final int position = i;
@@ -249,13 +270,16 @@ public class BarreVignettes {
             vignette.setLayoutParams(params);
             vignette.setScaleType(ImageView.ScaleType.FIT_CENTER);
             vignette.setPadding(4, 4, 4, 4);
-            // Les vidéos affichent directement leur icône.
             if (estUneVideo(uri)) {
                 vignette.setImageResource(android.R.drawable.ic_media_play);
                 vignette.setBackgroundColor(0xFF303030);
                 vignette.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            } else if (estUnAudio(uri)) {
+                vignette.setImageResource(R.drawable.ic_audio);
+                vignette.setBackgroundColor(0xFF303030);
+                vignette.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
             } else {
-                // Aucun décodage ici : la miniature sera chargée plus tard.
+                // Les images chargent leur miniature.
                 vignette.setTag(uri.toString());
             }
             vignette.setBackground(creerFond(position == positionActive, imagesSelectionnees.contains(uri)));
