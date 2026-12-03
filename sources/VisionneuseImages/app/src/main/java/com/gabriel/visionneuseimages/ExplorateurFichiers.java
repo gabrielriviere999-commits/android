@@ -1053,6 +1053,12 @@ public class ExplorateurFichiers {
         actualiserBoutonToutSelectionner();
     }
     // --- INFORMATIONS SUR UN FICHIER --- //
+    private String formaterTaille(long taille) {
+        if (taille < 1024) {return taille + " octets";}
+        if (taille < 1024 * 1024) {return String.format(Locale.getDefault(), "%.2f Ko", taille / 1024.0);}
+        if (taille < 1024L * 1024L * 1024L) {return String.format(Locale.getDefault(), "%.2f Mo", taille / (1024.0 * 1024.0));}
+        return String.format(Locale.getDefault(), "%.2f Go", taille / (1024.0 * 1024.0 * 1024.0));
+    }
     private void afficherInformations(File fichier) {
         String nom = fichier.getName();
         String chemin = fichier.getAbsolutePath();
@@ -1063,7 +1069,7 @@ public class ExplorateurFichiers {
         if (fichier.exists()) {
             if (fichier.isFile()) {
                 long taille = fichier.length();
-                tailleFichier = String.format(Locale.getDefault(), "%.2f Ko", taille / 1024.0);
+                tailleFichier = formaterTaille(taille);
                 try {
                     md5 = calculerMD5(fichier);
                 } catch (Exception e) {md5 = "Erreur de calcul";}
