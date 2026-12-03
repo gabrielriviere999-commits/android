@@ -156,4 +156,6 @@ public class GestionnaireFormats {
         if (afficheurPdf != null) {afficheurPdf.setVisibility(View.GONE);}
         if (afficheurTexte != null) {afficheurTexte.setVisibility(View.GONE);}
     }
+    /** Indique si une vue est l'afficheur PDF ou texte. */
+    public boolean estUneVueAffichage(View vue) {return vue == afficheurPdf || vue == afficheurTexte;}
 }

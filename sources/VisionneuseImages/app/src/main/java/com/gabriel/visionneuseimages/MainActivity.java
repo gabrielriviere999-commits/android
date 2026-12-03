@@ -371,7 +371,9 @@ public class MainActivity extends Activity {
         if (conteneur != null) {
             for (int i = 0; i < conteneur.getChildCount(); i++) {
                 View enfant = conteneur.getChildAt(i);
-                boolean aConserver = enfant == imageView || enfant == videoView || enfant == affichage360 || enfant == zoneClavier || enfant == boutonInterface;
+                boolean aConserver = enfant == imageView
+                    || enfant == videoView || enfant == affichage360 || enfant == zoneClavier || enfant == boutonInterface
+                    || (gestionnaireFormats != null && gestionnaireFormats.estUneVueAffichage(enfant));
                 if (aConserver) {continue;}
                 if (visible) {
                     // On ne réaffiche que ce que NOUS avions masqué.
