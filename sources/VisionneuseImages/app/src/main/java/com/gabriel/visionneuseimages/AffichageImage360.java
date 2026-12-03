@@ -58,7 +58,8 @@ public class AffichageImage360 extends GLSurfaceView {
      * La taille est limitée pour éviter de charger plusieurs centaines de Mo
      * Le GPU reçoit directement cette image, sans image
      * de base floue puis remplacement progressif par des tuiles. */
-    public void charger(final Uri uri) {
+    public void charger(final Uri uri) {charger(uri, 4096, 2048);}
+    public void charger(final Uri uri, final int maxLargeur, final int maxHauteur) {
         if (uri == null) return;
         new Thread(new Runnable() {
                 @Override
@@ -75,21 +76,18 @@ public class AffichageImage360 extends GLSurfaceView {
                         int largeur = bornes.outWidth;
                         int hauteur = bornes.outHeight;
                         if (largeur <= 0 || hauteur <= 0) {throw new Exception("Format d'image non reconnu");}
-                        int maxLargeur = 8192;
-                        int maxHauteur = 4096;
                         int sample = 1;
-                        while (largeur / (sample * 2) >= maxLargeur && hauteur / (sample * 2) >= maxHauteur) {sample *= 2;}
                         while (largeur / sample > maxLargeur || hauteur / sample > maxHauteur) {sample *= 2;}
                         BitmapFactory.Options options = new BitmapFactory.Options();
                         options.inSampleSize = sample;
                         options.inPreferredConfig = Bitmap.Config.ARGB_8888;
                         options.inDither = false;
                         input = getContext().getContentResolver().openInputStream(uri);
-                        if (input == null) throw new Exception("Impossible de lire l'image");
+                        if (input == null) {throw new Exception("Impossible de lire l'image");}
                         final Bitmap bitmap = BitmapFactory.decodeStream(input, null, options);
                         input.close();
                         input = null;
-                        if (bitmap == null) throw new Exception("Décodage de l'image impossible");
+                        if (bitmap == null) {throw new Exception("Décodage de l'image impossible");}
                         queueEvent(new Runnable() {
                                 @Override
                                 public void run() {
@@ -105,7 +103,9 @@ public class AffichageImage360 extends GLSurfaceView {
                             });
                     } finally {
                         if (input != null) {
-                            try { input.close(); } catch (Exception e) {}
+                            try {
+                                input.close();
+                            } catch (Exception e) {}
                         }
                     }
                 }

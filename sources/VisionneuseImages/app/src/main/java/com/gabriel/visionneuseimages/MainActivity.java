@@ -6,6 +6,7 @@ import android.os.Environment;
 import android.content.Intent;
 import android.net.Uri;
 import android.content.ClipData;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.provider.Settings;
 import android.view.View;
@@ -51,11 +52,38 @@ public class MainActivity extends Activity {
     private android.widget.VideoView videoView;
     private android.widget.MediaController controleurVideo;
     private AffichageImage360 affichage360;
+    private Spinner spinnerResolution360;
+    private SharedPreferences preferences;
+    private int maxLargeur360 = 4096;
+    private int maxHauteur360 = 2048;
+    private static final String PREF_RESOLUTION_360 = "resolution_360";
     private int modeAffichage = 0;
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        preferences = getSharedPreferences("parametres_visionneuse", MODE_PRIVATE);
+        spinnerResolution360 = (Spinner) findViewById(R.id.spinnerResolution360);
+        ArrayAdapter<CharSequence> adapter = ArrayAdapter.createFromResource(this, R.array.resolutions_360, android.R.layout.simple_spinner_item);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerResolution360.setAdapter(adapter);
+        // Restaurer le dernier choix enregistré
+        int choix = preferences.getInt(PREF_RESOLUTION_360, 1);
+        spinnerResolution360.setSelection(choix);
+        // Appliquer la résolution choisie
+        appliquerResolution360(choix);
+        spinnerResolution360.setOnItemSelectedListener(
+            new android.widget.AdapterView.OnItemSelectedListener() {
+                @Override
+                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                    appliquerResolution360(position);
+                    preferences.edit().putInt(PREF_RESOLUTION_360, position).apply();
+                    if (modeAffichage == 1 && imageActive >= 0 && imageActive < images.size()) {afficherImage(imageActive);}
+                }
+                @Override
+                public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+            }
+        );
         layoutPrincipal = findViewById(R.id.layoutPrincipal);
         conteneurImage = findViewById(R.id.conteneurImage);
         panneauOpacite = findViewById(R.id.panneauOpacite);
@@ -295,6 +323,29 @@ public class MainActivity extends Activity {
     private void modifierZoomActif(float facteur) {
         if (modeAffichage == 1 && affichage360 != null) {affichage360.modifierZoom(facteur);}
         else if (imageView != null) {imageView.modifierZoom(facteur);}
+    }
+    private void appliquerResolution360(int choix) {
+        switch (choix) {
+            case 0:
+                maxLargeur360 = 2048;
+                maxHauteur360 = 1024;
+                break;
+
+            case 1:
+                maxLargeur360 = 4096;
+                maxHauteur360 = 2048;
+                break;
+
+            case 2:
+                maxLargeur360 = 8192;
+                maxHauteur360 = 4096;
+                break;
+
+            default:
+                maxLargeur360 = 4096;
+                maxHauteur360 = 2048;
+                break;
+        }
     }
     @Override
     public boolean dispatchKeyEvent(android.view.KeyEvent event) {
@@ -545,7 +596,7 @@ public class MainActivity extends Activity {
             videoView.stopPlayback();
             AffichageImage360 vue360 = obtenirAffichage360();
             vue360.setVisibility(View.VISIBLE);
-            vue360.charger(uri);
+            vue360.charger(uri, maxLargeur360, maxHauteur360);
             return;
         }
         // CAS D'UNE IMAGE
