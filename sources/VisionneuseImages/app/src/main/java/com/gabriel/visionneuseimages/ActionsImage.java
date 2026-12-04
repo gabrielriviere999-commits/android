@@ -210,6 +210,81 @@ public class ActionsImage {
         } catch (Exception e) {afficherErreur("Suppression impossible", e);}
     }
     // --- POSITION GPS ET CARTES --- //
+    private void modifierPositionGps(final Uri uri) {
+        String latitudeExistante = "";
+        String longitudeExistante = "";
+        // Lire les coordonnées GPS déjà présentes dans le fichier.
+        try {
+            if ("file".equalsIgnoreCase(uri.getScheme())) {
+                String chemin = uri.getPath();
+                if (chemin != null) {
+                    ExifInterface exif = new ExifInterface(chemin);
+                    float[] coordonnees = new float[2];
+                    if (exif.getLatLong(coordonnees)) {
+                        latitudeExistante = String.valueOf(coordonnees[0]);
+                        longitudeExistante = String.valueOf(coordonnees[1]);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            // Si la lecture échoue, laisser les champs vides.
+        }
+        final EditText champLatitude = new EditText(activity);
+        champLatitude.setSingleLine(true);
+        champLatitude.setHint("Latitude");
+        champLatitude.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        champLatitude.setText(latitudeExistante);
+        final EditText champLongitude = new EditText(activity);
+        champLongitude.setSingleLine(true);
+        champLongitude.setHint("Longitude");
+        champLongitude.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        champLongitude.setText(longitudeExistante);
+        LinearLayout panneau = new LinearLayout(activity);
+        panneau.setOrientation(LinearLayout.VERTICAL);
+        int marge = (int) (20 * activity.getResources().getDisplayMetrics().density);
+        panneau.setPadding(marge, marge, marge, 0);
+        panneau.addView(champLatitude);
+        panneau.addView(champLongitude);
+        new AlertDialog.Builder(activity)
+            .setTitle("Modifier la position GPS")
+            .setView(panneau)
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Enregistrer",
+            new android.content.DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(
+                    android.content.DialogInterface dialogue,
+                    int lequel) {
+                    try {
+                        double latitude = Double.parseDouble(champLatitude.getText().toString().trim().replace(',', '.'));
+                        double longitude = Double.parseDouble(champLongitude.getText().toString().trim().replace(',', '.'));
+                        if (latitude < -90 || latitude > 90 ||
+                            longitude < -180 || longitude > 180) {
+                            throw new Exception("Coordonnées GPS hors limites.");
+                        }
+                        if (!"file".equalsIgnoreCase(uri.getScheme())) {throw new Exception("L'écriture GPS est actuellement disponible uniquement pour les fichiers file://.");}
+                        String chemin = uri.getPath();
+                        if (chemin == null) {throw new Exception("Chemin du fichier introuvable.");}
+                        ExifInterface exif = new ExifInterface(chemin);
+                        exif.setAttribute(ExifInterface.TAG_GPS_LATITUDE, convertirEnDMS(latitude));
+                        exif.setAttribute(ExifInterface.TAG_GPS_LATITUDE_REF, latitude >= 0 ? "N" : "S");
+                        exif.setAttribute(ExifInterface.TAG_GPS_LONGITUDE, convertirEnDMS(longitude));
+                        exif.setAttribute(ExifInterface.TAG_GPS_LONGITUDE_REF, longitude >= 0 ? "E" : "W");
+                        exif.saveAttributes();
+                        Toast.makeText(activity, "Position GPS enregistrée", Toast.LENGTH_LONG).show();
+                    } catch (Exception e) {afficherErreur("Modification GPS impossible", e);}
+                }
+            })
+            .show();
+    }
+    private String convertirEnDMS(double coordonnee) {
+        double valeur = Math.abs(coordonnee);
+        int degres = (int) valeur;
+        double minutesCompletes = (valeur - degres) * 60.0;
+        int minutes = (int) minutesCompletes;
+        double secondes = (minutesCompletes - minutes) * 60.0;
+        return degres + "/1," + minutes + "/1," + Math.round(secondes * 10000) + "/10000";
+    }
     private void montrerSurCarte(Uri uri) {
         if (Build.VERSION.SDK_INT < 24) {
             Toast.makeText(activity, "Lecture GPS EXIF non disponible sur cette version Android", Toast.LENGTH_LONG).show();
@@ -667,27 +742,42 @@ public class ActionsImage {
         texte.setTextIsSelectable(true);
         android.widget.ScrollView defilement = new android.widget.ScrollView(activity);
         defilement.addView(texte);
+        LinearLayout contenu = new LinearLayout(activity);
+        contenu.setOrientation(LinearLayout.VERTICAL);
+        // Ligne des trois boutons
+        LinearLayout ligneBoutons = new LinearLayout(activity);
+        ligneBoutons.setOrientation(LinearLayout.HORIZONTAL);
+        Button boutonDescription = new Button(activity);
+        boutonDescription.setText("Description");
+        boutonDescription.setTextSize(12);
+        boutonDescription.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {modifierDescription(uri);}
+            });
+        Button boutonDate = new Button(activity);
+        boutonDate.setText("Date");
+        boutonDate.setTextSize(12);
+        boutonDate.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {modifierDate(uri);}
+            });
+        Button boutonGps = new Button(activity);
+        boutonGps.setText("GPS");
+        boutonGps.setTextSize(12);
+        boutonGps.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {modifierPositionGps(uri);}
+            });
+        // Même largeur pour les trois boutons
+        LinearLayout.LayoutParams paramsBouton = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+        ligneBoutons.addView(boutonDescription, paramsBouton);
+        ligneBoutons.addView(boutonDate, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        ligneBoutons.addView(boutonGps, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        contenu.addView(ligneBoutons);
+        contenu.addView(defilement, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         new AlertDialog.Builder(activity)
             .setTitle(video ? "Informations de la vidéo" : "Informations de l'image")
-            .setView(defilement)
-            .setNeutralButton("Modifier description",
-            new android.content.DialogInterface.OnClickListener() {
-                @Override
-                public void onClick(
-                    android.content.DialogInterface dialog,
-                    int which) {
-                    modifierDescription(uri);
-                }
-            })
-            .setNegativeButton("Modifier date",
-            new android.content.DialogInterface.OnClickListener() {
-                @Override
-                public void onClick(
-                    android.content.DialogInterface dialog,
-                    int which) {
-                    modifierDate(uri);
-                }
-            })
+            .setView(contenu)
             .setPositiveButton("Fermer", null)
             .show();
     }
