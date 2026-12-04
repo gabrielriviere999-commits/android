@@ -24,6 +24,7 @@ import android.widget.EditText;
 import android.widget.BaseAdapter;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.ScrollView;
 import android.widget.Toast;
 import android.widget.Button;
 import android.widget.Spinner;
@@ -230,10 +231,13 @@ public class MainActivity extends Activity {
     // --- FENETRE DES PARAMETRES --- //
     private void showSettingsPopup() {
         optionsMenuOpen = true;
+        ScrollView scrollView = new ScrollView(this);
+        scrollView.setFillViewport(true);
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         int padding = (int) (20 * getResources().getDisplayMetrics().density);
         layout.setPadding(padding, padding, padding, padding);
+        scrollView.addView(layout);
         TextView title = new TextView(this);
         title.setText("Résolution des icônes");
         title.setTextSize(16);
@@ -296,7 +300,7 @@ public class MainActivity extends Activity {
         layout.addView(closeKeyboardCheckBox);
         final AlertDialog dialog = new AlertDialog.Builder(this)
             .setTitle("Paramètres des applications")
-            .setView(layout)
+            .setView(scrollView)
             .setNegativeButton("Annuler", null)
             .setNeutralButton("Appliquer", null)
             .setPositiveButton("Actualiser", null)
