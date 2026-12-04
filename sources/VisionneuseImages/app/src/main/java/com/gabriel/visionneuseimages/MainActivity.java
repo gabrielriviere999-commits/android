@@ -20,12 +20,16 @@ import android.widget.FrameLayout;
 import android.database.Cursor;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
+import android.media.ExifInterface;
+import java.text.SimpleDateFormat;
 import java.io.InputStream;
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Locale;
+import java.util.Date;
 import android.content.res.Configuration;
 public class MainActivity extends Activity {
     private View layoutPrincipal;
@@ -982,6 +986,42 @@ public class MainActivity extends Activity {
         if (images.size() == 1) {afficherImage(imageActive);}
         return true;
     }
+    private long obtenirDatePriseDeVue(Uri uri) {
+        if (uri == null) {return 0;}
+        // 1. Lire la date EXIF pour les fichiers accessibles directement.
+        if ("file".equalsIgnoreCase(uri.getScheme())) {
+            try {
+                ExifInterface exif = new ExifInterface(uri.getPath());
+                String date = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL);
+                if (date == null) {date = exif.getAttribute(ExifInterface.TAG_DATETIME_DIGITIZED);}
+                if (date == null) {date = exif.getAttribute(ExifInterface.TAG_DATETIME);}
+                if (date != null) {
+                    SimpleDateFormat format = new SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US);
+                    Date resultat = format.parse(date);
+                    if (resultat != null) {return resultat.getTime();}
+                }
+            } catch (Exception e) {}
+        }
+        // 2. Pour les URI content://, chercher DATE_TAKEN.
+        Cursor curseur = null;
+        try {
+            curseur = getContentResolver().query(uri, new String[] {MediaStore.Images.ImageColumns.DATE_TAKEN}, null, null, null);
+            if (curseur != null && curseur.moveToFirst()) {
+                int index = curseur.getColumnIndex(MediaStore.Images.ImageColumns.DATE_TAKEN);
+                if (index >= 0 && !curseur.isNull(index)) {return curseur.getLong(index);}
+            }
+        } catch (Exception e) {
+        } finally {
+            if (curseur != null) {curseur.close();}
+        }
+        return 0;
+    }
+    private long obtenirDateTri(Uri uri) {
+        long datePriseDeVue = obtenirDatePriseDeVue(uri);
+        if (datePriseDeVue > 0) {return datePriseDeVue;}
+        // Pas de date de prise de vue : utiliser la date de modification.
+        return obtenirDateModification(uri);
+    }
     private void trierImages(final int critere) {
         if (images == null || images.size() < 2) {return;}
         // Mémoriser l'image actuellement affichée.
@@ -994,9 +1034,9 @@ public class MainActivity extends Activity {
                     if (critere == 0) {return obtenirNomPourTri(uri1).compareToIgnoreCase(obtenirNomPourTri(uri2));}
                     // Nom Z - A
                     if (critere == 1) {return obtenirNomPourTri(uri2).compareToIgnoreCase(obtenirNomPourTri(uri1));}
-                    // Date de modification
-                    long date1 = obtenirDateModification(uri1);
-                    long date2 = obtenirDateModification(uri2);
+                    // Date de prise de vue en priorité, sinon date de modification.
+                    long date1 = obtenirDateTri(uri1);
+                    long date2 = obtenirDateTri(uri2);
                     // Plus ancien
                     if (critere == 2) {return Long.compare(date1, date2);}
                     // Plus récent
