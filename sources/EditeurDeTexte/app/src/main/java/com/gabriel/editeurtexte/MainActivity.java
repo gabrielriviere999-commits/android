@@ -50,9 +50,9 @@ public class MainActivity extends Activity {
     private HorizontalScrollView scrollOnglets;
     private float tailleTexte = 16;
     private int opaciteFond = 100;
-    private boolean themeSombre = false;
-    private int couleurFond = Color.WHITE;
-    private int couleurTexte = Color.BLACK;
+    private boolean themeSombre = true;
+    private int couleurFond = Color.BLACK;
+    private int couleurTexte = Color.WHITE;
     private ArrayList<Onglet> onglets = new ArrayList<Onglet>();
     private int ongletActif = -1;
     private String derniereRecherche = "";
@@ -1159,9 +1159,9 @@ public class MainActivity extends Activity {
         android.content.SharedPreferences prefs = getSharedPreferences("StyleEditeur", MODE_PRIVATE);
         tailleTexte = prefs.getFloat("tailleTexte", 16);
         opaciteFond = prefs.getInt("opaciteFond", 100);
-        themeSombre = prefs.getBoolean("themeSombre", false);
-        couleurFond = prefs.getInt("couleurFond", Color.WHITE);
-        couleurTexte = prefs.getInt("couleurTexte", Color.BLACK);
+        themeSombre = prefs.getBoolean("themeSombre", true);
+        couleurFond = prefs.getInt("couleurFond", Color.BLACK);
+        couleurTexte = prefs.getInt("couleurTexte", Color.WHITE);
         retourLigne = prefs.getBoolean("retourLigne", true);
         appliquerStyle();
     }
