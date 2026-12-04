@@ -30,6 +30,7 @@ import android.widget.Spinner;
 import android.widget.ArrayAdapter;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.CheckBox;
 import android.text.TextWatcher;
 import android.text.Editable;
 import org.json.JSONArray;
@@ -58,6 +59,9 @@ public class MainActivity extends Activity {
     private static final String COLUMNS_KEY = "icons_per_row";
     private static final String DENSITY_KEY = "icon_density";
     private int iconDensity = 90;
+    private static final String CLOSE_KEYBOARD_KEY = "close_when_keyboard_hidden";
+    private boolean closeWhenKeyboardHidden = false;
+    private boolean optionsMenuOpen = false;
     private LinearLayout loadingLayout;
     private TextView loadingText;
     private ProgressBar loadingProgress;
@@ -75,6 +79,7 @@ public class MainActivity extends Activity {
         preferences = getSharedPreferences("app_cache", MODE_PRIVATE);
         iconSize = preferences.getInt(SIZE_KEY, 32);
         iconDensity = preferences.getInt(DENSITY_KEY, 90);
+        closeWhenKeyboardHidden = preferences.getBoolean(CLOSE_KEYBOARD_KEY, false);
         iconsPerRow = preferences.getInt(COLUMNS_KEY, 4);
         allApps = new ArrayList<AppInfo>();
         filteredApps = new ArrayList<AppInfo>();
@@ -142,6 +147,7 @@ public class MainActivity extends Activity {
                 @Override
                 public void onClick(View v) {showSettingsPopup();}
             });
+        checkKeyboardVisibility();
         // Chargement du cache
         ArrayList<AppInfo> cachedApps = loadCache();
         boolean needsInitialScan = cachedApps.isEmpty();
@@ -195,8 +201,35 @@ public class MainActivity extends Activity {
                 public void run() {updateGridColumns();}
             });
     }
+    // --- FERMETURE CLAVIER --- //
+    private void checkKeyboardVisibility() {
+        searchText.getViewTreeObserver().addOnGlobalLayoutListener(
+            new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                private boolean keyboardWasVisible = false;
+                @Override
+                public void onGlobalLayout() {
+                    android.graphics.Rect rect = new android.graphics.Rect();
+                    searchText.getRootView().getWindowVisibleDisplayFrame(rect);
+                    int screenHeight = searchText.getRootView().getHeight();
+                    int keyboardHeight = screenHeight - rect.bottom;
+                    boolean keyboardVisible = keyboardHeight > screenHeight * 0.15;
+                    if (keyboardWasVisible && !keyboardVisible) {
+                        if (closeWhenKeyboardHidden && !optionsMenuOpen) {finish();}
+                    }
+                    keyboardWasVisible = keyboardVisible;
+                }
+            }
+        );
+    }
+    // --- FERMETURE SI L'APPLICATION PERD LE FOCUS --- //
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (!hasFocus && closeWhenKeyboardHidden && !optionsMenuOpen) {finish();}
+    }
     // --- FENETRE DES PARAMETRES --- //
     private void showSettingsPopup() {
+        optionsMenuOpen = true;
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         int padding = (int) (20 * getResources().getDisplayMetrics().density);
@@ -256,6 +289,11 @@ public class MainActivity extends Activity {
             }
         );
         layout.addView(densitySeekBar);
+        // Option : fermer l'application quand le clavier est masqué
+        final CheckBox closeKeyboardCheckBox = new CheckBox(this);
+        closeKeyboardCheckBox.setText("Fermer l'application quand le clavier est masqué");
+        closeKeyboardCheckBox.setChecked(closeWhenKeyboardHidden);
+        layout.addView(closeKeyboardCheckBox);
         final AlertDialog dialog = new AlertDialog.Builder(this)
             .setTitle("Paramètres des applications")
             .setView(layout)
@@ -278,6 +316,9 @@ public class MainActivity extends Activity {
                                 preferences.edit().putInt(DENSITY_KEY, iconDensity).apply();
                                 // Appliquer immédiatement
                                 updateGridColumns();
+                                // Clavier masqué
+                                closeWhenKeyboardHidden = closeKeyboardCheckBox.isChecked();
+                                preferences.edit().putBoolean(CLOSE_KEYBOARD_KEY, closeWhenKeyboardHidden).apply();
                                 // Fermer la fenêtre
                                 dialog.dismiss();
                             }
@@ -293,6 +334,9 @@ public class MainActivity extends Activity {
                                 // Enregistrer les deux paramètres
                                 preferences.edit().putInt(SIZE_KEY, iconSize).putInt(DENSITY_KEY, iconDensity).apply();
                                 updateGridColumns();
+                                // Clavier masqué
+                                closeWhenKeyboardHidden = closeKeyboardCheckBox.isChecked();
+                                preferences.edit().putBoolean(CLOSE_KEYBOARD_KEY, closeWhenKeyboardHidden).apply();
                                 dialog.dismiss();
                                 // Recharger les icônes
                                 new LoadApplicationsTask(true).execute();
@@ -301,23 +345,32 @@ public class MainActivity extends Activity {
                 }
             }
         );
-
+        dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+                @Override
+                public void onDismiss(DialogInterface dialog) {optionsMenuOpen = false;}
+            });
         dialog.show();
     }
-    // --- Menu des actions --- //
+    // --- MENU DES ACTIONS --- //
     private void showAppOptions(final AppInfo app) {
+        optionsMenuOpen = true;
         final String[] options = {
             "Informations",
             "Ouvrir dans Play Store"
         };
-        new AlertDialog.Builder(this).setTitle(app.name).setItems(options, new DialogInterface.OnClickListener() {
+        final AlertDialog dialog = new AlertDialog.Builder(this).setTitle(app.name).setItems(options, new DialogInterface.OnClickListener() {
                 @Override
                 public void onClick(DialogInterface dialog, int which) {
                     if (which == 0) {openAppInformation(app);}
                     else if (which == 1) {openAppInPlayStore(app);}
                 }
             })
-            .setNegativeButton("Annuler", null).show();
+            .setNegativeButton("Annuler", null).create();
+        dialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
+                @Override
+                public void onDismiss(DialogInterface dialog) {optionsMenuOpen = false;}
+            });
+        dialog.show();
     }
     private void openAppInformation(AppInfo app) {
         try {
