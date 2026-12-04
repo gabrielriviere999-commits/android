@@ -771,7 +771,7 @@ public class MainActivity extends Activity {
                 contenu.append("\n");
             }
             reader.close();
-            Onglet onglet = new Onglet(obtenirNomFichier(uri));
+            Onglet onglet = new Onglet(obtenirNomAffiche(uri));
             onglet.uri = uri;
             onglet.contenu = contenu.toString();
             onglet.modifie = false;
@@ -784,6 +784,37 @@ public class MainActivity extends Activity {
         if (nom == null || nom.length() == 0) {nom = "Fichier";}
         if (nom.contains(":")) {nom = nom.substring(nom.lastIndexOf(":") + 1);}
         return nom;
+    }
+    // Obtenir le nom d'affichage via le ContentResolver (comme le panneau d'informations)
+    private String obtenirNomAffiche(Uri uri) {
+        if (uri == null) {return "Fichier";}
+        // Fichier classique : garder uniquement le dernier segment du chemin
+        if ("file".equalsIgnoreCase(uri.getScheme())) {
+            String nom = uri.getLastPathSegment();
+            if (nom == null || nom.length() == 0) {return "Fichier";}
+            int separateur = nom.lastIndexOf('/');
+            if (separateur >= 0) {nom = nom.substring(separateur + 1);}
+            if (nom.length() == 0) {return "Fichier";}
+            return nom;
+        }
+        // URI Android : interroger le fournisseur pour le nom d'affichage
+        android.database.Cursor cursor = null;
+        try {
+            cursor = getContentResolver().query(uri, new String[] {android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null);
+            if (cursor != null) {
+                try {
+                    if (cursor.moveToFirst()) {
+                        int index = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);
+                        if (index >= 0 && !cursor.isNull(index)) {
+                            String nom = cursor.getString(index);
+                            if (nom != null && nom.length() > 0) {return nom;}
+                        }
+                    }
+                } finally {cursor.close();}
+            }
+        } catch (Exception e) {android.util.Log.e("FICHIER", "Erreur nom d'affichage", e);}
+        // Repli sur l'ancienne méthode
+        return obtenirNomFichier(uri);
     }
     // Afficher les informations du fichier actif
     private void afficherInformationsFichier() {
