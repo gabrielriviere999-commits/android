@@ -28,7 +28,7 @@ public class MainActivity extends Activity {
         "Classique +-|",
         "Classique (en-tête)",
         "Pointillé .:",
-        "Arrondi .-|:+",
+        "Arrondi .-|:+'",
         "Ondulé ¤~¦",
         "CSV"
     };
