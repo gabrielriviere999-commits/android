@@ -148,6 +148,7 @@ public class MainActivity extends Activity {
         Button btnColler = (Button) findViewById(R.id.btnColler);
         Button btnLigne = (Button) findViewById(R.id.btnLigne);
         Button btnTableauCsv = (Button) findViewById(R.id.btnTableauCsv);
+        Button btnDiagramme = findViewById(R.id.btnDiagramme);
         final Button btnDessin = (Button) findViewById(R.id.btnDessin);
         Button btnListeOnglets = (Button) findViewById(R.id.btnListeOnglets);
         btnHaut.setOnClickListener(new View.OnClickListener() {
@@ -223,6 +224,10 @@ public class MainActivity extends Activity {
         btnTableauCsv.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {TableauCsv.ouvrir(MainActivity.this, zoneTexte);}
+            });
+        btnDiagramme.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {DiagrammeBatons.ouvrir(MainActivity.this, zoneTexte);}
             });
         btnDessin.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {Dessin.afficherMenu(MainActivity.this, zoneTexte, btnDessin);}
