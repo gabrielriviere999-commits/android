@@ -14,9 +14,9 @@ import android.widget.ArrayAdapter;
 public class TableauCsv {
     public static void ouvrir(final Activity activite, final EditText zoneTexte) {
         if (zoneTexte == null) return;
-		SharedPreferences preferences = activite.getSharedPreferences("preferences_tableau_csv", Activity.MODE_PRIVATE);
+		final SharedPreferences preferences = activite.getSharedPreferences("preferences_tableau_csv", Activity.MODE_PRIVATE);
 		String separateurDefaut = preferences.getString("separateur", ";");
-		int largeurDefaut = preferences.getInt("largeur", 120);
+		final int largeurDefaut = preferences.getInt("largeur", 120);
 		int styleDefaut = preferences.getInt("style", 0);
 		if (styleDefaut < 0 || styleDefaut > 6) {
 			styleDefaut = 0;
@@ -67,40 +67,89 @@ public class TableauCsv {
         layout.addView(champLargeur);
         layout.addView(titreStyle);
         layout.addView(spinnerStyle);
-        new AlertDialog.Builder(activite)
+        final AlertDialog dialogue = new AlertDialog.Builder(activite)
             .setTitle("Tableau CSV")
             .setView(scroll)
-            .setPositiveButton("Convertir",	new DialogInterface.OnClickListener() {
-				@Override
-				public void onClick(DialogInterface dialog, int which) {
-					String separateur =	champSep.getText().toString();
-					if (separateur.isEmpty()) {
-						Toast.makeText(activite, "Le séparateur est vide", Toast.LENGTH_SHORT).show();
-						return;
-					}
-					String valeurLargeur = champLargeur.getText().toString().trim();
-					int largeur = 0;
-					if (!valeurLargeur.isEmpty()) {
-						try {largeur = Integer.parseInt(valeurLargeur);
-						} catch (Exception e) {largeur = 120;}
-					}
-					int style = spinnerStyle.getSelectedItemPosition();
-					// Enregistrer les paramètres
-					SharedPreferences preferences = activite.getSharedPreferences("preferences_tableau_csv", Activity.MODE_PRIVATE);
-					preferences.edit()
-						.putString("separateur", separateur)
-						.putInt("largeur", largeur)
-						.putInt("style", style)
-						.apply();
-					String selection = zoneTexte.getText().subSequence(debut, fin).toString();
-					String resultat = convertir(selection, separateur, largeur, style);
-					zoneTexte.getText().replace(debut, fin, resultat);
-					zoneTexte.setSelection(debut + resultat.length());
-					zoneTexte.requestFocus();
-				}
-			})
             .setNegativeButton("Annuler", null)
-            .show();
+            .setNeutralButton("En CSV", null)
+            .setPositiveButton("En tableau", null)
+            .create();
+        dialogue.setOnShowListener(new DialogInterface.OnShowListener() {
+                @Override
+                public void onShow(DialogInterface dialog) {
+                    // Bouton EN TABLEAU
+                    dialogue.getButton(AlertDialog.BUTTON_POSITIVE)
+                        .setOnClickListener(new android.view.View.OnClickListener() {
+                            @Override
+                            public void onClick(android.view.View v) {
+                                String separateur = champSep.getText().toString();
+                                if (separateur.isEmpty()) {
+                                    Toast.makeText(activite, "Le séparateur est vide", Toast.LENGTH_SHORT).show();
+                                    return;
+                                }
+                                String valeurLargeur = champLargeur.getText().toString().trim();
+                                int largeur = 0;
+                                if (!valeurLargeur.isEmpty()) {
+                                    try {largeur = Integer.parseInt(valeurLargeur);}
+                                    catch (Exception e) {largeur = 120;}
+                                }
+                                int style = spinnerStyle.getSelectedItemPosition();
+                                preferences.edit()
+                                    .putString("separateur", separateur)
+                                    .putInt("largeur", largeur)
+                                    .putInt("style", style)
+                                    .apply();
+                                String selection = zoneTexte.getText().subSequence(debut, fin).toString();
+                                String resultat = convertir(selection, separateur, largeur, style);
+                                if (style == 5 && resultat.length() == 0) {
+                                    Toast.makeText(activite, "Aucune donnée exploitable dans le tableau.", Toast.LENGTH_SHORT).show();
+                                    return;
+                                }
+                                zoneTexte.getText().replace(debut, fin, resultat);
+                                zoneTexte.setSelection(debut + resultat.length());
+                                zoneTexte.requestFocus();
+                                dialogue.dismiss();
+                            }
+                        });
+                    // Bouton EN CSV
+                    dialogue.getButton(AlertDialog.BUTTON_NEUTRAL)
+                        .setOnClickListener(new android.view.View.OnClickListener() {
+                            @Override
+                            public void onClick(android.view.View v) {
+                                String separateur = champSep.getText().toString();
+                                if (separateur.isEmpty()) {
+                                    Toast.makeText(activite, "Le séparateur est vide", Toast.LENGTH_SHORT).show();
+                                    return;
+                                }
+                                String valeurLargeur = champLargeur.getText().toString().trim();
+                                int largeur = largeurDefaut;
+                                if (!valeurLargeur.isEmpty()) {
+                                    try {largeur = Integer.parseInt(valeurLargeur);}
+                                    catch (Exception e) {largeur = 120;}
+                                }
+                                int style = spinnerStyle.getSelectedItemPosition();
+                                preferences.edit()
+                                    .putString("separateur", separateur)
+                                    .putInt("largeur", largeur)
+                                    .putInt("style", style)
+                                    .apply();
+                                String selection = zoneTexte.getText().subSequence(debut, fin).toString();
+                                String[][] rows = parserTableauAscii(selection);
+                                String resultat = convertirEnCsv(rows, separateur);
+                                if (resultat.length() == 0) {
+                                    Toast.makeText(activite, "Aucune donnée exploitable dans le tableau.", Toast.LENGTH_SHORT).show();
+                                    return;
+                                }
+                                zoneTexte.getText().replace(debut, fin, resultat);
+                                zoneTexte.setSelection(debut + resultat.length());
+                                zoneTexte.requestFocus();
+                                dialogue.dismiss();
+                            }
+                        });
+                }
+            });
+
+        dialogue.show();
     }
     // Conversion directe en tableau avec le style enregistré
 	public static void convertirDirectementEnTableau(Activity activite, EditText zoneTexte) {
@@ -125,6 +174,10 @@ public class TableauCsv {
 		int style = (styleForce == -1) ? preferences.getInt("style", 0) : styleForce;
 		String selection = zoneTexte.getText().subSequence(debut, fin).toString();
 		String resultat = convertir(selection, separateur, largeur, style);
+        if (style == 5 && resultat.length() == 0) {
+            Toast.makeText(activite, "Aucune donnée exploitable dans le tableau.", Toast.LENGTH_SHORT).show();
+            return;
+        }
 		zoneTexte.getText().replace(debut, fin, resultat);
 		zoneTexte.setSelection(debut + resultat.length());
 		zoneTexte.requestFocus();
