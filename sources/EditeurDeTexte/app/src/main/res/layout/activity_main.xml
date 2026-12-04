@@ -96,6 +96,12 @@
 				android:layout_height="wrap_content"
 				android:text="Tableau CSV"
 				android:textSize="12sp" />
+            <Button
+                android:id="@+id/btnDiagramme"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Diagramme"
+                android:textSize="12sp" />
 			<Button
 				android:id="@+id/btnDessin"
 				android:layout_width="wrap_content"
@@ -104,19 +110,33 @@
 				android:textSize="12sp" />
         </LinearLayout>
     </HorizontalScrollView>
-    <!-- Barre des onglets -->
-    <HorizontalScrollView
-        android:id="@+id/scrollOnglets"
+    <!-- Barre des onglets avec recherche -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="45dp"
-        android:fillViewport="false"
-        android:scrollbars="none">
-        <LinearLayout
-            android:id="@+id/listeOnglets"
-            android:layout_width="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+        <HorizontalScrollView
+            android:id="@+id/scrollOnglets"
+            android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:orientation="horizontal" />
-    </HorizontalScrollView>
+            android:layout_weight="1"
+            android:fillViewport="false"
+            android:scrollbars="none">
+            <LinearLayout
+                android:id="@+id/listeOnglets"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+        <Button
+            android:id="@+id/btnListeOnglets"
+            android:layout_width="45dp"
+            android:layout_height="45dp"
+            android:padding="0dp"
+            android:text="⌕"
+            android:textSize="24sp" />
+    </LinearLayout>
     <!-- Zone d'édition -->
 	<FrameLayout
 		android:id="@+id/conteneurEditeur"
