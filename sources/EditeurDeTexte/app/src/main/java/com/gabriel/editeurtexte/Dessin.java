@@ -120,10 +120,10 @@ public final class Dessin {
 		// STYLE DU RECTANGLE
 		ajouterTitre(layout, "STYLE DU RECTANGLE");
 		final String[] nomsStyles = {
-			"Classique (+ - |)",
-			"Pointillé (. :)",
-			"Arrondi (. - |)",
-			"Ondulé (¤ ~ ¦)",
+			"Classique +-|",
+			"Pointillé .:",
+			"Arrondi .-|",
+			"Ondulé ¤~¦",
 			"Caractère personnalisé"
 		};
 		final String[] valeursStyles = {
@@ -295,7 +295,7 @@ public final class Dessin {
 		layout.addView(boutonAction);
 	}
     private void choisirStyleRectangle() {
-        final String[] noms = {"Classique (+ - |)", "Pointillé (. :)", "Arrondi (. - |)", "Ondulé (¤ ~ ¦)", "Caractère (même partout)"};
+        final String[] noms = {"Classique +-|", "Pointillé .:", "Arrondi .-|", "Ondulé ¤~¦", "Caractère personnalisé"};
         final String[] valeurs = {"classic", "dotted", "rounded", "wavy", "character"};
         int courant = 0;
         for (int i = 0; i < valeurs.length; i++) if (valeurs[i].equals(styleRectangle)) courant = i;

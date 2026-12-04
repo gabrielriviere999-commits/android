@@ -53,7 +53,7 @@ public class TableauCsv {
             "Classique +-|",
             "Classique (en-tête)",
             "Pointillé .:",
-            "Arrondi .-|:+",
+            "Arrondi .-|:+'",
             "Ondulé ¤~¦",
 			"CSV"
         };
