@@ -74,6 +74,7 @@ public class MainActivity extends Activity {
         loadingProgress = findViewById(R.id.loadingProgress);
         preferences = getSharedPreferences("app_cache", MODE_PRIVATE);
         iconSize = preferences.getInt(SIZE_KEY, 32);
+        iconDensity = preferences.getInt(DENSITY_KEY, 90);
         iconsPerRow = preferences.getInt(COLUMNS_KEY, 4);
         allApps = new ArrayList<AppInfo>();
         filteredApps = new ArrayList<AppInfo>();
@@ -238,8 +239,6 @@ public class MainActivity extends Activity {
         layout.addView(densityValue);
         final SeekBar densitySeekBar = new SeekBar(this);
         densitySeekBar.setMax(160);
-        // Valeur enregistrée
-        iconDensity = preferences.getInt(DENSITY_KEY, 90);
         // Conversion de 40-200 en progression de 0-160
         densitySeekBar.setProgress(iconDensity - 40);
         densityValue.setText(iconDensity + " dp");
@@ -261,31 +260,48 @@ public class MainActivity extends Activity {
             .setTitle("Paramètres des applications")
             .setView(layout)
             .setNegativeButton("Annuler", null)
+            .setNeutralButton("Appliquer", null)
             .setPositiveButton("Actualiser", null)
             .create();
         dialog.setOnShowListener(
             new DialogInterface.OnShowListener() {
                 @Override
                 public void onShow(DialogInterface dialogInterface) {
+                    // Bouton APPLIQUER
+                    dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
+                        .setOnClickListener(new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                // Récupérer uniquement la densité
+                                iconDensity = densitySeekBar.getProgress() + 40;
+                                // Enregistrer la densité
+                                preferences.edit().putInt(DENSITY_KEY, iconDensity).apply();
+                                // Appliquer immédiatement
+                                updateGridColumns();
+                                // Fermer la fenêtre
+                                dialog.dismiss();
+                            }
+                        });
+                    // Bouton ACTUALISER
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                         .setOnClickListener(new View.OnClickListener() {
                             @Override
                             public void onClick(View v) {
                                 int position = resolutionSpinner.getSelectedItemPosition();
                                 iconSize = sizes[position];
-                                // Récupérer la densité choisie
                                 iconDensity = densitySeekBar.getProgress() + 40;
-                                // Enregistrer les paramètres
+                                // Enregistrer les deux paramètres
                                 preferences.edit().putInt(SIZE_KEY, iconSize).putInt(DENSITY_KEY, iconDensity).apply();
-                                // Recalculer le nombre de colonnes
                                 updateGridColumns();
                                 dialog.dismiss();
+                                // Recharger les icônes
                                 new LoadApplicationsTask(true).execute();
                             }
                         });
                 }
             }
         );
+
         dialog.show();
     }
     // --- Menu des actions --- //
