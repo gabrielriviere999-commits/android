@@ -7,6 +7,7 @@ import android.content.ContentValues;
 import android.content.Intent;
 import android.content.ClipData;
 import android.content.ActivityNotFoundException;
+import android.content.ContentUris;
 import android.database.Cursor;
 import android.graphics.BitmapFactory;
 import android.media.ExifInterface;
@@ -331,9 +332,28 @@ public class ActionsImage {
     private Uri obtenirUriPartage(Uri uri) {
         if ("file".equalsIgnoreCase(uri.getScheme())) {
             File fichier = new File(uri.getPath());
+            Uri uriMediaStore = chercherUriMediaStore(fichier);
+            if (uriMediaStore != null) {return uriMediaStore;}
             return PartageFichiersProvider.obtenirUri(fichier, activity.getPackageName());
         }
         return uri;
+    }
+    private Uri chercherUriMediaStore(File fichier) {
+        String chemin = fichier.getAbsolutePath();
+        Uri[] collections = {MediaStore.Images.Media.EXTERNAL_CONTENT_URI, MediaStore.Video.Media.EXTERNAL_CONTENT_URI};
+        for (int i = 0; i < collections.length; i++) {
+            Cursor curseur = null;
+            try { curseur = activity.getContentResolver().query(collections[i], new String[] { MediaStore.MediaColumns._ID }, MediaStore.MediaColumns.DATA + "=?", new String[] { chemin }, null);
+                if (curseur != null && curseur.moveToFirst()) {
+                    long id = curseur.getLong(0);
+                    return ContentUris.withAppendedId(collections[i], id);
+                }
+            } catch (Exception e) {
+            } finally {
+                if (curseur != null) {curseur.close();}
+            }
+        }
+        return null;
     }
     private void ouvrirAvec(Uri uri) {
         try {

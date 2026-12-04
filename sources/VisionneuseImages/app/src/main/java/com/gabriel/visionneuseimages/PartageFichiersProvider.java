@@ -54,9 +54,9 @@ public class PartageFichiersProvider extends ContentProvider {
     public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) {
         try {
             File fichier = obtenirFichier(uri);
-            String[] colonnes = {OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE};
+            String[] colonnes = {OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE, "_data"};
             MatrixCursor curseur = new MatrixCursor(colonnes);
-            curseur.addRow(new Object[] {fichier.getName(), fichier.length()});
+            curseur.addRow(new Object[] {fichier.getName(), fichier.length(), fichier.getAbsolutePath()});
             return curseur;
         } catch (Exception e) {return null;}
     }
