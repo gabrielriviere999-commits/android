@@ -100,7 +100,7 @@
                 android:id="@+id/btnDiagramme"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Diagramme"
+                android:text="Diag. bâtons"
                 android:textSize="12sp" />
 			<Button
 				android:id="@+id/btnDessin"
