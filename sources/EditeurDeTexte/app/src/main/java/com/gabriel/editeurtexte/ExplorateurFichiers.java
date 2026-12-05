@@ -192,6 +192,9 @@ public class ExplorateurFichiers {
         return null;
     }
     // --- AFFICHAGE DE L'EXPLORATEUR --- //
+    // Dossier à atteindre via le bouton "Dossier onglet" (null = aucun)
+    private File dossierOnglet = null;
+    public void definirDossierOnglet(File dossier) {dossierOnglet = dossier;}
     private void afficherExplorateur() {
         dossierActuel = retrouverDernierDossier();
         LinearLayout principal = new LinearLayout(activity);
@@ -247,6 +250,9 @@ public class ExplorateurFichiers {
         // Bouton Ajouter aux favoris
         boutonAjouterFavori = new Button(activity);
         boutonAjouterFavori.setText("☆ Ajouter");
+        // Bouton "Dossier de l'onglet"
+        Button boutonDossierOnglet = new Button(activity);
+        boutonDossierOnglet.setText("📁 Onglet");
         // Bouton Actualiser
         Button boutonActualiser = new Button(activity);
         boutonActualiser.setText("Actualiser");
@@ -272,6 +278,7 @@ public class ExplorateurFichiers {
         boutons.addView(boutonParent);
         boutons.addView(boutonFavoris);
         boutons.addView(boutonAjouterFavori);
+        boutons.addView(boutonDossierOnglet);
         boutons.addView(boutonActualiser);
         boutons.addView(boutonCaches);
         boutons.addView(boutonStockage);
@@ -319,6 +326,26 @@ public class ExplorateurFichiers {
                         dossierActuel = parent;
                         afficherDossier();
                     }
+                }
+            });
+        boutonFavoris.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {afficherFavoris();}
+            });
+        boutonAjouterFavori.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {ajouterFavori();}
+            });
+        boutonDossierOnglet.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (dossierOnglet == null || !dossierOnglet.exists() || !dossierOnglet.isDirectory()) {
+                        Toast.makeText(activity, "Dossier du fichier de l'onglet introuvable.", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    dossierActuel = dossierOnglet;
+                    memoriserDossier();
+                    afficherDossier();
                 }
             });
         boutonActualiser.setOnClickListener(new View.OnClickListener() {
@@ -394,14 +421,6 @@ public class ExplorateurFichiers {
                     }
                     adapter.notifyDataSetChanged();
                 }
-            });
-        boutonFavoris.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {afficherFavoris();}
-            });
-        boutonAjouterFavori.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {ajouterFavori();}
             });
         listeView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
                 @Override

@@ -186,6 +186,7 @@ public class MainActivity extends Activity {
                             }
                         }
                     );
+                    explorateur.definirDossierOnglet(dossierOngletActif());
                     explorateur.ouvrir();
                 }
             });
@@ -490,6 +491,21 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {scroll.scrollTo(0, onglet.positionScroll);}
             });
+    }
+    // Retourner le dossier contenant le fichier de l'onglet actif (null sinon)
+    private File dossierOngletActif() {
+        if (ongletActif < 0 || onglets.get(ongletActif).uri == null) {return null;}
+        Uri uri = onglets.get(ongletActif).uri;
+        File fichier = null;
+        if ("file".equalsIgnoreCase(uri.getScheme())) {
+            fichier = new File(uri.getPath());
+        } else {
+            // URI SAF : tenter de récupérer le chemin physique
+            String chemin = obtenirCheminPhysique(uri);
+            if (chemin.startsWith("/")) {fichier = new File(chemin);}
+        }
+        if (fichier != null && fichier.exists()) {return fichier.getParentFile();}
+        return null;
     }
     private void actualiserOnglets() {
         listeOnglets.removeAllViews();
