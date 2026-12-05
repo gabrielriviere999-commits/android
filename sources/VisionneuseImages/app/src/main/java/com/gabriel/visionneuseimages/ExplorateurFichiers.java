@@ -309,6 +309,14 @@ public class ExplorateurFichiers {
                     }
                 }
             });
+        boutonFavoris.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {afficherFavoris();}
+            });
+        boutonAjouterFavori.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {ajouterFavori();}
+            });
         boutonActualiser.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {afficherDossier();}
@@ -382,14 +390,6 @@ public class ExplorateurFichiers {
                 adapter.notifyDataSetChanged();
             }
         });
-        boutonFavoris.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {afficherFavoris();}
-            });
-        boutonAjouterFavori.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {ajouterFavori();}
-            });
         listeView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
                 @Override
                 public void onItemClick(
