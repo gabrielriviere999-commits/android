@@ -22,6 +22,7 @@ public class MainActivity extends Activity {
     private TextView output;
     private Button convert, convertClipboard;
     private Button copy, clear, reset, paste;
+    private Button transpose;
     private Spinner spinnerStyle;
     private SharedPreferences prefs;
     private final String[] styles = {
@@ -53,6 +54,7 @@ public class MainActivity extends Activity {
         clear = (Button) findViewById(R.id.clear);
         reset = (Button) findViewById(R.id.reset);
         paste = (Button) findViewById(R.id.paste);
+        transpose = (Button) findViewById(R.id.transpose);
         spinnerStyle = (Spinner) findViewById(R.id.spinnerStyle);
         // Défilement
         input.setHorizontallyScrolling(true);
@@ -72,33 +74,26 @@ public class MainActivity extends Activity {
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerStyle.setAdapter(adapter);
         int styleSaved = prefs.getInt("style", 0);
-        if (styleSaved < 0 || styleSaved >= styles.length) {
-            styleSaved = 0;
-        }
+        if (styleSaved < 0 || styleSaved >= styles.length) {styleSaved = 0;}
         spinnerStyle.setSelection(styleSaved);
         // Convertir
         convert.setOnClickListener(new View.OnClickListener() {
 				@Override
-				public void onClick(View v) {
-					convertirTexte();
-				}
+				public void onClick(View v) {convertirTexte();}
 			});
         // Convertir presse-papiers
         convertClipboard.setOnClickListener(new View.OnClickListener() {
 				@Override
-				public void onClick(View v) {
-					convertirPressePapiers();
-				}
+				public void onClick(View v) {convertirPressePapiers();}
 			});
         // Copier
         copy.setOnClickListener(new View.OnClickListener() {
 				@Override
 				public void onClick(View v) {
-					ClipboardManager cm =	(ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+					ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
 					if (cm != null) {
-						cm.setPrimaryClip(
-							ClipData.newPlainText("Tableau ASCII", output.getText().toString()	));
-						Toast.makeText(MainActivity.this, 	"Résultat copié", Toast.LENGTH_SHORT	).show();
+						cm.setPrimaryClip(ClipData.newPlainText("Tableau ASCII", output.getText().toString()));
+						Toast.makeText(MainActivity.this, "Résultat copié", Toast.LENGTH_SHORT).show();
 					}
 				}
 			});
@@ -117,16 +112,19 @@ public class MainActivity extends Activity {
 					sep.setText(";");
 					maxwidth.setText("120");
 					spinnerStyle.setSelection(0);
-					Toast.makeText(MainActivity.this, 	"Valeurs par défaut restaurées",	Toast.LENGTH_SHORT).show();
+					Toast.makeText(MainActivity.this, "Valeurs par défaut restaurées", Toast.LENGTH_SHORT).show();
 				}
 			});
         // Coller
         paste.setOnClickListener(new View.OnClickListener() {
 				@Override
-				public void onClick(View v) {
-					collerDansInput();
-				}
+				public void onClick(View v) {collerDansInput();}
 			});
+        // Échanger lignes / colonnes
+        transpose.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {transposerTexte();}
+            });
     }
     // --- PARAMÈTRES --- //
     private int obtenirLargeur() {
@@ -137,13 +135,72 @@ public class MainActivity extends Activity {
 		} catch (Exception e) {largeur = 120;}
 		return largeur;
 	}
-    private String obtenirSeparateur() {
-        return sep.getText().toString();
-    }
-    private int obtenirStyle() {
-        return spinnerStyle.getSelectedItemPosition();
-    }
+    private String obtenirSeparateur() {return sep.getText().toString();}
+    private int obtenirStyle() {return spinnerStyle.getSelectedItemPosition();}
     // --- CONVERSION NORMALE --- //
+    private void transposerTexte() {
+        String texte = input.getText().toString();
+        if (texte.trim().isEmpty()) {
+            Toast.makeText(this, "Aucune donnée à transposer", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String separateur = obtenirSeparateur();
+        if (separateur.isEmpty()) {
+            Toast.makeText(this, "Le séparateur est vide", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int style = obtenirStyle();
+        int largeur = obtenirLargeur();
+        String resultat = transposerTableau(texte, separateur, largeur, style);
+        if (resultat.isEmpty()) {
+            Toast.makeText(this, "Impossible de transposer le tableau", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        output.setText(resultat);
+        Toast.makeText(this, "Lignes et colonnes échangées", Toast.LENGTH_SHORT).show();
+    }
+    private String transposerTableau(
+        String texte, String separateur,
+        int largeur, int style) {
+        String[] lignes = texte.split("\\r?\\n");
+        // Détecter un tableau ASCII
+        boolean ascii = false;
+        for (String ligne : lignes) {
+            String s = ligne.trim();
+            if (s.startsWith("|") ||
+                s.startsWith(":") ||
+                s.startsWith("¦") ||
+                s.startsWith("¤")) {
+                ascii = true;
+                break;
+            }
+        }
+        // Récupérer les cellules
+        String[][] rows;
+        if (ascii) {
+            rows = parserTableauAscii(texte);
+        } else {
+            rows = new String[lignes.length][];
+            for (int i = 0; i < lignes.length; i++) {rows[i] = lignes[i].split(Pattern.quote(separateur), -1);}
+        }
+        if (rows.length == 0) return "";
+        // Déterminer le nombre de colonnes
+        int colonnes = 0;
+        for (String[] row : rows) {
+            if (row != null && row.length > colonnes) {colonnes = row.length;}
+        }
+        if (colonnes == 0) return "";
+        // Transposer les données
+        String[][] transpose = new String[colonnes][rows.length];
+        for (int c = 0; c < colonnes; c++) {
+            for (int r = 0; r < rows.length; r++) {
+                transpose[c][r] = (rows[r] != null && c < rows[r].length) ? rows[r][c] : "";
+            }
+        }
+        // Reconstruire le résultat
+        if (ascii && style != 5) {return asciiTable(transpose, largeur, style);}
+        return convertirEnCsv(transpose, separateur);
+    }
     private void convertirTexte() {
         String texte = input.getText().toString();
         if (texte.trim().isEmpty()) {
