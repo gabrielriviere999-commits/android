@@ -34,7 +34,7 @@
         <Button
             android:id="@+id/paste"
             android:text="Coller"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"/>
         <!-- SEPARATEUR -->
@@ -97,8 +97,13 @@
 		<Button
 			android:id="@+id/convertClipboard"
 			android:text="Convertir presse-papiers"
-			android:layout_width="wrap_content"
+			android:layout_width="match_parent"
 			android:layout_height="wrap_content"/>
+        <Button
+            android:id="@+id/transpose"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Échanger lignes / colonnes" />
         <!-- BOUTONS EFFACER ET RESET -->
         <LinearLayout
             android:orientation="horizontal"
