@@ -86,6 +86,16 @@ public class MainActivity extends Activity {
         filteredApps = new ArrayList<AppInfo>();
         adapter = new AppAdapter(this, filteredApps);
         gridView.setAdapter(adapter);
+        // Focus automatique
+        searchText.requestFocus();
+        // Affichage du clavier
+        searchText.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                    if (imm != null) {imm.showSoftInput(searchText, InputMethodManager.SHOW_IMPLICIT);}
+                }
+            }, 300);
         gridView.post(new Runnable() {
                 @Override
                 public void run() {updateGridColumns();}
@@ -149,35 +159,8 @@ public class MainActivity extends Activity {
                 public void onClick(View v) {showSettingsPopup();}
             });
         checkKeyboardVisibility();
-        // Chargement du cache
-        ArrayList<AppInfo> cachedApps = loadCache();
-        boolean needsInitialScan = cachedApps.isEmpty();
-        for (int i = 0; i < cachedApps.size(); i++) {
-            if (cachedApps.get(i).icon == null) {
-                needsInitialScan = true;
-                break;
-            }
-        }
-        if (needsInitialScan) {
-            // Premier lancement ou cache incomplet
-            new LoadApplicationsTask(false).execute();
-        } else {
-            // Lancements suivants : cache uniquement
-            allApps.clear();
-            allApps.addAll(cachedApps);
-            filterApplications(searchText.getText().toString());
-            loadingLayout.setVisibility(View.GONE);
-        }
-        // Focus automatique
-        searchText.requestFocus();
-        // Affichage du clavier
-        searchText.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-                    if (imm != null) {imm.showSoftInput(searchText, InputMethodManager.SHOW_IMPLICIT);}
-                }
-            }, 300);
+        // Chargement immédiat du cache en arrière-plan, puis actualisation automatique des applications
+        new LoadApplicationsTask(false).execute();
     }
     // --- CALCUL AUTOMATIQUE DU NOMBRE DE COLONNES --- //
     private void updateGridColumns() {
@@ -404,25 +387,44 @@ public class MainActivity extends Activity {
         public void updateProgress(int current, int total) {publishProgress(current, total);}
         @Override
         protected void onPreExecute() {
-            loadingLayout.setVisibility(View.VISIBLE);
+            // Ne pas afficher de fenêtre de chargement tant que le cache n'a pas été vérifié.
+            loadingLayout.setVisibility(View.GONE);
             loadingProgress.setProgress(0);
-            loadingText.setText("Chargement des applications...");
         }
         @Override
         protected ArrayList<AppInfo> doInBackground(Void... params) {
+            // Lire le cache en arrière-plan
             cachedApps = loadCache();
-            if (!cachedApps.isEmpty()) {publishProgress(-1);}
+            if (!cachedApps.isEmpty()) {
+                // Afficher immédiatement les applications en cache
+                publishProgress(-1);
+            } else {
+                // Aucun cache : afficher le chargement initial
+                publishProgress(-2);
+            }
+            // Actualiser les applications en arrière-plan
             ArrayList<AppInfo> apps = scanApplications(this, cachedApps, forceReloadIcons);
+            // Enregistrer le cache actualisé
             saveCache(apps);
             return apps;
         }
         @Override
         protected void onProgressUpdate(Integer... values) {
+
+            // Cache disponible
             if (values.length == 1 && values[0] == -1) {
                 allApps.clear();
                 allApps.addAll(cachedApps);
                 filterApplications(searchText.getText().toString());
-                loadingText.setText("Cache chargé...");
+                // Les applications sont déjà disponibles : ne pas afficher de fenêtre de chargement.
+                loadingLayout.setVisibility(View.GONE);
+                return;
+            }
+            // Aucun cache disponible
+            if (values.length == 1 && values[0] == -2) {
+                loadingLayout.setVisibility(View.VISIBLE);
+                loadingProgress.setProgress(0);
+                loadingText.setText("Premier chargement des applications...");
                 return;
             }
             if (values.length == 2) {
@@ -584,9 +586,10 @@ public class MainActivity extends Activity {
             Intent intent = new Intent(Intent.ACTION_MAIN);
             intent.addCategory(Intent.CATEGORY_LAUNCHER);
             intent.setComponent(new ComponentName(app.packageName, app.activityName));
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
             startActivity(intent);
             finish();
+            overridePendingTransition(0, 0);
         } catch (Exception e) {
             Toast.makeText(this, "Impossible d'ouvrir cette application", Toast.LENGTH_SHORT).show();
         }
