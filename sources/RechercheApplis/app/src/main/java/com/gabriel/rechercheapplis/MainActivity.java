@@ -584,9 +584,12 @@ public class MainActivity extends Activity {
             Intent intent = new Intent(Intent.ACTION_MAIN);
             intent.addCategory(Intent.CATEGORY_LAUNCHER);
             intent.setComponent(new ComponentName(app.packageName, app.activityName));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(intent);
             finish();
-        } catch (Exception e) {Toast.makeText(this, "Impossible d'ouvrir cette application", Toast.LENGTH_SHORT).show();}
+        } catch (Exception e) {
+            Toast.makeText(this, "Impossible d'ouvrir cette application", Toast.LENGTH_SHORT).show();
+        }
     }
     // --- OUVRIR LE PREMIER RESULTAT --- //
     private void openFirstResult() {
