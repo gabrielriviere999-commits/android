@@ -49,6 +49,8 @@ public class TableauCsv {
 		TextView titreStyle = new TextView(activite);
         titreStyle.setText("Style du tableau :");
         final Spinner spinnerStyle = new Spinner(activite);
+        final android.widget.Button boutonTransposer = new android.widget.Button(activite);
+        boutonTransposer.setText("Échanger lignes / colonnes");
         String[] styles = {
             "Classique +-|",
             "Classique (en-tête)",
@@ -67,6 +69,7 @@ public class TableauCsv {
         layout.addView(champLargeur);
         layout.addView(titreStyle);
         layout.addView(spinnerStyle);
+        layout.addView(boutonTransposer);
         final AlertDialog dialogue = new AlertDialog.Builder(activite)
             .setTitle("Tableau CSV")
             .setView(scroll)
@@ -74,6 +77,33 @@ public class TableauCsv {
             .setNeutralButton("En CSV", null)
             .setPositiveButton("En tableau", null)
             .create();
+        boutonTransposer.setOnClickListener(
+            new android.view.View.OnClickListener() {
+                @Override
+                public void onClick(android.view.View v) {
+                    String selection = zoneTexte.getText().subSequence(debut, fin).toString();
+                    String separateur = champSep.getText().toString();
+                    if (separateur.isEmpty()) {
+                        Toast.makeText(activite, "Le séparateur est vide", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    String resultat = transposerTableau(
+                        selection,
+                        separateur,
+                        largeurDefaut,
+                        spinnerStyle.getSelectedItemPosition()
+                    );
+                    if (resultat.isEmpty()) {
+                        Toast.makeText(activite, "Impossible de transposer le tableau", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    zoneTexte.getText().replace(debut, fin, resultat);
+                    zoneTexte.setSelection(debut + resultat.length());
+                    zoneTexte.requestFocus();
+                    dialogue.dismiss();
+                }
+            }
+        );
         dialogue.setOnShowListener(new DialogInterface.OnShowListener() {
                 @Override
                 public void onShow(DialogInterface dialog) {
@@ -195,6 +225,73 @@ public class TableauCsv {
 		}
 		return asciiTable(rows, largeur, style);
 	}
+    private static String transposerTableau(
+        String texte, String separateur,
+        int largeur, int style) {
+
+        boolean ascii = false;
+
+        // Détecter un tableau ASCII
+        String[] lignes = texte.split("\\r?\\n");
+
+        for (String ligne : lignes) {
+            String s = ligne.trim();
+
+            if (s.startsWith("|") ||
+                s.startsWith(":") ||
+                s.startsWith("¦") ||
+                s.startsWith("¤")) {
+                ascii = true;
+                break;
+            }
+        }
+
+        // Récupérer les données
+        String[][] rows;
+
+        if (ascii) {
+            rows = parserTableauAscii(texte);
+        } else {
+            rows = new String[lignes.length][];
+
+            for (int i = 0; i < lignes.length; i++) {
+                rows[i] = lignes[i].split(
+                    java.util.regex.Pattern.quote(separateur), -1
+                );
+            }
+        }
+
+        if (rows.length == 0) return "";
+
+        // Déterminer le nombre de colonnes
+        int colonnes = 0;
+
+        for (String[] row : rows) {
+            if (row != null && row.length > colonnes) {
+                colonnes = row.length;
+            }
+        }
+
+        if (colonnes == 0) return "";
+
+        // Transposer
+        String[][] transpose = new String[colonnes][rows.length];
+
+        for (int c = 0; c < colonnes; c++) {
+            for (int r = 0; r < rows.length; r++) {
+                transpose[c][r] =
+                    (rows[r] != null && c < rows[r].length)
+                    ? rows[r][c] : "";
+            }
+        }
+
+        // Reconstruire le tableau
+        if (ascii && style != 5) {
+            return asciiTable(transpose, largeur, style);
+        }
+
+        return convertirEnCsv(transpose, separateur);
+    }
 	private static String asciiTable(String[][] rows, int MAX_TABLE_WIDTH, int style) {
 		if (rows == null || rows.length == 0) return "";
 		// Caractères du style
