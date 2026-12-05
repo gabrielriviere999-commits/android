@@ -895,6 +895,21 @@ public class MainActivity extends Activity {
                 } catch (Exception e) {md5 = "Erreur de calcul";}
             }
         }
+        // Compter les éléments de la sélection
+        int debutSelection = zoneTexte.getSelectionStart();
+        int finSelection = zoneTexte.getSelectionEnd();
+        int lignesSelectionnees = 0;
+        int motsSelectionnes = 0;
+        int caracteresSelectionnes = 0;
+        if (debutSelection >= 0 && finSelection >= 0 && debutSelection != finSelection) {
+            String selection = zoneTexte.getText().subSequence(Math.min(debutSelection, finSelection), Math.max(debutSelection, finSelection)).toString();
+            caracteresSelectionnes = selection.length();
+            // Compter les lignes sélectionnées
+            lignesSelectionnees = selection.split("\n", -1).length;
+            // Compter les mots sélectionnés
+            String texteNettoye = selection.trim();
+            if (!texteNettoye.isEmpty()) {motsSelectionnes = texteNettoye.split("\\s+").length;}
+        }
         // Créer la fenêtre d'informations
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
@@ -905,7 +920,11 @@ public class MainActivity extends Activity {
             "\n\nChemin : " + chemin +
             "\n\nTaille : " + tailleFichier +
             "\n\nMD5 : " + md5 +
-            "\n\nDate de modification : " + dateModification
+            "\n\nDate de modification : " + dateModification +
+            "\n\n=== SÉLECTION ===" +
+            "\nLignes : " + lignesSelectionnees +
+            "\nMots : " + motsSelectionnes +
+            "\nCaractères : " + caracteresSelectionnes
         );
         infos.setTextSize(14);
         infos.setTextIsSelectable(true);
