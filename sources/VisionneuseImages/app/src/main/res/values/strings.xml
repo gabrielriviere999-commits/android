@@ -3,8 +3,10 @@
     <string-array name="modes_tri">
         <item>Nom (A - Z)</item>
         <item>Nom (Z - A)</item>
-        <item>Date (plus ancien)</item>
-        <item>Date (plus récent)</item>
+        <item>Date modification (plus ancien)</item>
+        <item>Date modification (plus récent)</item>
+        <item>Date EXIF, modification (plus ancien)</item>
+        <item>Date EXIF, modification (plus récent)</item>
     </string-array>
     <string-array name="modes_vignettes">
         <item>Pas de vignettes</item>
