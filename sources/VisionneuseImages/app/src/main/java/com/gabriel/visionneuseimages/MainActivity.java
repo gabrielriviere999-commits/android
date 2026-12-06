@@ -1034,13 +1034,23 @@ public class MainActivity extends Activity {
                     if (critere == 0) {return obtenirNomPourTri(uri1).compareToIgnoreCase(obtenirNomPourTri(uri2));}
                     // Nom Z - A
                     if (critere == 1) {return obtenirNomPourTri(uri2).compareToIgnoreCase(obtenirNomPourTri(uri1));}
-                    // Date de prise de vue en priorité, sinon date de modification.
-                    long date1 = obtenirDateTri(uri1);
-                    long date2 = obtenirDateTri(uri2);
-                    // Plus ancien
-                    if (critere == 2) {return Long.compare(date1, date2);}
-                    // Plus récent
-                    if (critere == 3) {return Long.compare(date2, date1);}
+                    // Choisir la date selon le critère demandé.
+                    long date1;
+                    long date2;
+                    // Critères 2 et 3 : date de modification uniquement.
+                    if (critere == 2 || critere == 3) {
+                        date1 = obtenirDateModification(uri1);
+                        date2 = obtenirDateModification(uri2);
+                    }
+                    // Critères 4 et 5 : date EXIF, puis date de modification si absente.
+                    else {
+                        date1 = obtenirDateTri(uri1);
+                        date2 = obtenirDateTri(uri2);
+                    }
+                    // Plus ancien en premier.
+                    if (critere == 2 || critere == 4) {return Long.compare(date1, date2);}
+                    // Plus récent en premier.
+                    if (critere == 3 || critere == 5) {return Long.compare(date2, date1);}
                     return 0;
                 }
             });
