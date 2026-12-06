@@ -549,6 +549,19 @@ public class MainActivity extends Activity {
         }
         // scrollOnglets.post(new Runnable() {@Override public void run() {scrollOnglets.fullScroll(View.FOCUS_RIGHT);}});
     }
+    // Déplacer un onglet de "de" vers "vers"
+    private void deplacerOnglet(int de, int vers) {
+        if (de < 0 || de >= onglets.size()) {return;}
+        vers = Math.max(0, Math.min(vers, onglets.size() - 1));
+        if (de == vers) {return;}
+        Onglet o = onglets.remove(de);
+        onglets.add(vers, o);
+        // Mettre à jour l'index de l'onglet actif
+        if (de == ongletActif) {ongletActif = vers;}
+        else if (de < ongletActif && vers >= ongletActif) {ongletActif--;}
+        else if (de > ongletActif && vers <= ongletActif) {ongletActif++;}
+        actualiserOnglets();
+    }
     // Popup : liste des onglets filtrable, avec X pour fermer chacun
     private void ouvrirListeOnglets() {
         final LinearLayout layout = new LinearLayout(this);
@@ -589,6 +602,31 @@ public class MainActivity extends Activity {
                             titre.setTextSize(15);
                             titre.setPadding(10, 10, 0, 10);
                             ligne.addView(titre, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+                            Button monter = new Button(MainActivity.this);
+                            monter.setText("↑");
+                            monter.setTextSize(11);
+                            monter.setEnabled(i > 0);
+                            monter.setOnClickListener(new View.OnClickListener() {
+                                    @Override
+                                    public void onClick(View v) {
+                                        int dest = index - 1;
+                                        deplacerOnglet(index, dest);
+                                        // Relancer le filtre pour rafraîchir la liste
+                                        champFiltre.setText(champFiltre.getText());
+                                    }
+                                });
+                            Button descendre = new Button(MainActivity.this);
+                            descendre.setText("↓");
+                            descendre.setTextSize(11);
+                            descendre.setEnabled(i < onglets.size() - 1);
+                            descendre.setOnClickListener(new View.OnClickListener() {
+                                    @Override
+                                    public void onClick(View v) {
+                                        int dest = index + 1;
+                                        deplacerOnglet(index, dest);
+                                        champFiltre.setText(champFiltre.getText());
+                                    }
+                                });
                             Button fermer = new Button(MainActivity.this);
                             fermer.setText("X");
                             fermer.setTextSize(11);
@@ -607,6 +645,8 @@ public class MainActivity extends Activity {
                                         dialog.dismiss();
                                     }
                                 });
+                            ligne.addView(monter);
+                            ligne.addView(descendre);
                             ligne.addView(fermer);
                             liste.addView(ligne);
                             affiches++;
