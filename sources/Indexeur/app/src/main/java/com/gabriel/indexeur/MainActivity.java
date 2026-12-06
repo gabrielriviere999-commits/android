@@ -1,5 +1,6 @@
 package com.gabriel.indexeur;
 import android.app.Activity;
+import android.database.Cursor;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.Settings;
@@ -7,9 +8,11 @@ import android.view.View;
 import android.widget.*;
 import android.content.SharedPreferences;
 import android.content.Intent;
+import android.net.Uri;
 import org.json.JSONArray;
 import java.io.*;
 import java.util.*;
+import android.util.Log;
 public class MainActivity extends Activity {
     private Spinner spinnerPaths;
 	private EditText editNewPath;
@@ -29,6 +32,8 @@ public class MainActivity extends Activity {
 		btnDeletePath = findViewById(R.id.btn_delete_path);
 		btnIndex = findViewById(R.id.btn_index);
 		txtLog = findViewById(R.id.txt_log);
+    // Réception du chemin après initialisation de l'interface
+    recevoirChemin(getIntent());
 		editJsonPaths = findViewById(R.id.edit_json_paths);
 		btnExportJson = findViewById(R.id.btn_export_json);
 		btnImportJson = findViewById(R.id.btn_import_json);
@@ -290,6 +295,60 @@ public class MainActivity extends Activity {
 					txtLog.append(msg + "\n");
 				}
 			});
+    }
+    private void recevoirChemin(Intent intent) {
+        if (intent == null) return;
+        Uri uri = null;
+        if (Intent.ACTION_VIEW.equals(intent.getAction())) {
+            uri = intent.getData();
+        } else if (Intent.ACTION_SEND.equals(intent.getAction())) {uri = (Uri) intent.getParcelableExtra(Intent.EXTRA_STREAM);}
+        if (uri == null) return;
+        String chemin = obtenirCheminPhysique(uri);
+        if (chemin != null) {
+            File fichier = new File(chemin);
+            if (fichier.isFile()) {
+                // C'est un fichier : récupérer son dossier parent
+                chemin = fichier.getParent();
+            }
+            // Si c'est un dossier, conserver le chemin tel quel
+        }
+        if (chemin != null) {
+            editNewPath.setText(chemin);
+            log("Chemin physique reçu : " + chemin);
+        } else {
+            editNewPath.setText("");
+            log("Impossible de récupérer le chemin physique : " + uri);
+        }
+    }
+    private String obtenirCheminPhysique(Uri uri) {
+        // Cas 1 : URI de type file://
+        if ("file".equalsIgnoreCase(uri.getScheme())) {return uri.getPath();}
+        // Cas 2 : URI de type content://
+        if ("content".equalsIgnoreCase(uri.getScheme())) {
+            Cursor cursor = null;
+            try {
+                cursor = getContentResolver().query(uri, new String[]{"_data"}, null, null, null);
+                if (cursor != null && cursor.moveToFirst()) {
+                    int index = cursor.getColumnIndex("_data");
+                    if (index >= 0) {
+                        String chemin = cursor.getString(index);
+                        if (chemin != null && !chemin.isEmpty()) {return chemin;}
+                    }
+                }
+
+            } catch (Exception e) {
+                Log.e("CHEMIN", "Erreur de récupération du chemin", e);
+            } finally {
+                if (cursor != null) {cursor.close();}
+            }
+        }
+        return null;
+    }
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        recevoirChemin(intent);
     }
 	private void addPath(String path) {
 		String saved = prefs.getString("paths", "");
