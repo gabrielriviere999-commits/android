@@ -22,6 +22,8 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import com.caverock.androidsvg.SVG;
+import android.graphics.Picture;
 public class ImageViewZoom extends ImageView {
     public interface GlissementListener {
         void imageSuivante();
@@ -54,6 +56,7 @@ public class ImageViewZoom extends ImageView {
     private Handler gestionnaire = new Handler(Looper.getMainLooper());
     private Bitmap apercuImage;
     private Movie filmGif;
+    private Picture imageSvg;
     private long debutFilm;
     private Set<String> tuilesEnCours = new HashSet<String>();
     private LruCache<String, Bitmap> cacheTuiles = new LruCache<String, Bitmap>(CACHE_MAXIMUM) {
@@ -102,9 +105,26 @@ public class ImageViewZoom extends ImageView {
             if (flux != null) { try { flux.close(); } catch (Exception e) {} }
         }
     }
+    private boolean estSvg(Uri uri) {
+        InputStream flux = null;
+        try {
+            flux = getContext().getContentResolver().openInputStream(uri);
+            if (flux == null) return false;
+            byte[] entete = new byte[512];
+            int lus = flux.read(entete);
+            if (lus <= 0) return false;
+            String debut = new String(entete, 0, lus, "UTF-8").toLowerCase();
+            return debut.contains("<svg");
+        } catch (Exception e) {
+            return false;
+        } finally {
+            if (flux != null) { try { flux.close(); } catch (Exception e) {} }
+        }
+    }
     public void chargerImage(final Uri uri) {
         final int nouvelleGeneration = ++generation;
         filmGif = null;
+        imageSvg = null;
         debutFilm = 0;
         if (estGif(uri)) {
             // Nettoyage de l'image précédente
@@ -164,6 +184,70 @@ public class ImageViewZoom extends ImageView {
                     }
                 });
             return; // on saute le chargement par tuiles
+        }
+        if (estSvg(uri)) {
+            // Nettoyage de l'image précédente
+            cacheTuiles.evictAll();
+            if (apercuImage != null) {
+                apercuImage.recycle();
+                apercuImage = null;
+            }
+            synchronized (tuilesEnCours) {tuilesEnCours.clear();}
+            // Recycler l'ancien décodeur sur le thread de travail (jamais sur le thread UI)
+            final BitmapRegionDecoder ancienDecodeur = decodeur;
+            decodeur = null;
+            if (ancienDecodeur != null) {
+                executant.execute(new Runnable() {
+                        @Override
+                        public void run() {ancienDecodeur.recycle();}
+                    });
+            }
+            matrice.reset();
+            echelle = 1f;
+            echelleInitiale = 1f;
+            largeurImage = 0;
+            hauteurImage = 0;
+            invalidate();
+            executant.execute(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            InputStream flux = getContext().getContentResolver().openInputStream(uri);
+                            if (flux == null) throw new Exception("Image inaccessible");
+                            SVG svg = SVG.getFromInputStream(flux);
+                            flux.close();
+                            if (svg == null) throw new Exception("SVG illisible");
+                            // Document par défaut si le SVG n'a pas de largeur/hauteur explicites
+                            if (svg.getDocumentWidth() <= 0 || svg.getDocumentHeight() <= 0) {
+                                svg.setDocumentWidth(512f);
+                                svg.setDocumentHeight(512f);
+                            }
+                            final Picture picture = svg.renderToPicture();
+                            final int largeur = Math.round(svg.getDocumentWidth());
+                            final int hauteur = Math.round(svg.getDocumentHeight());
+                            gestionnaire.post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        if (nouvelleGeneration != generation) return;
+                                        imageSvg = picture;
+                                        largeurImage = largeur;
+                                        hauteurImage = hauteur;
+                                        reinitialiserZoom();
+                                        invalidate();
+                                    }
+                                });
+                        } catch (final Exception e) {
+                            gestionnaire.post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        if (nouvelleGeneration == generation)
+                                            android.widget.Toast.makeText(getContext(), "Erreur SVG : " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+                                    }
+                                });
+                        }
+                    }
+                });
+            return;
         }
         cacheTuiles.evictAll();
         if (apercuImage != null) {
@@ -298,6 +382,16 @@ public class ImageViewZoom extends ImageView {
             canvas.restore();
             postInvalidateOnAnimation(); // re-dessiner pour la frame suivante
             return; // pas de tuiles
+        }
+        if (imageSvg != null) {
+            canvas.save();
+            canvas.concat(matrice);
+            // Picture enregistrée aux dimensions du document ; la matrice gère le zoom
+            canvas.scale(largeurImage / (float) imageSvg.getWidth(),
+                         hauteurImage / (float) imageSvg.getHeight());
+            canvas.drawPicture(imageSvg);
+            canvas.restore();
+            return; // image statique : pas de postInvalidateOnAnimation
         }
         if (decodeur == null || largeurImage <= 0 || hauteurImage <= 0) {return;}
         if (!matrice.invert(matriceInverse)) {return;}
@@ -497,6 +591,7 @@ public class ImageViewZoom extends ImageView {
         largeurImage = 0;
         hauteurImage = 0;
         filmGif = null;
+        imageSvg = null;
         debutFilm = 0;
         invalidate();
     }

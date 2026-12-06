@@ -27,6 +27,8 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import com.caverock.androidsvg.SVG;
+import android.graphics.Canvas;
 public class BarreVignettes {
     public static final int MODE_AUCUN = 0;
     public static final int MODE_HORIZONTAL = 1;
@@ -432,6 +434,7 @@ public class BarreVignettes {
     // --- DECODE D'UNE MINIATURE --- //
     private Bitmap chargerMiniature(Uri uri) {
         if (uri == null) {return null;}
+        if (estUnSvg(uri)) {return chargerMiniatureSvg(uri);}
         InputStream input = null;
         try {
             BitmapFactory.Options options = new BitmapFactory.Options();
@@ -457,6 +460,44 @@ public class BarreVignettes {
                 try {
                     input.close();
                 } catch (Exception e) {}
+            }
+        }
+    }
+    private boolean estUnSvg(Uri uri) {
+        if (uri == null) {return false;}
+        String nom = uri.getLastPathSegment();
+        if (nom == null) {return false;}
+        return nom.toLowerCase(java.util.Locale.getDefault()).endsWith(".svg");
+    }
+    private Bitmap chargerMiniatureSvg(Uri uri) {
+        InputStream input = null;
+        try {
+            input = activity.getContentResolver().openInputStream(uri);
+            if (input == null) {return null;}
+            SVG svg = SVG.getFromInputStream(input);
+            input.close();
+            input = null;
+            if (svg == null) {return null;}
+            if (svg.getDocumentWidth() <= 0 || svg.getDocumentHeight() <= 0) {
+                svg.setDocumentWidth(512f);
+                svg.setDocumentHeight(512f);
+            }
+            float largeur = svg.getDocumentWidth();
+            float hauteur = svg.getDocumentHeight();
+            // Mise à l'échelle vers une vignette carrée de 128 px maximum
+            float echelle = Math.min(128f / largeur, 128f / hauteur);
+            int largeurPx = Math.max(1, Math.round(largeur * echelle));
+            int hauteurPx = Math.max(1, Math.round(hauteur * echelle));
+            Bitmap bitmap = Bitmap.createBitmap(largeurPx, hauteurPx, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bitmap);
+            canvas.scale(echelle, echelle);
+            svg.renderToCanvas(canvas);
+            return bitmap;
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (input != null) {
+                try { input.close(); } catch (Exception e) {}
             }
         }
     }

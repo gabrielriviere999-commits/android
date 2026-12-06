@@ -883,6 +883,7 @@ public class MainActivity extends Activity {
             || nom.endsWith(".jpeg")
             || nom.endsWith(".png")
             || nom.endsWith(".gif")
+            || nom.endsWith(".svg")
             || nom.endsWith(".webp")
             || nom.endsWith(".bmp")
             || nom.endsWith(".heic")
