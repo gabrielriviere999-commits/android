@@ -915,12 +915,17 @@ public class ExplorateurFichiers {
     }
     // Ajouter le dossier actuel aux favoris
     private void ajouterFavori() {
+        // Charger les favoris déjà enregistrés
+        chargerFavoris();
         File element = dossierActuel;
+        // Vérifier si le dossier est déjà dans les favoris
         if (favoris.contains(element)) {
             Toast.makeText(activity, "Ce dossier est déjà dans les favoris.", Toast.LENGTH_SHORT).show();
             return;
         }
+        // Ajouter le nouveau favori
         favoris.add(element);
+        // Enregistrer toute la liste
         enregistrerFavoris();
         Toast.makeText(activity, "Ajouté aux favoris.", Toast.LENGTH_SHORT).show();
     }
