@@ -11,6 +11,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.BitmapRegionDecoder;
 import android.graphics.Canvas;
+import android.graphics.Movie;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -52,6 +53,8 @@ public class ImageViewZoom extends ImageView {
     private ExecutorService executant = Executors.newSingleThreadExecutor();
     private Handler gestionnaire = new Handler(Looper.getMainLooper());
     private Bitmap apercuImage;
+    private Movie filmGif;
+    private long debutFilm;
     private Set<String> tuilesEnCours = new HashSet<String>();
     private LruCache<String, Bitmap> cacheTuiles = new LruCache<String, Bitmap>(CACHE_MAXIMUM) {
         @Override
@@ -86,8 +89,82 @@ public class ImageViewZoom extends ImageView {
         );
     }
     // --- CHARGEMENT DE L'IMAGE --- //
+    private boolean estGif(Uri uri) {
+        InputStream flux = null;
+        try {
+            flux = getContext().getContentResolver().openInputStream(uri);
+            byte[] entete = new byte[3];
+            if (flux == null || flux.read(entete) != 3) return false;
+            return entete[0] == 'G' && entete[1] == 'I' && entete[2] == 'F';
+        } catch (Exception e) {
+            return false;
+        } finally {
+            if (flux != null) { try { flux.close(); } catch (Exception e) {} }
+        }
+    }
     public void chargerImage(final Uri uri) {
         final int nouvelleGeneration = ++generation;
+        filmGif = null;
+        debutFilm = 0;
+        if (estGif(uri)) {
+            // Nettoyage de l'image précédente
+            cacheTuiles.evictAll();
+            if (apercuImage != null) {
+                apercuImage.recycle();
+                apercuImage = null;
+            }
+            synchronized (tuilesEnCours) {tuilesEnCours.clear();}
+            // Recycler l'ancien décodeur sur le thread de travail (jamais sur le thread UI)
+            final BitmapRegionDecoder ancienDecodeur = decodeur;
+            decodeur = null;
+            if (ancienDecodeur != null) {
+                executant.execute(new Runnable() {
+                        @Override
+                        public void run() {ancienDecodeur.recycle();}
+                    });
+            }
+            matrice.reset();
+            echelle = 1f;
+            echelleInitiale = 1f;
+            largeurImage = 0;
+            hauteurImage = 0;
+            invalidate();
+            executant.execute(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            InputStream flux = getContext().getContentResolver().openInputStream(uri);
+                            if (flux == null) throw new Exception("Image inaccessible");
+                            final Movie film = Movie.decodeStream(new java.io.BufferedInputStream(flux));
+                            flux.close();
+                            if (film == null) throw new Exception("GIF illisible");
+                            final int largeur = film.width();
+                            final int hauteur = film.height();
+                            gestionnaire.post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        if (nouvelleGeneration != generation) return;
+                                        filmGif = film;
+                                        debutFilm = android.os.SystemClock.uptimeMillis();
+                                        largeurImage = largeur;
+                                        hauteurImage = hauteur;
+                                        reinitialiserZoom();
+                                        invalidate();
+                                    }
+                                });
+                        } catch (final Exception e) {
+                            gestionnaire.post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        if (nouvelleGeneration == generation)
+                                            android.widget.Toast.makeText(getContext(), "Erreur GIF : " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+                                    }
+                                });
+                        }
+                    }
+                });
+            return; // on saute le chargement par tuiles
+        }
         cacheTuiles.evictAll();
         if (apercuImage != null) {
             apercuImage.recycle();
@@ -208,6 +285,20 @@ public class ImageViewZoom extends ImageView {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
+        if (filmGif != null) {
+            long temps = android.os.SystemClock.uptimeMillis() - debutFilm;
+            int duree = filmGif.duration();
+            if (duree == 0) duree = 1000;
+            filmGif.setTime((int) (temps % duree));
+            canvas.save();
+            canvas.concat(matrice);
+            // Movie se dessine à ses dimensions natives ; on met à l'échelle comme les tuiles
+            canvas.scale(largeurImage / (float) filmGif.width(), hauteurImage / (float) filmGif.height());
+            filmGif.draw(canvas, 0, 0, peinture);
+            canvas.restore();
+            postInvalidateOnAnimation(); // re-dessiner pour la frame suivante
+            return; // pas de tuiles
+        }
         if (decodeur == null || largeurImage <= 0 || hauteurImage <= 0) {return;}
         if (!matrice.invert(matriceInverse)) {return;}
         float[] coins = new float[] {0, 0, getWidth(), getHeight()};
@@ -405,6 +496,8 @@ public class ImageViewZoom extends ImageView {
         // Réinitialiser les dimensions
         largeurImage = 0;
         hauteurImage = 0;
+        filmGif = null;
+        debutFilm = 0;
         invalidate();
     }
 }
