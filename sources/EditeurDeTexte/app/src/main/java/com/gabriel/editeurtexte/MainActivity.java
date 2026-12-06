@@ -570,6 +570,24 @@ public class MainActivity extends Activity {
         champFiltre.setHint("Filtrer les onglets...");
         champFiltre.setSingleLine(true);
         layout.addView(champFiltre);
+        Button btnToutEnregistrer = new Button(this);
+        btnToutEnregistrer.setText("Tout enregistrer");
+        layout.addView(btnToutEnregistrer);
+        btnToutEnregistrer.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    int enregistres = 0;
+                    for (int i = 0; i < onglets.size(); i++) {
+                        Onglet o = onglets.get(i);
+                        if (enregistrerOnglet(o)) {enregistres++;}
+                    }
+                    int sansEmplacement = onglets.size() - enregistres;
+                    String message = enregistres + " fichier(s) enregistré(s)";
+                    if (sansEmplacement > 0) {message += " (" + sansEmplacement + " sans emplacement, utilisez Enregistrer)";}
+                    Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show();
+                    actualiserOnglets();
+                }
+            });
         final LinearLayout liste = new LinearLayout(this);
         liste.setOrientation(LinearLayout.VERTICAL);
         final ScrollView scroll = new ScrollView(this);
@@ -1014,31 +1032,38 @@ public class MainActivity extends Activity {
         return "Chemin physique indisponible";
     }
     // --- ENREGISTREMENT --- //
+// Enregistre un onglet donné (retourne true si enregistré)
+    private boolean enregistrerOnglet(final Onglet onglet) {
+        if (onglet.vue != null) {onglet.contenu = onglet.vue.getText().toString();}
+        if (onglet.uri != null) {sauvegarderUri(onglet); return true;}
+        return false; // pas d'emplacement : nécessite "Enregistrer sous"
+    }
+
     private void enregistrerFichier() {
         if (ongletActif < 0 || zoneTexte == null) {return;}
         final Onglet onglet = onglets.get(ongletActif);
-        onglet.contenu = zoneTexte.getText().toString();
-        if (onglet.uri != null) {sauvegarderUri(onglet);} else {
-            final EditText nom = new EditText(this);
-            nom.setSingleLine(true);
-            nom.setText(onglet.nom);
-            nom.setSelection(nom.length());
-            new AlertDialog.Builder(this)
-                .setTitle("Enregistrer sous")
-                .setMessage("Nom du fichier :")
-                .setView(nom)
-                .setPositiveButton("Enregistrer",
-                new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        String nomFichier = nom.getText().toString().trim();
-                        if (nomFichier.length() == 0) {return;   }
-                        sauvegarderNouveau(onglet, nomFichier);
-                    }
-                })
-                .setNegativeButton("Annuler", null)
-                .show();
-        }
+        // Sauvegarde directe si le fichier a déjà un emplacement
+        if (enregistrerOnglet(onglet)) {return;}
+        // Sinon : demander un nom ("Enregistrer sous")
+        final EditText nom = new EditText(this);
+        nom.setSingleLine(true);
+        nom.setText(onglet.nom);
+        nom.setSelection(nom.length());
+        new AlertDialog.Builder(this)
+            .setTitle("Enregistrer sous")
+            .setMessage("Nom du fichier :")
+            .setView(nom)
+            .setPositiveButton("Enregistrer",
+            new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    String nomFichier = nom.getText().toString().trim();
+                    if (nomFichier.length() == 0) {return;}
+                    sauvegarderNouveau(onglet, nomFichier);
+                }
+            })
+            .setNegativeButton("Annuler", null)
+            .show();
     }
     private void sauvegarderUri(Onglet onglet) {
         try {
@@ -1460,10 +1485,7 @@ public class MainActivity extends Activity {
         }
         else {Toast.makeText(this, "Texte introuvable", Toast.LENGTH_SHORT).show();}
     }
-    private void remplacerTexte(
-        String recherche,
-        String remplacement,
-        boolean respecterCasse) {
+    private void remplacerTexte(String recherche, String remplacement, boolean respecterCasse) {
         String texte = zoneTexte.getText().toString();
         int debut = zoneTexte.getSelectionStart();
         int fin = zoneTexte.getSelectionEnd();
@@ -1473,11 +1495,7 @@ public class MainActivity extends Activity {
             selectionValide = texte.regionMatches(!respecterCasse, debut, recherche, 0, recherche.length());
         }
         if (!selectionValide) {
-            int position = trouverTexte(
-                texte,
-                recherche,
-                Math.max(0, zoneTexte.getSelectionEnd()),
-                respecterCasse);
+            int position = trouverTexte(texte, recherche, Math.max(0, zoneTexte.getSelectionEnd()), respecterCasse);
             if (position == -1) {position = trouverTexte(texte, recherche, 0, respecterCasse);}
             if (position == -1) {
                 Toast.makeText(this, "Texte introuvable", Toast.LENGTH_SHORT).show();
@@ -1491,10 +1509,7 @@ public class MainActivity extends Activity {
         if (nouvellePosition <= zoneTexte.length()) {zoneTexte.setSelection(nouvellePosition);}
         Toast.makeText(this, "Remplacement effectué", Toast.LENGTH_SHORT).show();
     }
-    private void remplacerTout(
-        String recherche,
-        String remplacement,
-        boolean respecterCasse) {
+    private void remplacerTout(String recherche, String remplacement, boolean respecterCasse) {
         String texte = zoneTexte.getText().toString();
         StringBuilder resultat = new StringBuilder();
         int position = 0;
@@ -1610,8 +1625,6 @@ public class MainActivity extends Activity {
         if (totalRemplacements > 0) {
             actualiserOnglets();
             Toast.makeText(this, totalRemplacements + " remplacement(s) effectué(s) dans tous les onglets", Toast.LENGTH_LONG).show();
-        } else {
-            Toast.makeText(this, "Aucune occurrence trouvée dans les onglets", Toast.LENGTH_SHORT).show();
-        }
+        } else {Toast.makeText(this, "Aucune occurrence trouvée dans les onglets", Toast.LENGTH_SHORT).show();}
     }
 }
