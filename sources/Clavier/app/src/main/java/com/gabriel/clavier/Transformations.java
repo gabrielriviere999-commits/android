@@ -24,17 +24,19 @@ public class Transformations implements Outil {
     @Override
     public int getNumeroPage() {return 9;}
     @Override
-    public void afficherPage(LinearLayout contenuOutil) {
+    public void afficherPage(final LinearLayout contenuOutil) {
         this.contenuOutil = contenuOutil;
         contenuOutil.removeAllViews();
-        TextView titre = new TextView(contexte);
-        titre.setText("TRANSFORMATION DU TEXTE");
-        titre.setTextColor(Color.rgb(80, 170, 255));
-        titre.setTextSize(16);
-        titre.setGravity(Gravity.CENTER);
-        titre.setPadding(0, 0, 0, 15);
-        contenuOutil.addView(titre);
         afficherStatistiques(host.getSelection());
+        Button actualiser = new Button(contexte);
+        actualiser.setText("🔄 ACTUALISER");
+        actualiser.setAllCaps(false);
+        actualiser.setTextSize(12);
+        contenuOutil.addView(actualiser);
+        actualiser.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {afficherPage(contenuOutil);}
+            });
         LinearLayout ligneBoutons = new LinearLayout(contexte);
         ligneBoutons.setOrientation(LinearLayout.HORIZONTAL);
         ligneBoutons.setGravity(Gravity.CENTER);
@@ -64,7 +66,7 @@ public class Transformations implements Outil {
         statistiques.setTextSize(13);
         statistiques.setGravity(Gravity.CENTER);
         statistiques.setPadding(2, 15, 2, 15);
-        contenuOutil.addView(statistiques, 1);
+        contenuOutil.addView(statistiques);
     }
     private void ajouterBouton(LinearLayout ligne, String texte, final String action) {
         Button bouton = new Button(contexte);
