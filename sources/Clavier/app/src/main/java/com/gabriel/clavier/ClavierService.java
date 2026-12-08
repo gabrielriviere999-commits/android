@@ -55,6 +55,7 @@ OutilHost {
         android.content.Context contexteOutils = new android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault);
         outils.add(new PressePapiers(contexteOutils, this));
         outils.add(new TableauCSV(contexteOutils, this));
+        outils.add(new DiagrammeBatons(contexteOutils, this));
         clavier.setOutils(outils);
         clavier.afficherPage(0);
         Parametres parametres = new Parametres(this);
