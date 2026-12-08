@@ -177,6 +177,8 @@ public class ClavierConfig {
     public static final Touche[][] PAGE_8 = {};
     // --- PAGE 9 : EMOJIS --- //
     public static final Touche[][] PAGE_9 = {};
+    // --- PAGE 10 Casses --- //
+    private static final Touche[][] PAGE_10 = {};
     // --- LISTE CENTRALE DES PAGES --- //
     public static final Touche[][][] PAGES = {
         PAGE_1,
@@ -187,7 +189,8 @@ public class ClavierConfig {
         PAGE_6,
         PAGE_7,
         PAGE_8,
-        PAGE_9
+        PAGE_9,
+        PAGE_10
     };
     // --- NOMBRE DE PAGES AUTOMATIQUE --- //
     public static final int NOMBRE_PAGES = PAGES.length;

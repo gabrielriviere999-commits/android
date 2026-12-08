@@ -52,6 +52,7 @@ OutilHost {
         outils.clear();
         android.content.Context contexteOutils = new android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault);
         outils.add(new PressePapiers(contexteOutils, this));
+        outils.add(new Transformations(contexteOutils, this));
         outils.add(new TableauCSV(contexteOutils, this));
         outils.add(new DiagrammeBatons(contexteOutils, this));
         outils.add(new Emojis(contexteOutils, this));

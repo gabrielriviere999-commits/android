@@ -1,0 +1,77 @@
+package com.gabriel.clavier;
+import android.content.Context;
+import android.graphics.Color;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+import java.util.Locale;
+public class Transformations implements Outil {
+    public static final String IDENTIFIANT = "TRANSFORMATIONS";
+    private Context contexte;
+    private OutilHost host;
+    private LinearLayout contenuOutil;
+    public Transformations(Context contexte, OutilHost host) {
+        this.contexte = contexte;
+        this.host = host;
+    }
+    @Override
+    public String getIdentifiant() {return IDENTIFIANT;}
+    @Override
+    public String getTitre() {return "Aa";}
+    @Override
+    public int getNumeroPage() {return 9;}
+    @Override
+    public void afficherPage(LinearLayout contenuOutil) {
+        this.contenuOutil = contenuOutil;
+        contenuOutil.removeAllViews();
+        TextView titre = new TextView(contexte);
+        titre.setText("TRANSFORMATION DU TEXTE");
+        titre.setTextColor(Color.rgb(80, 170, 255));
+        titre.setTextSize(16);
+        titre.setGravity(Gravity.CENTER);
+        titre.setPadding(0, 0, 0, 15);
+        contenuOutil.addView(titre);
+        ajouterBouton("minuscules", "MINUSCULES");
+        ajouterBouton("MAJUSCULES", "MAJUSCULES");
+        ajouterBouton("iNVERSER CASSE", "INVERSER_CASSE");
+    }
+    private void ajouterBouton(String texte, final String action) {
+        Button bouton = new Button(contexte);
+        bouton.setText(texte);
+        bouton.setTextSize(16);
+        bouton.setAllCaps(false);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.setMargins(0, 5, 0, 5);
+        contenuOutil.addView(bouton, params);
+        bouton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {transformerTexte(action);}
+            });
+    }
+    private void transformerTexte(String action) {
+        String texte = host.getSelection();
+        if (texte == null || texte.length() == 0) {return;}
+        String resultat;
+        if ("MINUSCULES".equals(action)) {resultat = texte.toLowerCase(Locale.getDefault());}
+        else if ("MAJUSCULES".equals(action)) {resultat = texte.toUpperCase(Locale.getDefault());}
+        else {resultat = inverserCasse(texte);}
+        host.remplacerSelection(resultat);
+    }
+    private String inverserCasse(String texte) {
+        StringBuilder resultat = new StringBuilder();
+        for (int i = 0; i < texte.length(); i++) {
+            char caractere = texte.charAt(i);
+            if (Character.isUpperCase(caractere)) {resultat.append(Character.toLowerCase(caractere));}
+            else if (Character.isLowerCase(caractere)) {resultat.append(Character.toUpperCase(caractere));}
+            else {resultat.append(caractere);}
+        }
+        return resultat.toString();
+    }
+    @Override
+    public boolean gererAction(String action) {return IDENTIFIANT.equals(action);}
+    @Override
+    public void nettoyer() {contenuOutil = null;}
+}
