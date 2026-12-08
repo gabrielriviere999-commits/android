@@ -51,7 +51,7 @@ public class TableauCSV implements Outil {
 
     // --- OUTIL : IDENTITÉ --- //
     @Override public String getIdentifiant() {return IDENTIFIANT;}
-    @Override public String getTitre() {return "📊 CSV";}
+    @Override public String getTitre() {return "⊞ CSV";}
     @Override public int getNumeroPage() {return 6;}
 
     // --- OUTIL : AFFICHAGE DE LA PAGE --- //
@@ -205,7 +205,7 @@ public class TableauCSV implements Outil {
     private Button creerBouton(String texte) {
         Button bouton = new Button(contexte);
         bouton.setText(texte);
-        bouton.setTextSize(10);
+        bouton.setTextSize(13);
         bouton.setAllCaps(false);
         bouton.setPadding(0, 0, 0, 0);
         bouton.setMinWidth(0);

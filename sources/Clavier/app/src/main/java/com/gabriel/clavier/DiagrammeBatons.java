@@ -186,7 +186,7 @@ public class DiagrammeBatons implements Outil {
     private Button creerBouton(String texte) {
         Button bouton = new Button(contexte);
         bouton.setText(texte);
-        bouton.setTextSize(10);
+        bouton.setTextSize(13);
         bouton.setAllCaps(false);
         bouton.setPadding(2, 0, 2, 0);
         bouton.setMinWidth(0);
