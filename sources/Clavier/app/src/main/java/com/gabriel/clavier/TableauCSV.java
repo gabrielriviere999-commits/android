@@ -1,5 +1,4 @@
 package com.gabriel.clavier;
-
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -12,10 +11,8 @@ import android.widget.Spinner;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.regex.Pattern;
-
 public class TableauCSV implements Outil {
     public static final String IDENTIFIANT = "TABLEAU_CSV";
-
     // PARAMÈTRES ET STYLES
     public static final String[] STYLES = {
         "Classique +-|",
@@ -30,7 +27,6 @@ public class TableauCSV implements Outil {
     private String separateur;
     private int largeurMax;
     private int style;
-
     // INTERFACE DE LA PAGE
     private final Context contexte;
     private final OutilHost host;
@@ -38,7 +34,6 @@ public class TableauCSV implements Outil {
     private Spinner choixSeparateur;
     private Spinner choixLargeur;
     private Spinner choixStyle;
-
     public TableauCSV(Context contexte, OutilHost host) {
         this.contexte = contexte;
         this.host = host;
@@ -48,25 +43,21 @@ public class TableauCSV implements Outil {
         style = preferences.getInt("style", 0);
         verifierParametres();
     }
-
     // --- OUTIL : IDENTITÉ --- //
     @Override public String getIdentifiant() {return IDENTIFIANT;}
     @Override public String getTitre() {return "⊞ CSV";}
     @Override public int getNumeroPage() {return 6;}
-
     // --- OUTIL : AFFICHAGE DE LA PAGE --- //
     @Override
     public void afficherPage(LinearLayout conteneur) {
         contenuOutil = conteneur;
         contenuOutil.removeAllViews();
         actualiserParametres();
-
         // LIGNE 1 : LES TROIS SPINNERS
         LinearLayout ligneSpinners = new LinearLayout(contexte);
         ligneSpinners.setOrientation(LinearLayout.HORIZONTAL);
         ligneSpinners.setGravity(Gravity.CENTER_VERTICAL);
         contenuOutil.addView(ligneSpinners, new LinearLayout.LayoutParams(-1, dp(48)));
-
         // SÉPARATEUR
         String[] separateurs = {
             "Point-virgule ;",
@@ -84,7 +75,6 @@ public class TableauCSV implements Outil {
         else if ("\t".equals(separateur)) {positionSeparateur = 3;}
         choixSeparateur.setSelection(positionSeparateur);
         ligneSpinners.addView(choixSeparateur, new LinearLayout.LayoutParams(0, dp(45), 1));
-
         // LARGEUR MAXIMALE
         final int[] largeurs = {0, 40, 60, 80, 100, 120, 150, 200};
         String[] textesLargeurs = {
@@ -107,7 +97,6 @@ public class TableauCSV implements Outil {
         }
         choixLargeur.setSelection(positionLargeur);
         ligneSpinners.addView(choixLargeur, new LinearLayout.LayoutParams(0, dp(45), 1));
-
         // STYLE
         choixStyle = new Spinner(contexte);
         ArrayAdapter<String> adapterStyle = new ArrayAdapter<String>(contexte, android.R.layout.simple_spinner_item, STYLES);
@@ -115,7 +104,6 @@ public class TableauCSV implements Outil {
         choixStyle.setAdapter(adapterStyle);
         choixStyle.setSelection(style);
         ligneSpinners.addView(choixStyle, new LinearLayout.LayoutParams(0, dp(45), 1));
-
         // LIGNE 2 : LES QUATRE BOUTONS
         LinearLayout ligneBoutons = new LinearLayout(contexte);
         ligneBoutons.setOrientation(LinearLayout.HORIZONTAL);
@@ -123,17 +111,14 @@ public class TableauCSV implements Outil {
         LinearLayout.LayoutParams paramsLigneBoutons = new LinearLayout.LayoutParams(-1, dp(50));
         paramsLigneBoutons.setMargins(0, dp(5), 0, 0);
         contenuOutil.addView(ligneBoutons, paramsLigneBoutons);
-
         Button convertir = creerBouton("Convertir en tableau");
         Button convertirCSV = creerBouton("Convertir en CSV");
         Button transposer = creerBouton("Échanger lignes / colonnes");
         Button reinitialiser = creerBouton("Valeurs par défaut");
-
         ligneBoutons.addView(convertir, new LinearLayout.LayoutParams(0, -1, 1));
         ligneBoutons.addView(convertirCSV, new LinearLayout.LayoutParams(0, -1, 1));
         ligneBoutons.addView(transposer, new LinearLayout.LayoutParams(0, -1, 1));
         ligneBoutons.addView(reinitialiser, new LinearLayout.LayoutParams(0, -1, 1));
-
         convertir.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     enregistrerParametres();
@@ -159,7 +144,6 @@ public class TableauCSV implements Outil {
                 }
             });
     }
-
     // --- OUTIL : GESTION DES ACTIONS --- //
     @Override
     public boolean gererAction(String action) {
@@ -179,12 +163,10 @@ public class TableauCSV implements Outil {
         }
         return false;
     }
-
     private void appliquerResultat(String resultat) {
         if (resultat == null || resultat.length() == 0) {return;}
         host.remplacerSelection(resultat);
     }
-
     // --- SAUVEGARDER LES RÉGLAGES CHOISIS DANS LES SPINNERS --- //
     private void enregistrerParametres() {
         int positionSeparateur = choixSeparateur.getSelectedItemPosition();
@@ -201,7 +183,6 @@ public class TableauCSV implements Outil {
         style = positionStyle;
         sauvegarder();
     }
-
     private Button creerBouton(String texte) {
         Button bouton = new Button(contexte);
         bouton.setText(texte);
@@ -213,18 +194,14 @@ public class TableauCSV implements Outil {
         bouton.setGravity(Gravity.CENTER);
         return bouton;
     }
-
     private int dp(int valeur) {
         return (int) (valeur * contexte.getResources().getDisplayMetrics().density);
     }
-
     // --- OUTIL : NETTOYAGE --- //
     @Override public void nettoyer() {contenuOutil = null;}
-
     // ================================================================= //
     // ===== LOGIQUE MÉTIER (identique à votre version actuelle) ======= //
     // ================================================================= //
-
     public void actualiserParametres() {
         separateur = preferences.getString("separateur", ";");
         largeurMax = preferences.getInt("largeur", 120);

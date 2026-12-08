@@ -1,5 +1,4 @@
 package com.gabriel.clavier;
-
 import android.inputmethodservice.InputMethodService;
 import android.view.View;
 import android.view.KeyEvent;
@@ -12,7 +11,6 @@ import android.content.res.Configuration;
 import android.view.ViewGroup;
 import java.util.ArrayList;
 import java.util.HashMap;
-
 public class ClavierService extends InputMethodService
 implements ClavierLayout.ClavierListener,
 ClavierLayout.OutilListener,
@@ -56,6 +54,7 @@ OutilHost {
         outils.add(new PressePapiers(contexteOutils, this));
         outils.add(new TableauCSV(contexteOutils, this));
         outils.add(new DiagrammeBatons(contexteOutils, this));
+        outils.add(new Emojis(contexteOutils, this));
         clavier.setOutils(outils);
         clavier.afficherPage(0);
         Parametres parametres = new Parametres(this);

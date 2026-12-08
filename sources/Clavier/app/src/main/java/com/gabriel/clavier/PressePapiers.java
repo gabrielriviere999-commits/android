@@ -1,5 +1,4 @@
 package com.gabriel.clavier;
-
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -13,14 +12,11 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import org.json.JSONArray;
 import java.util.ArrayList;
-
 public class PressePapiers implements Outil {
     public static final String IDENTIFIANT = "PRESSE_PAPIERS";
-
     private static final String NOM_PREFERENCES = "historique_presse_papiers";
     private static final String CLE_HISTORIQUE = "historique";
     private static final int MAX_HISTORIQUE = 30;
-
     private final Context contexte;
     private final OutilHost host;
     private ClipboardManager gestionnaire;
@@ -28,7 +24,6 @@ public class PressePapiers implements Outil {
     private ArrayList<String> historique;
     private ClipboardManager.OnPrimaryClipChangedListener ecouteur;
     private LinearLayout contenuOutil;
-
     public PressePapiers(Context contexte, OutilHost host) {
         this.contexte = contexte;
         this.host = host;
@@ -42,18 +37,15 @@ public class PressePapiers implements Outil {
         if (gestionnaire != null) {gestionnaire.addPrimaryClipChangedListener(ecouteur);}
         recupererPressePapiers();
     }
-
     // --- OUTIL : IDENTITÉ --- //
     @Override public String getIdentifiant() {return IDENTIFIANT;}
-    @Override public String getTitre() {return "📋 Presse-papiers";}
+    @Override public String getTitre() {return "📋";}
     @Override public int getNumeroPage() {return 4;}
-
     // --- OUTIL : AFFICHAGE DE LA PAGE --- //
     @Override
     public void afficherPage(LinearLayout conteneur) {
         contenuOutil = conteneur;
         contenuOutil.removeAllViews();
-
         // BOUTON EFFACER L'HISTORIQUE
         Button effacer = new Button(contexte);
         effacer.setText("Effacer l'historique");
@@ -63,9 +55,8 @@ public class PressePapiers implements Outil {
         effacer.setBackgroundColor(Color.rgb(150, 50, 50));
         contenuOutil.addView(effacer, new LinearLayout.LayoutParams(-1, dp(42)));
         effacer.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {gererAction("PRESSE_PAPIERS_EFFACER");}
-        });
-
+                @Override public void onClick(View v) {gererAction("PRESSE_PAPIERS_EFFACER");}
+            });
         // HISTORIQUE VIDE
         ArrayList<String> copie = getHistorique();
         if (copie.size() == 0) {
@@ -78,20 +69,15 @@ public class PressePapiers implements Outil {
             contenuOutil.addView(vide, new LinearLayout.LayoutParams(-1, dp(55)));
             return;
         }
-
         // LISTE DES ÉLÉMENTS
-        for (int i = 0; i < copie.size(); i++) {
-            contenuOutil.addView(creerLigneElement(copie.get(i), i));
-        }
+        for (int i = 0; i < copie.size(); i++) {contenuOutil.addView(creerLigneElement(copie.get(i), i));}
     }
-
     private LinearLayout creerLigneElement(final String texte, final int position) {
         final LinearLayout ligne = new LinearLayout(contexte);
         ligne.setOrientation(LinearLayout.HORIZONTAL);
         ligne.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams paramsLigne = new LinearLayout.LayoutParams(-1, -2);
         paramsLigne.setMargins(0, dp(2), 0, dp(2));
-
         // BOUTON TEXTE
         final Button boutonTexte = new Button(contexte);
         boutonTexte.setText(texte);
@@ -105,9 +91,8 @@ public class PressePapiers implements Outil {
         boutonTexte.setEllipsize(TextUtils.TruncateAt.END);
         ligne.addView(boutonTexte, new LinearLayout.LayoutParams(0, -2, 1));
         boutonTexte.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {host.remplacerSelection(texte);}
-        });
-
+                @Override public void onClick(View v) {host.remplacerSelection(texte);}
+            });
         // BOUTON INFORMATIONS : i
         final Button boutonInfo = new Button(contexte);
         boutonInfo.setText("i");
@@ -120,22 +105,21 @@ public class PressePapiers implements Outil {
         paramsInfo.setMargins(dp(3), 0, 0, 0);
         ligne.addView(boutonInfo, paramsInfo);
         boutonInfo.setOnClickListener(new View.OnClickListener() {
-            boolean complet = false;
-            @Override public void onClick(View v) {
-                complet = !complet;
-                if (complet) {
-                    boutonTexte.setSingleLine(false);
-                    boutonTexte.setMaxLines(Integer.MAX_VALUE);
-                    boutonTexte.setEllipsize(null);
-                    boutonTexte.setText(texte);
-                } else {
-                    boutonTexte.setMaxLines(1);
-                    boutonTexte.setSingleLine(true);
-                    boutonTexte.setEllipsize(TextUtils.TruncateAt.END);
+                boolean complet = false;
+                @Override public void onClick(View v) {
+                    complet = !complet;
+                    if (complet) {
+                        boutonTexte.setSingleLine(false);
+                        boutonTexte.setMaxLines(Integer.MAX_VALUE);
+                        boutonTexte.setEllipsize(null);
+                        boutonTexte.setText(texte);
+                    } else {
+                        boutonTexte.setMaxLines(1);
+                        boutonTexte.setSingleLine(true);
+                        boutonTexte.setEllipsize(TextUtils.TruncateAt.END);
+                    }
                 }
-            }
-        });
-
+            });
         // BOUTON COPIER : c
         Button boutonCopier = new Button(contexte);
         boutonCopier.setText("c");
@@ -148,16 +132,15 @@ public class PressePapiers implements Outil {
         paramsCopier.setMargins(dp(3), 0, 0, 0);
         ligne.addView(boutonCopier, paramsCopier);
         boutonCopier.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                try {
-                    ClipboardManager pp = (ClipboardManager) contexte.getSystemService(Context.CLIPBOARD_SERVICE);
-                    if (pp != null) {pp.setPrimaryClip(ClipData.newPlainText("Texte", texte));}
-                } catch (Exception e) {
-                    // Erreur de copie.
+                @Override public void onClick(View v) {
+                    try {
+                        ClipboardManager pp = (ClipboardManager) contexte.getSystemService(Context.CLIPBOARD_SERVICE);
+                        if (pp != null) {pp.setPrimaryClip(ClipData.newPlainText("Texte", texte));}
+                    } catch (Exception e) {
+                        // Erreur de copie.
+                    }
                 }
-            }
-        });
-
+            });
         // BOUTON SUPPRIMER : x
         Button boutonSupprimer = new Button(contexte);
         boutonSupprimer.setText("x");
@@ -170,11 +153,10 @@ public class PressePapiers implements Outil {
         paramsSupprimer.setMargins(dp(3), 0, 0, 0);
         ligne.addView(boutonSupprimer, paramsSupprimer);
         boutonSupprimer.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {gererAction("PRESSE_PAPIERS_SUPPRIMER:" + position);}
-        });
+                @Override public void onClick(View v) {gererAction("PRESSE_PAPIERS_SUPPRIMER:" + position);}
+            });
         return ligne;
     }
-
     // --- OUTIL : GESTION DES ACTIONS --- //
     @Override
     public boolean gererAction(String action) {
@@ -193,15 +175,12 @@ public class PressePapiers implements Outil {
         }
         return false;
     }
-
     private void rafraichir() {
         if (contenuOutil != null) {afficherPage(contenuOutil);}
     }
-
     private int dp(int valeur) {
         return (int) (valeur * contexte.getResources().getDisplayMetrics().density);
     }
-
     // --- OUTIL : NETTOYAGE --- //
     @Override
     public void nettoyer() {
@@ -209,11 +188,7 @@ public class PressePapiers implements Outil {
         ecouteur = null;
         contenuOutil = null;
     }
-
-    // ================================================================= //
-    // ===== LOGIQUE MÉTIER (identique à votre version actuelle) ======= //
-    // ================================================================= //
-
+    // --- LOGIQUE MÉTIER (identique à votre version actuelle) --- //
     private void recupererPressePapiers() {
         if (gestionnaire == null) {return;}
         try {

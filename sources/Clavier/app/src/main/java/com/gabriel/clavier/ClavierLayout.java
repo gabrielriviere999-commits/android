@@ -1,5 +1,4 @@
 package com.gabriel.clavier;
-
 import android.view.View;
 import android.view.MotionEvent;
 import android.view.Gravity;
@@ -18,7 +17,6 @@ import android.view.ContextThemeWrapper;
 import android.text.TextUtils;
 import java.util.ArrayList;
 import java.util.HashMap;
-
 public class ClavierLayout extends LinearLayout {
     public interface ClavierListener {
         void onKeyDown(String touche);
@@ -301,7 +299,7 @@ public class ClavierLayout extends LinearLayout {
         barreOutils.setGravity(Gravity.CENTER_VERTICAL);
         barreOutils.setPadding(dp(3), dp(2), dp(3), dp(5));
         barreOutils.setBackgroundColor(Color.rgb(30, 30, 30));
-        ajouterBoutonOutil("⌨ Clavier", "CLAVIER");
+        ajouterBoutonOutil("⌨", "CLAVIER");
         // Un bouton par outil déclaré.
         for (int i = 0; i < outils.size(); i++) {
             Outil outil = outils.get(i);
