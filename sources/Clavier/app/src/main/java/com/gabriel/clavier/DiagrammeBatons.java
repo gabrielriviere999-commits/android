@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import android.graphics.*;
 public class DiagrammeBatons implements Outil {
     public static final String IDENTIFIANT = "DIAGRAMME_BATONS";
     private static final String PREFS = "OptionsDiagrammeBatons";
@@ -168,7 +169,9 @@ public class DiagrammeBatons implements Outil {
         bloc.setGravity(Gravity.CENTER_VERTICAL);
         TextView label = new TextView(contexte);
         label.setText(titre);
-        label.setTextSize(11);
+        label.setTextColor(Color.rgb(80, 170, 255));
+        label.setTextSize(14);
+        label.setTypeface(null, Typeface.BOLD);
         bloc.addView(label, new LinearLayout.LayoutParams(-1, dp(20)));
         bloc.addView(spinner, new LinearLayout.LayoutParams(-1, dp(40)));
         ligne.addView(bloc, new LinearLayout.LayoutParams(0, -1, 1));
