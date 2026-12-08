@@ -350,8 +350,18 @@ public class ClavierLayout extends LinearLayout {
             Outil outil = outilIdentifiant(identifiant);
             actif = outil != null && pageActuelle == outil.getNumeroPage();
         }
-        if (actif) {bouton.setBackgroundColor(Color.rgb(30, 120, 220));}
-        else {bouton.setBackgroundColor(Color.rgb(65, 65, 65));}
+        if (actif) {
+            GradientDrawable fond = new GradientDrawable();
+            fond.setColor(Color.rgb(220, 120, 30));
+            fond.setCornerRadius(dp(10));
+            bouton.setBackground(fond);
+        }
+        else {
+            GradientDrawable fond = new GradientDrawable();
+            fond.setColor(Color.rgb(65, 65, 65));
+            fond.setCornerRadius(dp(10));
+            bouton.setBackground(fond);
+        }
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(36), identifiant.equals("PRESSE_PAPIERS") ? 2 : 1);
         barreOutils.addView(bouton, params);
         bouton.setOnClickListener(new View.OnClickListener() {
