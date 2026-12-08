@@ -34,18 +34,22 @@ public class Transformations implements Outil {
         titre.setGravity(Gravity.CENTER);
         titre.setPadding(0, 0, 0, 15);
         contenuOutil.addView(titre);
-        ajouterBouton("minuscules", "MINUSCULES");
-        ajouterBouton("MAJUSCULES", "MAJUSCULES");
-        ajouterBouton("iNVERSER CASSE", "INVERSER_CASSE");
+        LinearLayout ligneBoutons = new LinearLayout(contexte);
+        ligneBoutons.setOrientation(LinearLayout.HORIZONTAL);
+        ligneBoutons.setGravity(Gravity.CENTER);
+        contenuOutil.addView(ligneBoutons);
+        ajouterBouton(ligneBoutons, "minuscules", "MINUSCULES");
+        ajouterBouton(ligneBoutons, "MAJUSCULES", "MAJUSCULES");
+        ajouterBouton(ligneBoutons, "iNVERSER CASSE", "INVERSER_CASSE");
     }
-    private void ajouterBouton(String texte, final String action) {
+    private void ajouterBouton(LinearLayout ligne, String texte, final String action) {
         Button bouton = new Button(contexte);
         bouton.setText(texte);
-        bouton.setTextSize(16);
+        bouton.setTextSize(12);
         bouton.setAllCaps(false);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.setMargins(0, 5, 0, 5);
-        contenuOutil.addView(bouton, params);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+        params.setMargins(2, 5, 2, 5);
+        ligne.addView(bouton, params);
         bouton.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {transformerTexte(action);}
