@@ -4,6 +4,7 @@ import android.view.MotionEvent;
 import android.view.Gravity;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.HorizontalScrollView;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.PopupWindow;
@@ -319,18 +320,23 @@ public class ClavierLayout extends LinearLayout {
     }
     // --- CREER LA BARRE D'OUTILS --- //
     private void ajouterBarreOutils() {
+        HorizontalScrollView defilement = new HorizontalScrollView(contexte);
+        defilement.setHorizontalScrollBarEnabled(false);
+        defilement.setFillViewport(false);
         barreOutils = new LinearLayout(contexte);
         barreOutils.setOrientation(LinearLayout.HORIZONTAL);
         barreOutils.setGravity(Gravity.CENTER_VERTICAL);
         barreOutils.setPadding(dp(3), dp(2), dp(3), dp(5));
         ajouterBoutonOutil("⌨", "CLAVIER");
-        // Un bouton par outil déclaré.
         for (int i = 0; i < outils.size(); i++) {
             Outil outil = outils.get(i);
             ajouterBoutonOutil(outil.getTitre(), outil.getIdentifiant());
         }
+        ajouterBoutonOutil("⌨⋯", "CHOISIR_CLAVIER");
+        ajouterBoutonOutil("🎙", "DICTEE_VOCALE");
         ajouterBoutonOutil("⚙", "PARAMETRES");
-        addView(barreOutils, new LinearLayout.LayoutParams(-1, dp(43)));
+        defilement.addView(barreOutils, new HorizontalScrollView.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT));
+        addView(defilement, new LinearLayout.LayoutParams(-1, dp(43)));
     }
     // --- AJOUTER UN BOUTON DANS LA BARRE --- //
     private void ajouterBoutonOutil(final String texte, final String identifiant) {
@@ -361,12 +367,18 @@ public class ClavierLayout extends LinearLayout {
             fond.setCornerRadius(dp(10));
             bouton.setBackground(fond);
         }
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(36), identifiant.equals("PRESSE_PAPIERS") ? 2 : 1);
+        int largeur = identifiant.equals("PRESSE_PAPIERS") ? 76 : 90;
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(largeur), dp(36));
+        params.setMargins(dp(1), 0, dp(1), 0);
         barreOutils.addView(bouton, params);
         bouton.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
                     if (identifiant.equals("CLAVIER")) {
                         afficherPage(pagePrecedenteOutil);
+                        return;
+                    }
+                    if (identifiant.equals("CHOISIR_CLAVIER") || identifiant.equals("DICTEE_VOCALE")) {
+                        if (outilListener != null) {outilListener.onOutilClick(identifiant);}
                         return;
                     }
                     int destination;

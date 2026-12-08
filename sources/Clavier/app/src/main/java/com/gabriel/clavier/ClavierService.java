@@ -2,13 +2,17 @@ package com.gabriel.clavier;
 import android.inputmethodservice.InputMethodService;
 import android.view.View;
 import android.view.KeyEvent;
+import android.view.ViewGroup;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.ExtractedText;
 import android.view.inputmethod.ExtractedTextRequest;
+import android.view.inputmethod.InputMethodManager;
+import android.view.inputmethod.InputMethodInfo;
+import android.view.inputmethod.InputMethodSubtype;
 import android.view.KeyCharacterMap;
 import android.os.Handler;
+import android.os.Build;
 import android.content.res.Configuration;
-import android.view.ViewGroup;
 import java.util.ArrayList;
 import java.util.HashMap;
 public class ClavierService extends InputMethodService
@@ -16,6 +20,7 @@ implements ClavierLayout.ClavierListener,
 ClavierLayout.OutilListener,
 OutilHost {
     private ClavierLayout clavier;
+    private static ClavierService instance;
     private ArrayList<Outil> outils = new ArrayList<Outil>();
     private boolean shiftPhysique = false;
     private boolean ctrlPhysique = false;
@@ -45,6 +50,7 @@ OutilHost {
     public boolean onEvaluateFullscreenMode() {return false;}
     @Override
     public View onCreateInputView() {
+        instance = this;
         clavier = new ClavierLayout(this, this);
         clavier.setOutilListener(this);
         // Déclarer les outils
@@ -135,6 +141,18 @@ OutilHost {
     @Override
     public void onOutilClick(String identifiant) {
         if (identifiant == null || clavier == null) {return;}
+        // OUVRIR LE SELECTEUR DE CLAVIER ANDROID
+        if ("CHOISIR_CLAVIER".equals(identifiant)) {
+            InputMethodManager gestionnaire =
+                (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (gestionnaire != null) {gestionnaire.showInputMethodPicker();}
+            return;
+        }
+        // LANCER LA SAISIE VOCALE
+        if ("DICTEE_VOCALE".equals(identifiant)) {
+            lancerDicteeVocale();
+            return;
+        }
         if ("PARAMETRES".equals(identifiant)) {
             Parametres parametres = new Parametres(this);
             clavier.afficherParametres(
@@ -191,6 +209,27 @@ OutilHost {
         // DÉLÉGATION AUX OUTILS : le service ne connaît aucune action précise.
         for (int i = 0; i < outils.size(); i++) {
             if (outils.get(i).gererAction(identifiant)) {return;}
+        }
+    }
+    public static void insererTexteVocal(String texte) {
+        if (instance != null && texte != null) {instance.remplacerSelection(texte);}
+    }
+    public void lancerDicteeVocale() {
+        if (Build.VERSION.SDK_INT < 11) {return;}
+        InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (imm == null) {return;}
+        for (InputMethodInfo im : imm.getEnabledInputMethodList()) {
+            for (InputMethodSubtype subtype :
+            imm.getEnabledInputMethodSubtypeList(im, true)) {
+                if ("voice".equals(subtype.getMode())) {
+                    if (Build.VERSION.SDK_INT < 28) {
+                        switchInputMethod(im.getId());
+                    } else {
+                        switchInputMethod(im.getId(), subtype);
+                    }
+                    return;
+                }
+            }
         }
     }
     // --- MODIFICATEURS --- //
@@ -599,6 +638,7 @@ OutilHost {
             clavier.nettoyer();
             clavier = null;
         }
+        if (instance == this) {instance = null;}
         super.onDestroy();
     }
 }
