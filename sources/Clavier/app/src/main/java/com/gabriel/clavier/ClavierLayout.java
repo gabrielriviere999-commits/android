@@ -51,6 +51,7 @@ public class ClavierLayout extends LinearLayout {
     private String touchePopup;
     private boolean popupVisible = false;
     private boolean ouverturePopupEnCours = false;
+    private boolean multitouchEnCours = false;
     private int caractereSelectionne = -1;
     private SeekBar barreMargePortrait;
     private SeekBar barreMargePaysage;
@@ -477,6 +478,26 @@ public class ClavierLayout extends LinearLayout {
         delaiRepetition = delai;
         intervalleRepetition = vitesse;
     }
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_POINTER_DOWN) {
+            multitouchEnCours = true;
+            // Annuler les ouvertures de popup en attente
+            for (EtatTouche etat : etatsTouches.values()) {
+                if (etat.attenteLongue != null) {
+                    handler.removeCallbacks(etat.attenteLongue);
+                    etat.attenteLongue = null;
+                }
+                etat.popupOuvert = false;
+            }
+            // Fermer le popup déjà ouvert
+            if (popupVisible) {fermerPopup();}
+        }
+        boolean resultat = super.dispatchTouchEvent(event);
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {multitouchEnCours = false;}
+        return resultat;
+    }
     private void installerEvenements(final Button bouton, final String label, final String action, final String type) {
         bouton.setOnTouchListener(new View.OnTouchListener() {
             @Override
@@ -516,7 +537,7 @@ public class ClavierLayout extends LinearLayout {
                         return true;
                     }
                     // TOUCHES AVEC CARACTERES ALTERNATIFS
-                    if (etat.caracteres != null && etat.caracteres.length > 1) {
+                    if (!multitouchEnCours && etat.caracteres != null && etat.caracteres.length > 1) {
                         final EtatTouche etatFinal = etat;
                         etat.attenteLongue = new Runnable() {
                             @Override
@@ -557,6 +578,16 @@ public class ClavierLayout extends LinearLayout {
                     return true;
                 }
                 if (etat == null) {return true;}
+                // DEUXIEME DOIGT : ANNULER LE POPUP
+                if (actionEvent == MotionEvent.ACTION_POINTER_DOWN) {
+                    if (etat.attenteLongue != null) {
+                        handler.removeCallbacks(etat.attenteLongue);
+                        etat.attenteLongue = null;
+                    }
+                    if (popupVisible) {fermerPopup();}
+                    etat.popupOuvert = false;
+                    return true;
+                }
                 // MOUVEMENT DU DOIGT
                 if (actionEvent == MotionEvent.ACTION_MOVE) {
                     if (action.equals("ESPACE")) {
