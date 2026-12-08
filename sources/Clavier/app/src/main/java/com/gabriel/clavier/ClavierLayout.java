@@ -192,7 +192,7 @@ public class ClavierLayout extends LinearLayout {
                     int r = barreRepetition.getProgress() + 150;
                     int s = barreVitesse.getProgress() + 20;
                     int p = barrePortrait.getProgress() + 180;
-                    int y = barrePaysage.getProgress() + 100;
+                    int y = barrePaysage.getProgress() + 180;
                     int mp = barreMargePortrait.getProgress();
                     int my = barreMargePaysage.getProgress();
                     int o = barreOpacite.getProgress();
@@ -214,7 +214,7 @@ public class ClavierLayout extends LinearLayout {
         barreRepetition = creerBarreParametre(850);
         barreVitesse = creerBarreParametre(280);
         barrePortrait = creerBarreParametre(820);
-        barrePaysage = creerBarreParametre(900);
+        barrePaysage = creerBarreParametre(820);
         barreMargePortrait = creerBarreParametre(200);
         barreMargePaysage = creerBarreParametre(200);
         barreOpacite = creerBarreParametre(100);
@@ -222,7 +222,7 @@ public class ClavierLayout extends LinearLayout {
         barreRepetition.setProgress(Math.max(0, Math.min(850, repetition - 150)));
         barreVitesse.setProgress(Math.max(0, Math.min(280, vitesse - 20)));
         barrePortrait.setProgress(Math.max(0, Math.min(820, portrait - 180)));
-        barrePaysage.setProgress(Math.max(0, Math.min(900, paysage - 100)));
+        barrePaysage.setProgress(Math.max(0, Math.min(820, paysage - 180)));
         barreMargePortrait.setProgress(Math.max(0, Math.min(200, margePortrait)));
         barreMargePaysage.setProgress(Math.max(0, Math.min(200, margePaysage)));
         barreOpacite.setProgress(Math.max(0, Math.min(100, opacite)));
@@ -231,7 +231,7 @@ public class ClavierLayout extends LinearLayout {
         barreRepetition.setOnSeekBarChangeListener(creerEcouteurParametre(texteRepetition, 150, " ms"));
         barreVitesse.setOnSeekBarChangeListener(creerEcouteurParametre(texteVitesse, 20, " ms"));
         barrePortrait.setOnSeekBarChangeListener(creerEcouteurParametre(textePortrait, 180, " dp"));
-        barrePaysage.setOnSeekBarChangeListener(creerEcouteurParametre(textePaysage, 100, " dp"));
+        barrePaysage.setOnSeekBarChangeListener(creerEcouteurParametre(textePaysage, 180, " dp"));
         barreMargePortrait.setOnSeekBarChangeListener(creerEcouteurParametre(texteMargePortrait, 0, " dp"));
         barreMargePaysage.setOnSeekBarChangeListener(creerEcouteurParametre(texteMargePaysage, 0, " dp"));
         barreOpacite.setOnSeekBarChangeListener(creerEcouteurParametre(texteOpacite, 0, " %"));
@@ -280,7 +280,7 @@ public class ClavierLayout extends LinearLayout {
         texteRepetition.setText((barreRepetition.getProgress() + 150) + " ms");
         texteVitesse.setText((barreVitesse.getProgress() + 20) + " ms");
         textePortrait.setText((barrePortrait.getProgress() + 180) + " dp");
-        textePaysage.setText((barrePaysage.getProgress() + 100) + " dp");
+        textePaysage.setText((barrePaysage.getProgress() + 180) + " dp");
         texteMargePortrait.setText(barreMargePortrait.getProgress() + " dp");
         texteMargePaysage.setText(barreMargePaysage.getProgress() + " dp");
         texteOpacite.setText(barreOpacite.getProgress() + " %");

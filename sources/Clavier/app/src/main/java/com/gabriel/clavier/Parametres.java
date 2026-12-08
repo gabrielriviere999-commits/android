@@ -21,9 +21,9 @@ public class Parametres {
     public static final int REPETITION_MAX = 1000;
     public static final int VITESSE_MIN = 20;
     public static final int VITESSE_MAX = 300;
-    public static final int PORTRAIT_MIN = 300;
+    public static final int PORTRAIT_MIN = 180;
     public static final int PORTRAIT_MAX = 1000;
-    public static final int PAYSAGE_MIN = 300;
+    public static final int PAYSAGE_MIN = 180;
     public static final int PAYSAGE_MAX = 1000;
     public static final int MARGE_MIN = 0;
     public static final int MARGE_MAX = 200;
