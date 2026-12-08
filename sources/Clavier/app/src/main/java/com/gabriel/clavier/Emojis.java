@@ -20,7 +20,8 @@ public class Emojis implements Outil {
         "⚽ Activités",
         "🚗 Voyages",
         "❤️ Symboles",
-        "🏳 Drapeaux"
+        "🏳 Drapeaux",
+        "← Flèches"
     };
     private static final String[][] EMOJIS = {
         // SMILEYS
@@ -151,6 +152,17 @@ public class Emojis implements Outil {
             "🇪🇬","🇲🇦","🇩🇿","🇹🇳","🇸🇳","🇨🇮","🇨🇲",
             "🇲🇺","🇲🇬","🇸🇨","🇰🇪","🇳🇬","🇬🇭","🇸🇦",
             "🇦🇪","🇮🇱","🇵🇸","🇶🇦","🇰🇼","🇲🇾","🇸🇬"
+        },
+        {
+            "←","→","↑","↓","↖","↗","↘",
+            "↘","↙","⇐","⇒","⇑","⇓","⇔",
+            "↔","↔","↕","↩","↪","↵","↯",
+            "↭","↭","➜","➤","➔","➝","➝",
+            "➞","➟","➠","➡","➢","➣","⬅",
+            "⬅","➡","⬆","⬇","↰","↱","↲",
+            "↳","↶","↷","⇦","⇨","⇨","⇧",
+            "⇩","⤴","⤵","⟵","⟶","⟷","⟺",
+            "⟺"
         }
     };
     public Emojis(Context contexte, OutilHost host) {
