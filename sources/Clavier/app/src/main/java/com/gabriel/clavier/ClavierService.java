@@ -47,8 +47,7 @@ OutilHost {
     public View onCreateInputView() {
         clavier = new ClavierLayout(this, this);
         clavier.setOutilListener(this);
-        // DECLARATION CENTRALE DES OUTILS :
-        // pour ajouter un nouvel outil, une seule ligne ici.
+        // Déclarer les outils
         outils.clear();
         android.content.Context contexteOutils = new android.view.ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault);
         outils.add(new PressePapiers(contexteOutils, this));
@@ -57,8 +56,11 @@ OutilHost {
         outils.add(new DiagrammeBatons(contexteOutils, this));
         outils.add(new Emojis(contexteOutils, this));
         clavier.setOutils(outils);
-        clavier.afficherPage(0);
+        // Charger la disposition AVANT d'afficher le clavier
         Parametres parametres = new Parametres(this);
+        ClavierConfig.setDisposition(parametres.getDisposition());
+        // Afficher le clavier avec la bonne disposition
+        clavier.afficherPage(0);
         delaiRepetition = parametres.getDelaiRepetition();
         intervalleRepetition = parametres.getVitesseRepetition();
         clavier.reglerRepetition(delaiRepetition, intervalleRepetition);
@@ -142,7 +144,8 @@ OutilHost {
                 parametres.getHauteurPaysage(),
                 parametres.getMargePortrait(),
                 parametres.getMargePaysage(),
-                parametres.getOpaciteFond()
+                parametres.getOpaciteFond(),
+                ClavierConfig.getDisposition()
             );
             return;
         }
@@ -150,7 +153,7 @@ OutilHost {
             try {
                 String valeurs = identifiant.substring("PARAMETRES_ENREGISTRER:".length());
                 String[] morceaux = valeurs.split(":");
-                if (morceaux.length == 7) {
+                if (morceaux.length == 8) {
                     int repetition = Integer.parseInt(morceaux[0]);
                     int vitesse = Integer.parseInt(morceaux[1]);
                     int portrait = Integer.parseInt(morceaux[2]);
@@ -158,8 +161,11 @@ OutilHost {
                     int margePortrait = Integer.parseInt(morceaux[4]);
                     int margePaysage = Integer.parseInt(morceaux[5]);
                     int opacite = Integer.parseInt(morceaux[6]);
+                    int disposition = Integer.parseInt(morceaux[7]);
                     Parametres parametres = new Parametres(this);
                     boolean resultat = parametres.enregistrer(repetition, vitesse, portrait, paysage, margePortrait, margePaysage, opacite);
+                    parametres.setDisposition(disposition);
+                    ClavierConfig.setDisposition(disposition);
                     if (resultat) {
                         delaiRepetition = parametres.getDelaiRepetition();
                         intervalleRepetition = parametres.getVitesseRepetition();
@@ -174,7 +180,8 @@ OutilHost {
                             parametres.getHauteurPaysage(),
                             parametres.getMargePortrait(),
                             parametres.getMargePaysage(),
-                            parametres.getOpaciteFond()
+                            parametres.getOpaciteFond(),
+                            ClavierConfig.getDisposition()
                         );
                     }
                 }

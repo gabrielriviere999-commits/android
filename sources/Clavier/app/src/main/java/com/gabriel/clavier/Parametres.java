@@ -101,4 +101,8 @@ public class Parametres {
         if (valeur > maximum) {return maximum;}
         return valeur;
     }
+    private static final String CLE_DISPOSITION = "disposition_lettres";
+    public static final int DISPOSITION_DEFAUT = 0;
+    public int getDisposition() {return preferences.getInt(CLE_DISPOSITION, DISPOSITION_DEFAUT);}
+    public void setDisposition(int valeur) {preferences.edit().putInt(CLE_DISPOSITION, valeur).apply();}
 }

@@ -62,6 +62,7 @@ public class ClavierLayout extends LinearLayout {
     private long delaiRepetition = Parametres.REPETITION_DEFAUT;
     private long intervalleRepetition = Parametres.VITESSE_DEFAUT;
     private View touchePopupVue;
+    private int dispositionChoisie = 0;
     private class EtatTouche {
         String action;
         String[] caracteres;
@@ -175,7 +176,8 @@ public class ClavierLayout extends LinearLayout {
     private TextView texteVitesse;
     private TextView textePortrait;
     private TextView textePaysage;
-    public void afficherParametres(int repetition, int vitesse, int portrait, int paysage, int margePortrait, int margePaysage, int opacite) {
+    public void afficherParametres(int repetition, int vitesse, int portrait, int paysage, int margePortrait, int margePaysage, int opacite, int disposition) {
+        dispositionChoisie = disposition;
         if (pageActuelle != PAGE_PARAMETRES || contenuOutil == null) {return;}
         contenuOutil.removeAllViews();
         Button enregistrer = new Button(contexte);
@@ -195,7 +197,8 @@ public class ClavierLayout extends LinearLayout {
                     int my = barreMargePaysage.getProgress();
                     int o = barreOpacite.getProgress();
                     if (outilListener != null) {
-                        outilListener.onOutilClick("PARAMETRES_ENREGISTRER:" + r + ":" + s + ":" + p + ":" + y + ":" + mp + ":" + my + ":" + o);
+                        outilListener.onOutilClick("PARAMETRES_ENREGISTRER:" + r + ":" + s + ":" + p + ":" + y
+                                                   + ":" + mp + ":" + my + ":" + o + ":" + dispositionChoisie);
                     }
                 }
             }
@@ -241,6 +244,28 @@ public class ClavierLayout extends LinearLayout {
         ajouterSectionParametre("Marge gauche / droite portrait", texteMargePortrait, barreMargePortrait);
         ajouterSectionParametre("Marge gauche / droite paysage", texteMargePaysage, barreMargePaysage);
         ajouterSectionParametre("Opacité du fond du clavier", texteOpacite, barreOpacite);
+        // --- DISPOSITION DES LETTRES (SPINNER) --- //
+        TextView titreDisposition = new TextView(contexte);
+        titreDisposition.setText("Disposition des lettres");
+        titreDisposition.setTextColor(Color.rgb(80, 170, 255));
+        titreDisposition.setTextSize(14);
+        titreDisposition.setTypeface(null, Typeface.BOLD);
+        contenuOutil.addView(titreDisposition);
+        final android.widget.Spinner spinnerDisposition = new android.widget.Spinner(contexte);
+        android.widget.ArrayAdapter<String> adaptateur = new android.widget.ArrayAdapter<String>(contexte, android.R.layout.simple_spinner_item, ClavierConfig.getNomsDispositions());
+        adaptateur.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerDisposition.setAdapter(adaptateur);
+        spinnerDisposition.setSelection(Math.max(0, Math.min(ClavierConfig.DISPOSITIONS.length - 1, disposition)));
+        contenuOutil.addView(spinnerDisposition);
+        spinnerDisposition.setOnItemSelectedListener(
+            new android.widget.AdapterView.OnItemSelectedListener() {
+                @Override
+                public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {dispositionChoisie = position;}
+                @Override
+        
+                public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+            }
+        );
     }
     private TextView creerTexteParametre() {
         TextView texte = new TextView(contexte);
@@ -686,6 +711,7 @@ public class ClavierLayout extends LinearLayout {
             else {v.setBackgroundColor(Color.TRANSPARENT);}
         }
     }
+    
     // --- FERMER LE MENU --- //
     private void fermerPopup() {
         if (popup != null) {

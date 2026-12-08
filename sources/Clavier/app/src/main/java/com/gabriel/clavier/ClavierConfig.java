@@ -70,6 +70,72 @@ public class ClavierConfig {
             p("?123",1)
         }
     };
+    // --- PAGE QWERTY --- //
+    public static final Touche[][] PAGE_QWERTY = {
+        {
+            t("1\n!","1"), t("2\n@","2"), t("3\n#","3"),
+            t("4\n$","4"), t("5\n%","5"), t("6\n^","6"),
+            t("7\n&","7"), t("8\n*","8"), t("9\n(","9"),
+            t("0\n)","0")
+        },
+        {
+            t("q","q"), t("w","w"), t("e","e"),
+            t("r","r"), t("t","t"), t("y","y"),
+            t("u","u"), t("i","i"), t("o","o"),
+            t("p","p")
+        },
+        {
+            t("a","a"), t("s","s"), t("d","d"),
+            t("f","f"), t("g","g"), t("h","h"),
+            t("j","j"), t("k","k"), t("l","l"),
+            t(";",";")
+        },
+        {
+            a("⇧","SHIFT"), a("↹","TAB"),
+            t("z","z"), t("x","x"), t("c","c"),
+            t("v","v"), t("b","b"), t("n","n"),
+            t("m","m"),
+            a("⌫","EFFACER"),
+            a("⌦","SUPPR")
+        },
+        {
+            a("CTRL","CTRL"), a("FN","FN"),
+            a("␣","ESPACE"), a("␣","ESPACE"),
+            a("⏎","ENTRÉE"), a("⏎","ENTRÉE")
+        },
+        {
+            a("←","CURSEUR_GAUCHE"), a("→","CURSEUR_DROITE"),
+            a("↑","CURSEUR_HAUT"), a("↓","CURSEUR_BAS"),
+            t(",.'",","),
+            p("?123",1)
+        }
+    };
+    // --- SYSTEME DE DISPOSITIONS --- //
+    // Une disposition = un nom + la page des lettres (page 0). Pour en ajouter une : créer la page, puis l'ajouter dans DISPOSITIONS.
+    public static class Disposition {
+        public final String nom;
+        public final Touche[][] page;
+        public Disposition(String nom, Touche[][] page) {
+            this.nom = nom;
+            this.page = page;
+        }
+    }
+    public static final Disposition[] DISPOSITIONS = {
+        new Disposition("AZERTY", PAGE_1),
+        new Disposition("QWERTY", PAGE_QWERTY)
+        // new Disposition("DVORAK", PAGE_DVORAK)   ← future extension : une seule ligne
+    };
+    private static int dispositionActuelle = 0;
+    public static int getDisposition() {return dispositionActuelle;}
+    public static void setDisposition(int index) {
+        if (index < 0 || index >= DISPOSITIONS.length) {index = 0;}
+        dispositionActuelle = index;
+    }
+    public static String[] getNomsDispositions() {
+        String[] noms = new String[DISPOSITIONS.length];
+        for (int i = 0; i < DISPOSITIONS.length; i++) {noms[i] = DISPOSITIONS[i].nom;}
+        return noms;
+    }
     // --- PAGE 2 : CHIFFRES ET SYMBOLES --- //
     public static final Touche[][] PAGE_2 = {
         {
@@ -177,7 +243,7 @@ public class ClavierConfig {
     public static final Touche[][] PAGE_8 = {};
     // --- PAGE 9 : EMOJIS --- //
     public static final Touche[][] PAGE_9 = {};
-    // --- PAGE 10 Casses --- //
+    // --- PAGE 10 TRANSFORMATIONS TEXTE (CASSE) --- //
     private static final Touche[][] PAGE_10 = {};
     // --- LISTE CENTRALE DES PAGES --- //
     public static final Touche[][][] PAGES = {
@@ -196,6 +262,7 @@ public class ClavierConfig {
     public static final int NOMBRE_PAGES = PAGES.length;
     // --- RÉCUPÉRER UNE PAGE --- //
     public static Touche[][] getPage(int numero) {
+        if (numero == 0) {return DISPOSITIONS[dispositionActuelle].page;}
         if (numero < 0 || numero >= PAGES.length) {return PAGE_1;}
         return PAGES[numero];
     }
