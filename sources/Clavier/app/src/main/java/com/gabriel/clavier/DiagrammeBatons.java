@@ -85,7 +85,7 @@ public class DiagrammeBatons implements Outil {
     @Override
     public String getIdentifiant() {return IDENTIFIANT;}
     @Override
-    public String getTitre() {return "📊 Diagramme";}
+    public String getTitre() {return "📊 bâtons";}
     @Override
     public int getNumeroPage() {return 7;}
     // --- AFFICHAGE --- //
