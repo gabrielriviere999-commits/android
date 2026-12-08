@@ -34,6 +34,7 @@ public class Transformations implements Outil {
         titre.setGravity(Gravity.CENTER);
         titre.setPadding(0, 0, 0, 15);
         contenuOutil.addView(titre);
+        afficherStatistiques(host.getSelection());
         LinearLayout ligneBoutons = new LinearLayout(contexte);
         ligneBoutons.setOrientation(LinearLayout.HORIZONTAL);
         ligneBoutons.setGravity(Gravity.CENTER);
@@ -41,6 +42,29 @@ public class Transformations implements Outil {
         ajouterBouton(ligneBoutons, "minuscules", "MINUSCULES");
         ajouterBouton(ligneBoutons, "MAJUSCULES", "MAJUSCULES");
         ajouterBouton(ligneBoutons, "iNVERSER CASSE", "INVERSER_CASSE");
+    }
+    private void afficherStatistiques(String texte) {
+        if (texte == null) {texte = "";}
+        // Nombre de caractères
+        int caracteres = texte.length();
+        // Nombre de lignes
+        int lignes = 0;
+        if (texte.length() > 0) {lignes = texte.split("\r\n|\r|\n", -1).length;}
+        // Nombre de mots
+        String texteNettoye = texte.trim();
+        int mots = 0;
+        if (texteNettoye.length() > 0) {mots = texteNettoye.split("\\s+").length;}
+        TextView statistiques = new TextView(contexte);
+        statistiques.setText(
+            "Lignes : " + lignes +
+            "     Mots : " + mots +
+            "     Caractères : " + caracteres
+        );
+        statistiques.setTextColor(Color.WHITE);
+        statistiques.setTextSize(13);
+        statistiques.setGravity(Gravity.CENTER);
+        statistiques.setPadding(2, 15, 2, 15);
+        contenuOutil.addView(statistiques, 1);
     }
     private void ajouterBouton(LinearLayout ligne, String texte, final String action) {
         Button bouton = new Button(contexte);
