@@ -203,6 +203,27 @@ public class ClavierLayout extends LinearLayout {
                 }
             }
         );
+        // --- DISPOSITION DES LETTRES (SPINNER) --- //
+        TextView titreDisposition = new TextView(contexte);
+        titreDisposition.setText("Disposition des lettres");
+        titreDisposition.setTextColor(Color.rgb(80, 170, 255));
+        titreDisposition.setTextSize(14);
+        titreDisposition.setTypeface(null, Typeface.BOLD);
+        contenuOutil.addView(titreDisposition);
+        final android.widget.Spinner spinnerDisposition = new android.widget.Spinner(contexte);
+        android.widget.ArrayAdapter<String> adaptateur = new android.widget.ArrayAdapter<String>(contexte, android.R.layout.simple_spinner_item, ClavierConfig.getNomsDispositions());
+        adaptateur.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerDisposition.setAdapter(adaptateur);
+        spinnerDisposition.setSelection(Math.max(0, Math.min(ClavierConfig.DISPOSITIONS.length - 1, disposition)));
+        contenuOutil.addView(spinnerDisposition);
+        spinnerDisposition.setOnItemSelectedListener(
+            new android.widget.AdapterView.OnItemSelectedListener() {
+                @Override
+                public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {dispositionChoisie = position;}
+                @Override
+                public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+            }
+        );
         // TEXTES
         texteRepetition = creerTexteParametre();
         texteVitesse = creerTexteParametre();
@@ -244,28 +265,6 @@ public class ClavierLayout extends LinearLayout {
         ajouterSectionParametre("Marge gauche / droite portrait", texteMargePortrait, barreMargePortrait);
         ajouterSectionParametre("Marge gauche / droite paysage", texteMargePaysage, barreMargePaysage);
         ajouterSectionParametre("Opacité du fond du clavier", texteOpacite, barreOpacite);
-        // --- DISPOSITION DES LETTRES (SPINNER) --- //
-        TextView titreDisposition = new TextView(contexte);
-        titreDisposition.setText("Disposition des lettres");
-        titreDisposition.setTextColor(Color.rgb(80, 170, 255));
-        titreDisposition.setTextSize(14);
-        titreDisposition.setTypeface(null, Typeface.BOLD);
-        contenuOutil.addView(titreDisposition);
-        final android.widget.Spinner spinnerDisposition = new android.widget.Spinner(contexte);
-        android.widget.ArrayAdapter<String> adaptateur = new android.widget.ArrayAdapter<String>(contexte, android.R.layout.simple_spinner_item, ClavierConfig.getNomsDispositions());
-        adaptateur.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerDisposition.setAdapter(adaptateur);
-        spinnerDisposition.setSelection(Math.max(0, Math.min(ClavierConfig.DISPOSITIONS.length - 1, disposition)));
-        contenuOutil.addView(spinnerDisposition);
-        spinnerDisposition.setOnItemSelectedListener(
-            new android.widget.AdapterView.OnItemSelectedListener() {
-                @Override
-                public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {dispositionChoisie = position;}
-                @Override
-        
-                public void onNothingSelected(android.widget.AdapterView<?> parent) {}
-            }
-        );
     }
     private TextView creerTexteParametre() {
         TextView texte = new TextView(contexte);
