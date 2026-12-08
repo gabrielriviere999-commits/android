@@ -97,7 +97,7 @@ public class ClavierLayout extends LinearLayout {
         this.contexte = getContext();
         this.listener = listener;
         setOrientation(LinearLayout.VERTICAL);
-        setBackgroundColor(Color.rgb(30, 30, 30));
+        setBackgroundColor(Color.rgb(0, 0, 0));
         setPadding(3, 5, 3, 5);
         afficherPage(0);
     }
@@ -315,7 +315,7 @@ public class ClavierLayout extends LinearLayout {
     public void appliquerOpaciteFond(int opacite) {
         int valeur = Math.max(0, Math.min(100, opacite));
         int alpha = (int) (255 * valeur / 100.0f);
-        setBackgroundColor(Color.argb(alpha, 30, 30, 30));
+        setBackgroundColor(Color.argb(alpha, 0, 0, 0));
     }
     // --- CREER LA BARRE D'OUTILS --- //
     private void ajouterBarreOutils() {
@@ -323,7 +323,6 @@ public class ClavierLayout extends LinearLayout {
         barreOutils.setOrientation(LinearLayout.HORIZONTAL);
         barreOutils.setGravity(Gravity.CENTER_VERTICAL);
         barreOutils.setPadding(dp(3), dp(2), dp(3), dp(5));
-        barreOutils.setBackgroundColor(Color.rgb(30, 30, 30));
         ajouterBoutonOutil("⌨", "CLAVIER");
         // Un bouton par outil déclaré.
         for (int i = 0; i < outils.size(); i++) {
@@ -352,42 +351,42 @@ public class ClavierLayout extends LinearLayout {
         }
         if (actif) {
             GradientDrawable fond = new GradientDrawable();
-            fond.setColor(Color.rgb(220, 120, 30));
+            fond.setColor(Color.argb(128, 220, 120, 30));
             fond.setCornerRadius(dp(10));
             bouton.setBackground(fond);
         }
         else {
             GradientDrawable fond = new GradientDrawable();
-            fond.setColor(Color.rgb(65, 65, 65));
+            fond.setColor(Color.argb(128, 128, 128, 128));
             fond.setCornerRadius(dp(10));
             bouton.setBackground(fond);
         }
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(36), identifiant.equals("PRESSE_PAPIERS") ? 2 : 1);
         barreOutils.addView(bouton, params);
         bouton.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                if (identifiant.equals("CLAVIER")) {
-                    afficherPage(pagePrecedenteOutil);
-                    return;
-                }
-                int destination;
-                if (identifiant.equals("PARAMETRES")) {destination = PAGE_PARAMETRES;}
-                else {
-                    Outil outil = outilIdentifiant(identifiant);
-                    if (outil == null) {return;}
-                    destination = outil.getNumeroPage();
-                }
-                if (pageActuelle == destination) {
-                    // Déjà affiché : signaler l'action au service
-                    // (permet à un outil de rafraîchir sa page).
+                public void onClick(View v) {
+                    if (identifiant.equals("CLAVIER")) {
+                        afficherPage(pagePrecedenteOutil);
+                        return;
+                    }
+                    int destination;
+                    if (identifiant.equals("PARAMETRES")) {destination = PAGE_PARAMETRES;}
+                    else {
+                        Outil outil = outilIdentifiant(identifiant);
+                        if (outil == null) {return;}
+                        destination = outil.getNumeroPage();
+                    }
+                    if (pageActuelle == destination) {
+                        // Déjà affiché : signaler l'action au service
+                        // (permet à un outil de rafraîchir sa page).
+                        if (outilListener != null) {outilListener.onOutilClick(identifiant);}
+                        return;
+                    }
+                    if (!estPageOutil(pageActuelle)) {pagePrecedenteOutil = pageActuelle;}
+                    afficherPage(destination);
                     if (outilListener != null) {outilListener.onOutilClick(identifiant);}
-                    return;
                 }
-                if (!estPageOutil(pageActuelle)) {pagePrecedenteOutil = pageActuelle;}
-                afficherPage(destination);
-                if (outilListener != null) {outilListener.onOutilClick(identifiant);}
-            }
-        });
+            });
     }
     // --- AJOUTER UNE LIGNE --- //
     private void ajouterLigne(ClavierConfig.Touche[] touches) {
@@ -416,7 +415,7 @@ public class ClavierLayout extends LinearLayout {
             bouton.setAllCaps(false);
             bouton.setPadding(0, 0, 0, 0);
             GradientDrawable fond = new GradientDrawable();
-            fond.setColor(Color.rgb(65, 65, 65));
+            fond.setColor(Color.argb(128, 128, 128, 128));
             fond.setCornerRadius(dp(20));
             bouton.setBackground(fond);
             // La touche prend toute la hauteur de sa rangée.
@@ -436,16 +435,16 @@ public class ClavierLayout extends LinearLayout {
             }
             if (type.equals(ClavierConfig.TYPE_PAGE)) {
                 bouton.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        try {
-                            int destination = Integer.parseInt(action);
-                            afficherPage(destination);
-                        } catch (Exception e) {
-                            // Destination invalide
+                        @Override
+                        public void onClick(View v) {
+                            try {
+                                int destination = Integer.parseInt(action);
+                                afficherPage(destination);
+                            } catch (Exception e) {
+                                // Destination invalide
+                            }
                         }
-                    }
-                });
+                    });
             } else {installerEvenements(bouton, label, action, type);}
         }
         // Chaque rangée partage équitablement la hauteur disponible.
@@ -456,13 +455,13 @@ public class ClavierLayout extends LinearLayout {
     private void changerCouleurTouche(View bouton, boolean active) {
         if (active) {
             GradientDrawable fond = new GradientDrawable();
-            fond.setColor(Color.rgb(30, 130, 220));
+            fond.setColor(Color.argb(128, 30, 130, 220));
             fond.setCornerRadius(dp(20));
             bouton.setBackground(fond);
         }
         else {
             GradientDrawable fond = new GradientDrawable();
-            fond.setColor(Color.rgb(65, 65, 65));
+            fond.setColor(Color.argb(128, 128, 128, 128));
             fond.setCornerRadius(dp(20));
             bouton.setBackground(fond);
         }
@@ -510,186 +509,186 @@ public class ClavierLayout extends LinearLayout {
     }
     private void installerEvenements(final Button bouton, final String label, final String action, final String type) {
         bouton.setOnTouchListener(new View.OnTouchListener() {
-            @Override
-            public boolean onTouch(View v, MotionEvent event) {
-                int actionEvent = event.getActionMasked();
-                EtatTouche etat = etatsTouches.get(bouton);
-                // NOUVEL APPUI
-                if (actionEvent == MotionEvent.ACTION_DOWN) {
-                    etat = new EtatTouche();
-                    etat.action = action;
-                    etat.caracteres = ClavierConfig.getTouchesLongues(action);
-                    etatsTouches.put(bouton, etat);
-                    changerCouleurTouche(bouton, true);
-                    // MODIFICATEURS
-                    if (estModificateur(action)) {
-                        listener.onModifierDown(action);
-                        actualiserModificateurs();
-                        return true;
-                    }
-                    // ESPACE
-                    if (action.equals("ESPACE")) {
-                        etat.dernierX = event.getX();
-                        etat.accumulationX = 0;
-                        etat.deplacementTotal = 0;
+                @Override
+                public boolean onTouch(View v, MotionEvent event) {
+                    int actionEvent = event.getActionMasked();
+                    EtatTouche etat = etatsTouches.get(bouton);
+                    // NOUVEL APPUI
+                    if (actionEvent == MotionEvent.ACTION_DOWN) {
+                        etat = new EtatTouche();
+                        etat.action = action;
+                        etat.caracteres = ClavierConfig.getTouchesLongues(action);
+                        etatsTouches.put(bouton, etat);
+                        changerCouleurTouche(bouton, true);
+                        // MODIFICATEURS
+                        if (estModificateur(action)) {
+                            listener.onModifierDown(action);
+                            actualiserModificateurs();
+                            return true;
+                        }
+                        // ESPACE
+                        if (action.equals("ESPACE")) {
+                            etat.dernierX = event.getX();
+                            etat.accumulationX = 0;
+                            etat.deplacementTotal = 0;
+                            final EtatTouche etatFinal = etat;
+                            etat.repetitionEspace = new Runnable() {
+                                @Override
+                                public void run() {
+                                    if (etatsTouches.get(bouton) == etatFinal && !etatFinal.glissement) {
+                                        listener.onKeyDown("ESPACE");
+                                        listener.onKeyUp("ESPACE");
+                                        handler.postDelayed(this, intervalleRepetition);
+                                    }
+                                }
+                            };
+                            handler.postDelayed(etat.repetitionEspace, delaiRepetition);
+                            return true;
+                        }
+                        // TOUCHES AVEC CARACTERES ALTERNATIFS
+                        if (!multitouchEnCours && etat.caracteres != null && etat.caracteres.length > 1) {
+                            final EtatTouche etatFinal = etat;
+                            etat.attenteLongue = new Runnable() {
+                                @Override
+                                public void run() {
+                                    // Vérifier qu'aucun autre popup n'est ouvert
+                                    if (ouverturePopupEnCours || popupVisible) {return;}
+                                    // Vérifier que cette touche est toujours appuyée
+                                    if (etatsTouches.get(bouton) != etatFinal) {return;}
+                                    ouverturePopupEnCours = true;
+                                    touchePopupVue = bouton;
+                                    touchePopup = action;
+                                    caracteresPopup = etatFinal.caracteres;
+                                    afficherPopup(bouton);
+                                    etatFinal.popupOuvert = popupVisible;
+                                    if (!popupVisible) {
+                                        ouverturePopupEnCours = false;
+                                        touchePopupVue = null;
+                                    }
+                                }
+                            };
+                            handler.postDelayed(etat.attenteLongue, delaiRepetition);
+                            return true;
+                        }
+                        // REPETITION DES TOUCHES NORMALES
                         final EtatTouche etatFinal = etat;
-                        etat.repetitionEspace = new Runnable() {
+                        etat.repetitionNormale = new Runnable() {
                             @Override
                             public void run() {
-                                if (etatsTouches.get(bouton) == etatFinal && !etatFinal.glissement) {
-                                    listener.onKeyDown("ESPACE");
-                                    listener.onKeyUp("ESPACE");
+                                if (etatsTouches.get(bouton) == etatFinal) {
+                                    listener.onKeyDown(action);
+                                    listener.onKeyUp(action);
+                                    etatFinal.normaleEnvoyee = true;
                                     handler.postDelayed(this, intervalleRepetition);
                                 }
                             }
                         };
-                        handler.postDelayed(etat.repetitionEspace, delaiRepetition);
+                        handler.postDelayed(etat.repetitionNormale, delaiRepetition);
                         return true;
                     }
-                    // TOUCHES AVEC CARACTERES ALTERNATIFS
-                    if (!multitouchEnCours && etat.caracteres != null && etat.caracteres.length > 1) {
-                        final EtatTouche etatFinal = etat;
-                        etat.attenteLongue = new Runnable() {
-                            @Override
-                            public void run() {
-                                // Vérifier qu'aucun autre popup n'est ouvert
-                                if (ouverturePopupEnCours || popupVisible) {return;}
-                                // Vérifier que cette touche est toujours appuyée
-                                if (etatsTouches.get(bouton) != etatFinal) {return;}
-                                ouverturePopupEnCours = true;
-                                touchePopupVue = bouton;
-                                touchePopup = action;
-                                caracteresPopup = etatFinal.caracteres;
-                                afficherPopup(bouton);
-                                etatFinal.popupOuvert = popupVisible;
-                                if (!popupVisible) {
-                                    ouverturePopupEnCours = false;
-                                    touchePopupVue = null;
+                    if (etat == null) {return true;}
+                    // DEUXIEME DOIGT : ANNULER LE POPUP
+                    if (actionEvent == MotionEvent.ACTION_POINTER_DOWN) {
+                        if (etat.attenteLongue != null) {
+                            handler.removeCallbacks(etat.attenteLongue);
+                            etat.attenteLongue = null;
+                        }
+                        if (popupVisible) {fermerPopup();}
+                        etat.popupOuvert = false;
+                        return true;
+                    }
+                    // MOUVEMENT DU DOIGT
+                    if (actionEvent == MotionEvent.ACTION_MOVE) {
+                        if (action.equals("ESPACE")) {
+                            float xActuel = event.getX();
+                            float deplacementX = xActuel - etat.dernierX;
+                            etat.dernierX = xActuel;
+                            etat.deplacementTotal += deplacementX;
+                            if (!etat.glissement) {
+                                if (Math.abs(etat.deplacementTotal) >= dp(SEUIL_DEMARRAGE_GLISSEMENT)) {
+                                    etat.glissement = true;
+                                    etat.accumulationX = etat.deplacementTotal;
+                                    if (etat.repetitionEspace != null) {handler.removeCallbacks(etat.repetitionEspace);}
+                                }
+                            } else {etat.accumulationX += deplacementX;}
+                            if (etat.glissement) {
+                                int distance = dp(DISTANCE_PAR_CARACTERE);
+                                if (distance < 1) {distance = 1;}
+                                while (etat.accumulationX <= -distance) {
+                                    listener.onKeyDown("CURSEUR_GAUCHE");
+                                    listener.onKeyUp("CURSEUR_GAUCHE");
+                                    etat.accumulationX += distance;
+                                }
+                                while (etat.accumulationX >= distance) {
+                                    listener.onKeyDown("CURSEUR_DROITE");
+                                    listener.onKeyUp("CURSEUR_DROITE");
+                                    etat.accumulationX -= distance;
                                 }
                             }
-                        };
-                        handler.postDelayed(etat.attenteLongue, delaiRepetition);
+                            return true;
+                        }
+                        if (etat.popupOuvert && touchePopupVue == bouton && popupVisible) {actualiserSelection(event);}
                         return true;
                     }
-                    // REPETITION DES TOUCHES NORMALES
-                    final EtatTouche etatFinal = etat;
-                    etat.repetitionNormale = new Runnable() {
-                        @Override
-                        public void run() {
-                            if (etatsTouches.get(bouton) == etatFinal) {
+                    // RELACHEMENT
+                    if (actionEvent == MotionEvent.ACTION_UP) {
+                        if (etat.attenteLongue != null) {handler.removeCallbacks(etat.attenteLongue);}
+                        if (etat.repetitionEspace != null) {handler.removeCallbacks(etat.repetitionEspace);}
+                        if (etat.repetitionNormale != null) {handler.removeCallbacks(etat.repetitionNormale);}
+                        // MODIFICATEURS
+                        if (estModificateur(action)) {
+                            listener.onModifierUp(action);
+                            actualiserModificateurs();
+                        }
+                        // ESPACE
+                        else if (action.equals("ESPACE")) {
+                            if (!etat.glissement && !etat.normaleEnvoyee) {
+                                listener.onKeyDown("ESPACE");
+                                listener.onKeyUp("ESPACE");
+                            }
+                            etat.accumulationX = 0;
+                            etat.deplacementTotal = 0;
+                        }
+                        // MENU DES CARACTERES ALTERNATIFS
+                        else if (etat.popupOuvert && touchePopupVue == bouton && popupVisible) {
+                            if (caractereSelectionne >= 0 && caractereSelectionne < caracteresPopup.length - 1) {
+                                String caractere = caracteresPopup[caractereSelectionne + 1];
+                                listener.onLongPress(action, caractere);
+                            }
+                            fermerPopup();
+                            touchePopupVue = null;
+                        }
+                        // TOUCHE NORMALE
+                        else {
+                            // Un clic bref : insertion au relâchement
+                            if (!etat.normaleEnvoyee) {
                                 listener.onKeyDown(action);
                                 listener.onKeyUp(action);
-                                etatFinal.normaleEnvoyee = true;
-                                handler.postDelayed(this, intervalleRepetition);
                             }
                         }
-                    };
-                    handler.postDelayed(etat.repetitionNormale, delaiRepetition);
-                    return true;
-                }
-                if (etat == null) {return true;}
-                // DEUXIEME DOIGT : ANNULER LE POPUP
-                if (actionEvent == MotionEvent.ACTION_POINTER_DOWN) {
-                    if (etat.attenteLongue != null) {
-                        handler.removeCallbacks(etat.attenteLongue);
-                        etat.attenteLongue = null;
-                    }
-                    if (popupVisible) {fermerPopup();}
-                    etat.popupOuvert = false;
-                    return true;
-                }
-                // MOUVEMENT DU DOIGT
-                if (actionEvent == MotionEvent.ACTION_MOVE) {
-                    if (action.equals("ESPACE")) {
-                        float xActuel = event.getX();
-                        float deplacementX = xActuel - etat.dernierX;
-                        etat.dernierX = xActuel;
-                        etat.deplacementTotal += deplacementX;
-                        if (!etat.glissement) {
-                            if (Math.abs(etat.deplacementTotal) >= dp(SEUIL_DEMARRAGE_GLISSEMENT)) {
-                                etat.glissement = true;
-                                etat.accumulationX = etat.deplacementTotal;
-                                if (etat.repetitionEspace != null) {handler.removeCallbacks(etat.repetitionEspace);}
-                            }
-                        } else {etat.accumulationX += deplacementX;}
-                        if (etat.glissement) {
-                            int distance = dp(DISTANCE_PAR_CARACTERE);
-                            if (distance < 1) {distance = 1;}
-                            while (etat.accumulationX <= -distance) {
-                                listener.onKeyDown("CURSEUR_GAUCHE");
-                                listener.onKeyUp("CURSEUR_GAUCHE");
-                                etat.accumulationX += distance;
-                            }
-                            while (etat.accumulationX >= distance) {
-                                listener.onKeyDown("CURSEUR_DROITE");
-                                listener.onKeyUp("CURSEUR_DROITE");
-                                etat.accumulationX -= distance;
-                            }
-                        }
+                        etatsTouches.remove(bouton);
+                        changerCouleurTouche(bouton, false);
+                        actualiserModificateurs();
                         return true;
                     }
-                    if (etat.popupOuvert && touchePopupVue == bouton && popupVisible) {actualiserSelection(event);}
-                    return true;
-                }
-                // RELACHEMENT
-                if (actionEvent == MotionEvent.ACTION_UP) {
-                    if (etat.attenteLongue != null) {handler.removeCallbacks(etat.attenteLongue);}
-                    if (etat.repetitionEspace != null) {handler.removeCallbacks(etat.repetitionEspace);}
-                    if (etat.repetitionNormale != null) {handler.removeCallbacks(etat.repetitionNormale);}
-                    // MODIFICATEURS
-                    if (estModificateur(action)) {
-                        listener.onModifierUp(action);
+                    // ANNULATION
+                    if (actionEvent == MotionEvent.ACTION_CANCEL) {
+                        if (etat.attenteLongue != null) {handler.removeCallbacks(etat.attenteLongue);}
+                        if (etat.repetitionEspace != null) {handler.removeCallbacks(etat.repetitionEspace);}
+                        if (etat.repetitionNormale != null) {handler.removeCallbacks(etat.repetitionNormale);}
+                        if (estModificateur(action)) {listener.onModifierUp(action);}
+                        if (touchePopupVue == bouton) {
+                            fermerPopup();
+                            touchePopupVue = null;
+                        }
+                        etatsTouches.remove(bouton);
+                        changerCouleurTouche(bouton, false);
                         actualiserModificateurs();
+                        return true;
                     }
-                    // ESPACE
-                    else if (action.equals("ESPACE")) {
-                        if (!etat.glissement && !etat.normaleEnvoyee) {
-                            listener.onKeyDown("ESPACE");
-                            listener.onKeyUp("ESPACE");
-                        }
-                        etat.accumulationX = 0;
-                        etat.deplacementTotal = 0;
-                    }
-                    // MENU DES CARACTERES ALTERNATIFS
-                    else if (etat.popupOuvert && touchePopupVue == bouton && popupVisible) {
-                        if (caractereSelectionne >= 0 && caractereSelectionne < caracteresPopup.length - 1) {
-                            String caractere = caracteresPopup[caractereSelectionne + 1];
-                            listener.onLongPress(action, caractere);
-                        }
-                        fermerPopup();
-                        touchePopupVue = null;
-                    }
-                    // TOUCHE NORMALE
-                    else {
-                        // Un clic bref : insertion au relâchement
-                        if (!etat.normaleEnvoyee) {
-                            listener.onKeyDown(action);
-                            listener.onKeyUp(action);
-                        }
-                    }
-                    etatsTouches.remove(bouton);
-                    changerCouleurTouche(bouton, false);
-                    actualiserModificateurs();
                     return true;
                 }
-                // ANNULATION
-                if (actionEvent == MotionEvent.ACTION_CANCEL) {
-                    if (etat.attenteLongue != null) {handler.removeCallbacks(etat.attenteLongue);}
-                    if (etat.repetitionEspace != null) {handler.removeCallbacks(etat.repetitionEspace);}
-                    if (etat.repetitionNormale != null) {handler.removeCallbacks(etat.repetitionNormale);}
-                    if (estModificateur(action)) {listener.onModifierUp(action);}
-                    if (touchePopupVue == bouton) {
-                        fermerPopup();
-                        touchePopupVue = null;
-                    }
-                    etatsTouches.remove(bouton);
-                    changerCouleurTouche(bouton, false);
-                    actualiserModificateurs();
-                    return true;
-                }
-                return true;
-            }
-        });
+            });
     }
     // --- RECONNAITRE LES MODIFICATEURS --- //
     private boolean estModificateur(String action) {return action.equals("SHIFT") || action.equals("CTRL") || action.equals("FN");}
@@ -751,7 +750,7 @@ public class ClavierLayout extends LinearLayout {
             else {v.setBackgroundColor(Color.TRANSPARENT);}
         }
     }
-    
+
     // --- FERMER LE MENU --- //
     private void fermerPopup() {
         if (popup != null) {

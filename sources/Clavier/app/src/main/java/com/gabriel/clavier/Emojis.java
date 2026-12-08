@@ -199,9 +199,9 @@ public class Emojis implements Outil {
             boutonCategorie.setAllCaps(false);
             boutonCategorie.setEllipsize(null);
             if (i == categorieActuelle) {
-                boutonCategorie.setBackgroundColor(Color.rgb(30, 120, 220));
+                boutonCategorie.setBackgroundColor(Color.argb(128, 30, 120, 220));
             } else {
-                boutonCategorie.setBackgroundColor(Color.rgb(65, 65, 65));
+                boutonCategorie.setBackgroundColor(Color.argb(128, 128, 128, 128));
             }
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(52), dp(45));
             params.setMargins(dp(2), dp(2), dp(2), dp(2));

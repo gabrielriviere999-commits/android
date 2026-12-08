@@ -52,7 +52,7 @@ public class PressePapiers implements Outil {
         effacer.setTextColor(Color.WHITE);
         effacer.setTextSize(13);
         effacer.setAllCaps(false);
-        effacer.setBackgroundColor(Color.rgb(150, 50, 50));
+        effacer.setBackgroundColor(Color.argb(128, 150, 50, 50));
         contenuOutil.addView(effacer, new LinearLayout.LayoutParams(-1, dp(42)));
         effacer.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {gererAction("PRESSE_PAPIERS_EFFACER");}
@@ -86,7 +86,7 @@ public class PressePapiers implements Outil {
         boutonTexte.setAllCaps(false);
         boutonTexte.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
         boutonTexte.setPadding(dp(8), dp(4), dp(4), dp(4));
-        boutonTexte.setBackgroundColor(Color.rgb(65, 65, 65));
+        boutonTexte.setBackgroundColor(Color.argb(128, 128, 128, 128));
         boutonTexte.setSingleLine(true);
         boutonTexte.setEllipsize(TextUtils.TruncateAt.END);
         ligne.addView(boutonTexte, new LinearLayout.LayoutParams(0, -2, 1));
@@ -100,7 +100,7 @@ public class PressePapiers implements Outil {
         boutonInfo.setTextSize(16);
         boutonInfo.setAllCaps(false);
         boutonInfo.setPadding(0, 0, 0, 0);
-        boutonInfo.setBackgroundColor(Color.rgb(70, 100, 150));
+        boutonInfo.setBackgroundColor(Color.argb(128, 70, 100, 150));
         LinearLayout.LayoutParams paramsInfo = new LinearLayout.LayoutParams(dp(38), dp(44));
         paramsInfo.setMargins(dp(3), 0, 0, 0);
         ligne.addView(boutonInfo, paramsInfo);
@@ -127,7 +127,7 @@ public class PressePapiers implements Outil {
         boutonCopier.setTextSize(16);
         boutonCopier.setAllCaps(false);
         boutonCopier.setPadding(0, 0, 0, 0);
-        boutonCopier.setBackgroundColor(Color.rgb(50, 120, 80));
+        boutonCopier.setBackgroundColor(Color.argb(128, 50, 120, 80));
         LinearLayout.LayoutParams paramsCopier = new LinearLayout.LayoutParams(dp(38), dp(44));
         paramsCopier.setMargins(dp(3), 0, 0, 0);
         ligne.addView(boutonCopier, paramsCopier);
@@ -148,7 +148,7 @@ public class PressePapiers implements Outil {
         boutonSupprimer.setTextSize(16);
         boutonSupprimer.setAllCaps(false);
         boutonSupprimer.setPadding(0, 0, 0, 0);
-        boutonSupprimer.setBackgroundColor(Color.rgb(150, 50, 50));
+        boutonSupprimer.setBackgroundColor(Color.argb(128, 150, 50, 50));
         LinearLayout.LayoutParams paramsSupprimer = new LinearLayout.LayoutParams(dp(38), dp(44));
         paramsSupprimer.setMargins(dp(3), 0, 0, 0);
         ligne.addView(boutonSupprimer, paramsSupprimer);
