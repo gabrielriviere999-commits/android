@@ -41,14 +41,18 @@ public final class DiagrammeBatons {
         contenu.setPadding(marge, dp(activity, 8), marge, dp(activity, 8));
         final EditText largeur = ajouterChamp(activity, contenu, "Largeur max des barres :", "25", InputType.TYPE_CLASS_NUMBER);
         largeur.setText(prefs.getString("maxWidth", "25"));
+        largeur.setHint("Exemple : 25");
         final EditText remplissage = ajouterChamp(activity, contenu, "Caractère de remplissage :", ".", InputType.TYPE_CLASS_TEXT);
         remplissage.setFilters(new InputFilter[] { new InputFilter.LengthFilter(1) });
         remplissage.setText(prefs.getString("barChar", "."));
+        remplissage.setHint("Exemple : .");
         final EditText fond = ajouterChamp(activity, contenu, "Caractère de fond :", " ", InputType.TYPE_CLASS_TEXT);
         fond.setFilters(new InputFilter[] { new InputFilter.LengthFilter(1) });
         fond.setText(prefs.getString("bgChar", " "));
+        fond.setHint("Exemple : espace");
         final EditText separateur = ajouterChamp(activity, contenu, "Séparateur libellé :", " ", InputType.TYPE_CLASS_TEXT);
         separateur.setText(prefs.getString("sep", " "));
+        separateur.setHint("Exemple : espace");
         final CheckBox normaliser = new CheckBox(activity);
         normaliser.setText("Normaliser");
         normaliser.setChecked(prefs.getBoolean("normalize", true));
@@ -81,6 +85,7 @@ public final class DiagrammeBatons {
                                 String bgChar = champFond.getText().toString();
                                 if (bgChar.length() == 0) {bgChar = " ";}
                                 String sep = champSeparateur.getText().toString();
+                                if (sep.length() == 0) {sep = " ";}
                                 boolean normalize = caseNormaliser.isChecked();
                                 String selection = zoneTexte.getText().subSequence(debut, fin).toString();
                                 String resultat = creerDiagramme(selection, maxWidth, barChar.charAt(0), bgChar.charAt(0), sep, normalize);
