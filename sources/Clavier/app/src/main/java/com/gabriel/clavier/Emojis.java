@@ -1,5 +1,6 @@
 package com.gabriel.clavier;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Color;
 import android.view.Gravity;
 import android.view.View;
@@ -7,12 +8,17 @@ import android.widget.Button;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import java.io.File;
+import java.io.FileInputStream;
+import org.json.JSONArray;
+import org.json.JSONObject;
 public class Emojis implements Outil {
     public static final String IDENTIFIANT = "EMOJIS";
     private final Context contexte;
     private final OutilHost host;
     private LinearLayout contenuOutil;
     private int categorieActuelle = 0;
+    private String[] personnels = new String[0];
     private static final String[] CATEGORIES = {
         "😀 Smileys",
         "🐶 Animaux",
@@ -21,7 +27,8 @@ public class Emojis implements Outil {
         "🚗 Voyages",
         "❤️ Symboles",
         "🏳 Drapeaux",
-        "← Flèches"
+        "← Flèches",
+        "📂 Personnels"
     };
     private static final String[][] EMOJIS = {
         // SMILEYS
@@ -219,26 +226,62 @@ public class Emojis implements Outil {
         titreCategorie.setGravity(Gravity.CENTER_VERTICAL);
         titreCategorie.setPadding(dp(5), dp(3), dp(5), dp(3));
         contenuOutil.addView(titreCategorie, new LinearLayout.LayoutParams(-1, dp(35)));
+        if (categorieActuelle == 8) {
+            chargerPersonnels();
+            Button importer = new Button(contexte);
+            importer.setText("📂 IMPORTER JSON");
+            importer.setAllCaps(false);
+            importer.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        Intent intent = new Intent(contexte, ChoisirFichierActivity.class);
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        contexte.startActivity(intent);
+                    }
+                });
+            contenuOutil.addView(importer);
+        }
         // GRILLE DES EMOJIS
         ajouterGrilleEmojis();
+    }
+    private void chargerPersonnels() {
+        try {
+            File fichier = new File(contexte.getFilesDir(), "emojis.json");
+            FileInputStream flux = new FileInputStream(fichier);
+            byte[] donnees = new byte[(int) fichier.length()];
+            flux.read(donnees);
+            flux.close();
+            JSONObject json = new JSONObject(new String(donnees, "UTF-8"));
+            JSONArray tableau = json.getJSONArray("emojis");
+            personnels = new String[tableau.length()];
+            for (int i = 0; i < tableau.length(); i++) {personnels[i] = tableau.getString(i);}
+        } catch (Exception e) {personnels = new String[0];}
     }
     private void ajouterGrilleEmojis() {
         int colonnes = 7;
         LinearLayout ligne = null;
-        for (int i = 0; i < EMOJIS[categorieActuelle].length; i++) {
+        String[] liste = categorieActuelle == 8 ? personnels : EMOJIS[categorieActuelle];
+        for (int i = 0; i < liste.length; i++) {
             if (i % colonnes == 0) {
                 ligne = new LinearLayout(contexte);
                 ligne.setOrientation(LinearLayout.HORIZONTAL);
                 ligne.setGravity(Gravity.CENTER);
                 contenuOutil.addView(ligne, new LinearLayout.LayoutParams(-1, dp(52)));
             }
-            final String emoji = EMOJIS[categorieActuelle][i];
+            final String emoji = liste[i];
             Button boutonEmoji = new Button(contexte);
-            boutonEmoji.setText(emoji);
-            boutonEmoji.setTextSize(25);
+            if (categorieActuelle == 8) {
+                // Aperçu court pour les textes personnels
+                String apercu = emoji.replace("\n", " ");
+                if (apercu.length() > 5) {apercu = apercu.substring(0, 5) + "…";}
+                boutonEmoji.setText(apercu);
+                boutonEmoji.setTextSize(13);
+            } else {
+                boutonEmoji.setText(emoji);
+                boutonEmoji.setTextSize(25);
+            }
             boutonEmoji.setAllCaps(false);
             boutonEmoji.setPadding(0, 0, 0, 0);
-            // boutonEmoji.setBackgroundColor(Color.rgb(55, 55, 55));
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(48), 1);
             params.setMargins(dp(1), dp(1), dp(1), dp(1));
             ligne.addView(boutonEmoji, params);
