@@ -367,7 +367,7 @@ public class ClavierLayout extends LinearLayout {
             fond.setCornerRadius(dp(10));
             bouton.setBackground(fond);
         }
-        int largeur = identifiant.equals("PRESSE_PAPIERS") ? 76 : 90;
+        int largeur = 90;
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(largeur), dp(36));
         params.setMargins(dp(1), 0, dp(1), 0);
         barreOutils.addView(bouton, params);
