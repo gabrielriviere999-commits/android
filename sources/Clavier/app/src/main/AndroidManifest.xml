@@ -1,20 +1,48 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.gabriel.clavier">
-    <application
-        android:icon="@drawable/ic_launcher"
-        android:label="Clavier avancé"
-        android:allowBackup="false">
-        <service
-            android:name=".ClavierService"
-            android:label="Clavier avancé"
-            android:permission="android.permission.BIND_INPUT_METHOD"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.view.InputMethod" />
-            </intent-filter>
-            <meta-data
-                android:name="android.view.im"
-                android:resource="@xml/method" />
-        </service>
-    </application>
+<?xml version="1.0" encoding="utf-8"?>
+<manifest
+	xmlns:android="http://schemas.android.com/apk/res/android"
+	package="com.gabriel.clavier"
+	android:versionCode="1"
+	android:versionName="1.0">
+
+	<uses-sdk
+		android:minSdkVersion="14"
+		android:targetSdkVersion="29"/>
+
+	<uses-permission
+		android:name="android.permission.RECORD_AUDIO"/>
+
+	<application
+		android:icon="@drawable/ic_launcher"
+		android:label="Clavier avancé"
+		android:allowBackup="false">
+
+		<service
+			android:name=".ClavierService"
+			android:label="Clavier avancé"
+			android:permission="android.permission.BIND_INPUT_METHOD"
+			android:exported="true">
+
+			<intent-filter>
+
+				<action
+					android:name="android.view.InputMethod"/>
+
+			</intent-filter>
+
+			<meta-data
+				android:name="android.view.im"
+				android:resource="@xml/method"/>
+
+		</service>
+
+		<activity
+			android:name=".ChoisirFichierActivity"
+			android:label="Choisir un fichier JSON"
+			android:exported="false"
+			android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+
+	</application>
+
 </manifest>
+
