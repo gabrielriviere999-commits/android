@@ -32,6 +32,7 @@ public class GestionLignes {
         menu.getMenu().add("minuscules");
         menu.getMenu().add("MAJUSCULES");
         menu.getMenu().add("iNVERSER CASSE");
+        menu.getMenu().add("Sans accents");
         menu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
                 @Override
                 public boolean onMenuItemClick(MenuItem item) {
@@ -44,6 +45,7 @@ public class GestionLignes {
                     else if (action.equals("minuscules")) {changerCasse(0);}
                     else if (action.equals("MAJUSCULES")) {changerCasse(1);}
                     else if (action.equals("iNVERSER CASSE")) {changerCasse(2);}
+                    else if (action.equals("Sans accents")) {supprimerAccentsSelection();}
                     return true;
                 }
             });
@@ -250,5 +252,32 @@ public class GestionLignes {
         }
         zoneTexte.getText().replace(debutSelection, finSelection, resultat.toString());
         zoneTexte.setSelection(debutSelection, debutSelection + resultat.length());
+    }
+    // Supprimer les accents du texte sélectionné
+    public void supprimerAccentsSelection() {
+        if (zoneTexte == null) return;
+        int debut = zoneTexte.getSelectionStart();
+        int fin = zoneTexte.getSelectionEnd();
+        if (debut < 0 || fin < 0 || debut == fin) {
+            Toast.makeText(activity, "Sélectionnez d'abord du texte", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int debutSelection = Math.min(debut, fin);
+        int finSelection = Math.max(debut, fin);
+        String texte = zoneTexte.getText().subSequence(debutSelection, finSelection).toString();
+        String resultat = supprimerAccents(texte);
+        zoneTexte.getText().replace(debutSelection, finSelection, resultat);
+        zoneTexte.setSelection(debutSelection, debutSelection + resultat.length());
+    }
+    // Conversion des caractères accentués
+    private String supprimerAccents(String texte) {
+        String normalise = java.text.Normalizer.normalize(texte, java.text.Normalizer.Form.NFD);
+        StringBuilder resultat = new StringBuilder();
+        for (int i = 0; i < normalise.length(); i++) {
+            char c = normalise.charAt(i);
+            int type = Character.getType(c);
+            if (type != Character.NON_SPACING_MARK && type != Character.COMBINING_SPACING_MARK && type != Character.ENCLOSING_MARK) {resultat.append(c);}
+        }
+        return resultat.toString();
     }
 }
