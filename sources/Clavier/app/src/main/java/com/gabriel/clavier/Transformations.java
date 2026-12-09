@@ -44,6 +44,7 @@ public class Transformations implements Outil {
         ajouterBouton(ligneBoutons, "minuscules", "MINUSCULES");
         ajouterBouton(ligneBoutons, "MAJUSCULES", "MAJUSCULES");
         ajouterBouton(ligneBoutons, "iNVERSER CASSE", "INVERSER_CASSE");
+        ajouterRemplacementEspaces(contenuOutil);
     }
     private void afficherStatistiques(String texte) {
         if (texte == null) {texte = "";}
@@ -99,6 +100,33 @@ public class Transformations implements Outil {
             else {resultat.append(caractere);}
         }
         return resultat.toString();
+    }
+    private void ajouterRemplacementEspaces(LinearLayout parent) {
+        LinearLayout ligne = new LinearLayout(contexte);
+        ligne.setOrientation(LinearLayout.HORIZONTAL);
+        ligne.setGravity(Gravity.CENTER_VERTICAL);
+        final android.widget.Spinner spinner = new android.widget.Spinner(contexte);
+        String[] caracteres = {"-", "_"};
+        android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<String>(contexte, android.R.layout.simple_spinner_item, caracteres);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinner.setAdapter(adapter);
+        ligne.addView(spinner, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        Button bouton = new Button(contexte);
+        bouton.setText("REMPLACER LES ESPACES");
+        bouton.setTextSize(12);
+        bouton.setAllCaps(false);
+        ligne.addView(bouton, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 2));
+        bouton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    String texte = host.getSelection();
+                    if (texte == null || texte.length() == 0) {return;}
+                    String caractere = spinner.getSelectedItem().toString();
+                    String resultat = texte.replace(" ", caractere);
+                    host.remplacerSelection(resultat);
+                }
+            });
+        parent.addView(ligne);
     }
     @Override
     public boolean gererAction(String action) {return IDENTIFIANT.equals(action);}
