@@ -28,7 +28,7 @@ public class Transformations implements Outil {
         contenuOutil.removeAllViews();
         afficherStatistiques(host.getSelection());
         Button actualiser = new Button(contexte);
-        actualiser.setText("🔄 ACTUALISER");
+        actualiser.setText("🔄 Actualiser");
         actualiser.setAllCaps(false);
         actualiser.setTextSize(12);
         contenuOutil.addView(actualiser);
@@ -44,7 +44,7 @@ public class Transformations implements Outil {
         ajouterBouton(ligneBoutons, "MAJUSCULES", "MAJUSCULES");
         ajouterBouton(ligneBoutons, "iNVERSER CASSE", "INVERSER_CASSE");
         ajouterRemplacementEspaces(contenuOutil);
-        ajouterBouton(ligneBoutons, "SANS ACCENTS", "SANS_ACCENTS");
+        ajouterBouton(ligneBoutons, "Sans accents", "SANS_ACCENTS");
     }
     private void afficherStatistiques(String texte) {
         if (texte == null) {texte = "";}
@@ -125,7 +125,7 @@ public class Transformations implements Outil {
         spinner.setAdapter(adapter);
         ligne.addView(spinner, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         Button bouton = new Button(contexte);
-        bouton.setText("REMPLACER LES ESPACES");
+        bouton.setText("Remplacer les espaces");
         bouton.setTextSize(12);
         bouton.setAllCaps(false);
         ligne.addView(bouton, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 2));
