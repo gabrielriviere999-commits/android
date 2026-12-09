@@ -1,20 +1,22 @@
 package com.gabriel.clavier;
+import android.content.res.Configuration;
+import android.graphics.Color;
 import android.inputmethodservice.InputMethodService;
-import android.view.View;
-import android.view.KeyEvent;
-import android.view.ViewGroup;
-import android.view.inputmethod.InputConnection;
+import android.os.Handler;
+import android.os.Build;
+import java.util.ArrayList;
+import java.util.HashMap;
 import android.view.inputmethod.ExtractedText;
 import android.view.inputmethod.ExtractedTextRequest;
+import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
 import android.view.inputmethod.InputMethodInfo;
 import android.view.inputmethod.InputMethodSubtype;
 import android.view.KeyCharacterMap;
-import android.os.Handler;
-import android.os.Build;
-import android.content.res.Configuration;
-import java.util.ArrayList;
-import java.util.HashMap;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
 public class ClavierService extends InputMethodService
 implements ClavierLayout.ClavierListener,
 ClavierLayout.OutilListener,
@@ -48,6 +50,15 @@ OutilHost {
     // --- INITIALISATION --- //
     @Override
     public boolean onEvaluateFullscreenMode() {return false;}
+    @Override
+    public void onWindowShown() {
+        super.onWindowShown();
+        if (getWindow() == null) {return;}
+        Window w = getWindow().getWindow();
+        if (w == null) {return;}
+        w.setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {w.setNavigationBarContrastEnforced(false);}
+    }
     @Override
     public View onCreateInputView() {
         instance = this;
@@ -129,10 +140,22 @@ OutilHost {
     }
     @Override
     public void remplacerSelection(String texte) {
-        if (texte == null) {return;}
+        if (texte == null) return;
         InputConnection ic = getCurrentInputConnection();
-        if (ic == null) {return;}
+        if (ic == null) return;
+        ExtractedText extrait = recupererTexte(ic);
+        int debut = -1;
+        int fin = -1;
+        if (extrait != null) {
+            debut = extrait.selectionStart;
+            fin = extrait.selectionEnd;
+        }
         ic.commitText(texte, 1);
+        // Restaurer la sélection sur le texte transformé
+        if (debut >= 0 && fin >= 0 && debut != fin && texte.length() == Math.abs(fin - debut)) {
+            int nouvelleFin = Math.min(debut, fin) + texte.length();
+            ic.setSelection(Math.min(debut, fin), nouvelleFin);
+        }
         reinitialiserSelection();
         reinitialiserVerrouillages();
         actualiserClavier();
