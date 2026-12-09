@@ -7,6 +7,8 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Locale;
 public class Transformations implements Outil {
     public static final String IDENTIFIANT = "TRANSFORMATIONS";
@@ -60,17 +62,32 @@ public class Transformations implements Outil {
         String texteNettoye = texte.trim();
         int mots = 0;
         if (texteNettoye.length() > 0) {mots = texteNettoye.split("\\s+").length;}
+        // MD5
+        String md5 = texte.length() > 0
+            ? calculerMD5(texte)
+            : "Aucun texte sélectionné";
+        // Affichage
         TextView statistiques = new TextView(contexte);
         statistiques.setText(
             "Lignes : " + lignes +
             "     Mots : " + mots +
-            "     Caractères : " + caracteres
+            "     Caractères : " + caracteres +
+            "\nMD5 : " + md5
         );
         statistiques.setTextColor(Color.WHITE);
         statistiques.setTextSize(13);
         statistiques.setGravity(Gravity.CENTER);
         statistiques.setPadding(2, 15, 2, 15);
         contenuOutil.addView(statistiques);
+    }
+    private String calculerMD5(String texte) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("MD5");
+            byte[] resultat = md.digest(texte.getBytes("UTF-8"));
+            StringBuilder hexadecimal = new StringBuilder();
+            for (byte b : resultat) {hexadecimal.append(String.format(Locale.US, "%02x", b & 0xff));}
+            return hexadecimal.toString();
+        } catch (Exception e) {return "Erreur MD5";}
     }
     private void ajouterBouton(LinearLayout ligne, String texte, final String action) {
         Button bouton = new Button(contexte);
