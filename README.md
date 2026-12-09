@@ -68,6 +68,12 @@ Dessin pleinement compatible : Android 4.3+
 Mode bulle de notification : Android 11+
 
 
+## Clavier avancé
+Un clavier (mode de saisie) avec touches Ctrl, Fn et flèches et fonctionnalités supplémentaires comme compteur de lignes, mots et caractères sélectionnés, basculer la casse, transformer en tableau CSV.
+
+Compatibilité : Android 4.0.1+
+
+
 ## Extracteur Couleur
 Permet d'extraire le code couleur à l'écran au format HEX, RGB, HSL, HSV
 Vous pouvez la lancer depuis les réglages rapides ou l'écran d'accueil.
@@ -120,6 +126,7 @@ Pour la section GAMING ACTIONS personnalisée, consulter le tableau pour défini
 https://gabrielriviere999-commits.github.io/android/applications/usage-action-clavier-bluetooth.html
 
 Compatibilité Bluetooth HID : Android 9+
+
 Compatibilité Wi-Fi : Android 4.0.1
 
 
