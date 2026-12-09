@@ -1,5 +1,6 @@
 package com.gabriel.clavier;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.view.Gravity;
 import android.view.View;
@@ -12,9 +13,11 @@ public class Transformations implements Outil {
     private Context contexte;
     private OutilHost host;
     private LinearLayout contenuOutil;
+    private SharedPreferences preferences;
     public Transformations(Context contexte, OutilHost host) {
         this.contexte = contexte;
         this.host = host;
+        preferences = contexte.getSharedPreferences("transformations_preferences", Context.MODE_PRIVATE);
     }
     @Override
     public String getIdentifiant() {return IDENTIFIANT;}
@@ -123,6 +126,7 @@ public class Transformations implements Outil {
         android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<String>(contexte, android.R.layout.simple_spinner_item, caracteres);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinner.setAdapter(adapter);
+        spinner.setSelection(preferences.getInt("separateur", 0));
         ligne.addView(spinner, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         Button bouton = new Button(contexte);
         bouton.setText("Remplacer les espaces");
@@ -132,9 +136,11 @@ public class Transformations implements Outil {
         bouton.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
+                    int position = spinner.getSelectedItemPosition();
+                    preferences.edit().putInt("separateur", position).apply();
+                    String caractere = spinner.getSelectedItem().toString();
                     String texte = host.getSelection();
                     if (texte == null || texte.length() == 0) {return;}
-                    String caractere = spinner.getSelectedItem().toString();
                     String resultat = texte.replace(" ", caractere);
                     host.remplacerSelection(resultat);
                 }
