@@ -6,7 +6,6 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 import java.util.Locale;
 public class Transformations implements Outil {
     public static final String IDENTIFIANT = "TRANSFORMATIONS";
@@ -45,6 +44,7 @@ public class Transformations implements Outil {
         ajouterBouton(ligneBoutons, "MAJUSCULES", "MAJUSCULES");
         ajouterBouton(ligneBoutons, "iNVERSER CASSE", "INVERSER_CASSE");
         ajouterRemplacementEspaces(contenuOutil);
+        ajouterBouton(ligneBoutons, "SANS ACCENTS", "SANS_ACCENTS");
     }
     private void afficherStatistiques(String texte) {
         if (texte == null) {texte = "";}
@@ -86,9 +86,22 @@ public class Transformations implements Outil {
         String texte = host.getSelection();
         if (texte == null || texte.length() == 0) {return;}
         String resultat;
-        if ("MINUSCULES".equals(action)) {resultat = texte.toLowerCase(Locale.getDefault());}
-        else if ("MAJUSCULES".equals(action)) {resultat = texte.toUpperCase(Locale.getDefault());}
-        else {resultat = inverserCasse(texte);}
+        switch (action) {
+            case "MINUSCULES":
+                resultat = texte.toLowerCase(Locale.getDefault());
+                break;
+            case "MAJUSCULES":
+                resultat = texte.toUpperCase(Locale.getDefault());
+                break;
+            case "INVERSER_CASSE":
+                resultat = inverserCasse(texte);
+                break;
+            case "SANS_ACCENTS":
+                resultat = supprimerAccents(texte);
+                break;
+            default:
+                return;
+        }
         host.remplacerSelection(resultat);
     }
     private String inverserCasse(String texte) {
@@ -127,6 +140,16 @@ public class Transformations implements Outil {
                 }
             });
         parent.addView(ligne);
+    }
+    private String supprimerAccents(String texte) {
+        String normalise = java.text.Normalizer.normalize(texte, java.text.Normalizer.Form.NFD);
+        StringBuilder resultat = new StringBuilder();
+        for (int i = 0; i < normalise.length(); i++) {
+            char c = normalise.charAt(i);
+            int type = Character.getType(c);
+            if (type != Character.NON_SPACING_MARK && type != Character.COMBINING_SPACING_MARK && type != Character.ENCLOSING_MARK) {resultat.append(c);}
+        }
+        return resultat.toString();
     }
     @Override
     public boolean gererAction(String action) {return IDENTIFIANT.equals(action);}
