@@ -225,71 +225,43 @@ public class TableauCsv {
 		}
 		return asciiTable(rows, largeur, style);
 	}
-    private static String transposerTableau(
-        String texte, String separateur,
-        int largeur, int style) {
-
-        boolean ascii = false;
-
-        // Détecter un tableau ASCII
+    private static String transposerTableau(String texte, String separateur, int largeur, int style) {
         String[] lignes = texte.split("\\r?\\n");
-
-        for (String ligne : lignes) {
-            String s = ligne.trim();
-
-            if (s.startsWith("|") ||
-                s.startsWith(":") ||
-                s.startsWith("¦") ||
-                s.startsWith("¤")) {
+        boolean ascii = false;
+        int styleOriginal = 0;
+        for (int i = 0; i < lignes.length; i++) {
+            String s = lignes[i].trim();
+            if (s.startsWith("|") || s.startsWith(":") || s.startsWith("¦") || s.startsWith("¤")) {
                 ascii = true;
                 break;
             }
         }
-
-        // Récupérer les données
+        if (ascii) {
+            if (texte.contains("¤") || texte.contains("¦")) {styleOriginal = 4;}
+            else if (texte.contains("'")) {styleOriginal = 3;}
+            else if (texte.contains("=")) {styleOriginal = 1;}
+            else if (texte.contains(".") && texte.contains(":")) {styleOriginal = 2;}
+        }
         String[][] rows;
-
         if (ascii) {
             rows = parserTableauAscii(texte);
         } else {
             rows = new String[lignes.length][];
-
             for (int i = 0; i < lignes.length; i++) {
-                rows[i] = lignes[i].split(
-                    java.util.regex.Pattern.quote(separateur), -1
-                );
+                rows[i] = lignes[i].split(java.util.regex.Pattern.quote(separateur), -1);
             }
         }
-
-        if (rows.length == 0) return "";
-
-        // Déterminer le nombre de colonnes
         int colonnes = 0;
-
-        for (String[] row : rows) {
-            if (row != null && row.length > colonnes) {
-                colonnes = row.length;
-            }
+        for (int i = 0; i < rows.length; i++) {
+            if (rows[i] != null && rows[i].length > colonnes) {colonnes = rows[i].length;}
         }
-
-        if (colonnes == 0) return "";
-
-        // Transposer
         String[][] transpose = new String[colonnes][rows.length];
-
         for (int c = 0; c < colonnes; c++) {
             for (int r = 0; r < rows.length; r++) {
-                transpose[c][r] =
-                    (rows[r] != null && c < rows[r].length)
-                    ? rows[r][c] : "";
+                transpose[c][r] = (rows[r] != null && c < rows[r].length) ? rows[r][c] : "";
             }
         }
-
-        // Reconstruire le tableau
-        if (ascii && style != 5) {
-            return asciiTable(transpose, largeur, style);
-        }
-
+        if (ascii) {return asciiTable(transpose, largeur, styleOriginal);}
         return convertirEnCsv(transpose, separateur);
     }
 	private static String asciiTable(String[][] rows, int MAX_TABLE_WIDTH, int style) {
