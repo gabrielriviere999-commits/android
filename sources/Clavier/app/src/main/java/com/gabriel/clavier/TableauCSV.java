@@ -266,30 +266,52 @@ public class TableauCSV implements Outil {
         return convertirEnCsv(lignes);
     }
     // TRANSPOSITION
+    // TRANSPOSITION
     public String transposer(String texte) {
         if (texte == null || texte.trim().length() == 0) {return "";}
         verifierParametres();
+        boolean tableauAscii = estTableauAscii(texte);
+        boolean formatCSV = !tableauAscii;
+        int styleTranspose = style;
+        // Détection du style du tableau sélectionné
+        if (tableauAscii) {
+            if (texte.contains("¤") || texte.contains("¦")) {styleTranspose = 4;}
+            else if (texte.contains("'")) {styleTranspose = 3;}
+            else if (texte.contains("=")) {styleTranspose = 1;}
+            else if (texte.contains(".") && texte.contains(":")) {styleTranspose = 2;}
+            else {styleTranspose = 0;}
+        }
+        // Lecture du tableau
         String[][] lignes;
-        if (estTableauAscii(texte)) {
-            lignes = parserTableauAscii(texte);
-        } else {
-            lignes = parserCsv(texte, separateur);
-        }
+        if (tableauAscii) {lignes = parserTableauAscii(texte);}
+        else {lignes = parserCsv(texte, separateur);}
         if (lignes.length == 0) {return "";}
+        // Déterminer le nombre de colonnes
         int nombreColonnes = 0;
-        for (int i = 0; i < lignes.length; i++) {
-            if (lignes[i] != null && lignes[i].length > nombreColonnes) {nombreColonnes = lignes[i].length;}
-        }
-        if (nombreColonnes == 0) {return "";}
-        String[][] transpose = new String[nombreColonnes][lignes.length];
-        for (int c = 0; c < nombreColonnes; c++) {
-            for (int r = 0; r < lignes.length; r++) {
-                if (lignes[r] != null && c < lignes[r].length) {transpose[c][r] = lignes[r][c];}
-                else {transpose[c][r] = "";}
+        for (int r = 0; r < lignes.length; r++) {
+            if (lignes[r] != null &&
+                lignes[r].length > nombreColonnes) {
+                nombreColonnes = lignes[r].length;
             }
         }
-        if (style == 5) {return convertirEnCsv(transpose);}
-        return creerTableauAscii(transpose, largeurMax, style);
+        if (nombreColonnes == 0) {return "";}
+        // Créer le tableau transposé
+        String[][] transpose =
+            new String[nombreColonnes][lignes.length];
+        for (int c = 0; c < nombreColonnes; c++) {
+            for (int r = 0; r < lignes.length; r++) {
+                if (lignes[r] != null &&
+                    c < lignes[r].length) {
+                    transpose[c][r] = lignes[r][c];
+                } else {
+                    transpose[c][r] = "";
+                }
+            }
+        }
+        // Conserver le format CSV
+        if (formatCSV) {return convertirEnCsv(transpose);}
+        // Conserver le style du tableau ASCII
+        return creerTableauAscii(transpose, largeurMax, styleTranspose);
     }
     // DÉTECTION TABLEAU ASCII
     private boolean estTableauAscii(String texte) {
