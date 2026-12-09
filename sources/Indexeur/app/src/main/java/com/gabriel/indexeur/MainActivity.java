@@ -266,13 +266,15 @@ public class MainActivity extends Activity {
             Document d = docs.get(i);
             String comma = (i < docs.size() - 1) ? "," : "";
             bw.write("  {title:\""
-					 + d.title
-					 + "\", url:\""
-					 + d.url
-					 + "\", content:\""
-					 + d.content
-					 + "\"}"
-					 + comma + "\n");
+                     + d.title
+                     + "\", path:\""
+                     + d.url
+                     + "\", url:\""
+                     + d.url
+                     + "\", content:\""
+                     + d.content
+                     + "\"}"
+                     + comma + "\n");
         }
         bw.write("];\n");
         bw.close();
