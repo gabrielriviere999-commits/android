@@ -58,7 +58,6 @@ public class ClavierConfig {
             a("FN","FN"),
             a("␣","ESPACE"),
             a("␣","ESPACE"),
-            a("⏎","ENTRÉE"),
             a("⏎","ENTRÉE")
         },
         {
@@ -101,7 +100,7 @@ public class ClavierConfig {
         {
             a("CTRL","CTRL"), a("FN","FN"),
             a("␣","ESPACE"), a("␣","ESPACE"),
-            a("⏎","ENTRÉE"), a("⏎","ENTRÉE")
+            a("⏎","ENTRÉE")
         },
         {
             a("←","CURSEUR_GAUCHE"), a("→","CURSEUR_DROITE"),
