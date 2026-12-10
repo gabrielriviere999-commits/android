@@ -78,7 +78,7 @@ public class Calculatrice implements Outil {
         contenuOutil.addView(ligne, paramsLigne);
         for (int i = 0; i < touches.length; i++) {
             final String touche = touches[i];
-            Button bouton = new Button(contexte);
+            final Button bouton = new Button(contexte);
             bouton.setText(touche);
             bouton.setTextSize(16);
             bouton.setTextColor(Color.WHITE);
@@ -87,13 +87,31 @@ public class Calculatrice implements Outil {
             // Empêche Android d'imposer une hauteur minimum de 48dp
             bouton.setMinHeight(0);
             bouton.setMinimumHeight(0);
+            final int couleurNormale;
             if ("=".equals(touche)) {
-                bouton.setBackgroundColor(Color.rgb(30, 120, 220));
+                couleurNormale = Color.rgb(30, 120, 220);
             } else if ("C".equals(touche)) {
-                bouton.setBackgroundColor(Color.rgb(150, 50, 50));
+                couleurNormale = Color.rgb(150, 50, 50);
             } else {
-                bouton.setBackgroundColor(Color.rgb(65, 65, 65));
+                couleurNormale = Color.rgb(65, 65, 65);
             }
+            final int couleurAppui = Color.rgb(110, 110, 110);
+            bouton.setBackgroundColor(couleurNormale);
+            bouton.setOnTouchListener(new View.OnTouchListener() {
+                    @Override
+                    public boolean onTouch(View v, android.view.MotionEvent event) {
+                        switch (event.getAction()) {
+                            case android.view.MotionEvent.ACTION_DOWN:
+                                bouton.setBackgroundColor(couleurAppui);
+                                break;
+                            case android.view.MotionEvent.ACTION_UP:
+                            case android.view.MotionEvent.ACTION_CANCEL:
+                                bouton.setBackgroundColor(couleurNormale);
+                                break;
+                        }
+                        return false;
+                    }
+                });
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
             params.setMargins(dp(2), 0, dp(2), 0);
             ligne.addView(bouton, params);
