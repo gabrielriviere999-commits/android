@@ -46,7 +46,7 @@ public class TableauCSV implements Outil {
     // --- OUTIL : IDENTITÉ --- //
     @Override public String getIdentifiant() {return IDENTIFIANT;}
     @Override public String getTitre() {return "⊞ CSV";}
-    @Override public int getNumeroPage() {return 7;}
+    @Override public int getNumeroPage() {return 8;}
     // --- OUTIL : AFFICHAGE DE LA PAGE --- //
     @Override
     public void afficherPage(LinearLayout conteneur) {

@@ -239,18 +239,18 @@ public class ClavierConfig {
         {t("7","7"), t("8","8"), t("9","9"), t("⌫","EFFACER")},
         {t(",",","), t("0","0"), t(".","."), t("⏎","ENTRÉE")}
     };
-    // --- PAGE 6 : PRESSE-PAPIERS : Contenu créé dynamiquement --- //
+    // --- PAGE 6 : PARAMÈTRES --- //
     public static final Touche[][] PAGE_6 = {};
-    // --- PAGE 7 : PARAMÈTRES : Contenu créé dynamiquement --- //
+    // --- PAGE 7 : PRESSE-PAPIERS --- //
     public static final Touche[][] PAGE_7 = {};
-    // --- PAGE 8 : TABLEAU CSV --- //
-    public static final Touche[][] PAGE_8 = {};
-    // --- PAGE 9 : DIAGRAMME BATONS --- //
+    // --- PAGE 8 TRANSFORMATIONS TEXTE (CASSE) --- //
+    private static final Touche[][] PAGE_8 = {};
+    // --- PAGE 9 : TABLEAU CSV --- //
     public static final Touche[][] PAGE_9 = {};
-    // --- PAGE 10 : EMOJIS --- //
+    // --- PAGE 10 : DIAGRAMME BATONS --- //
     public static final Touche[][] PAGE_10 = {};
-    // --- PAGE 11 TRANSFORMATIONS TEXTE (CASSE) --- //
-    private static final Touche[][] PAGE_11 = {};
+    // --- PAGE 11 : EMOJIS --- //
+    public static final Touche[][] PAGE_11 = {};    
     // --- LISTE CENTRALE DES PAGES --- //
     public static final Touche[][][] PAGES = {
         PAGE_1,

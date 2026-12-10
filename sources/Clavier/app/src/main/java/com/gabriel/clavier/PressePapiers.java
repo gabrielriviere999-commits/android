@@ -40,7 +40,7 @@ public class PressePapiers implements Outil {
     // --- OUTIL : IDENTITÉ --- //
     @Override public String getIdentifiant() {return IDENTIFIANT;}
     @Override public String getTitre() {return "📋";}
-    @Override public int getNumeroPage() {return 5;}
+    @Override public int getNumeroPage() {return 6;}
     // --- OUTIL : AFFICHAGE DE LA PAGE --- //
     @Override
     public void afficherPage(LinearLayout conteneur) {
