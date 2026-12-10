@@ -26,7 +26,7 @@ public class Transformations implements Outil {
     @Override
     public String getTitre() {return "Aa";}
     @Override
-    public int getNumeroPage() {return 7;}
+    public int getNumeroPage() {return 8;}
     @Override
     public void afficherPage(final LinearLayout contenuOutil) {
         this.contenuOutil = contenuOutil;

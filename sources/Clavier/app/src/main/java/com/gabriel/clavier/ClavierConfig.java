@@ -243,13 +243,13 @@ public class ClavierConfig {
     public static final Touche[][] PAGE_6 = {};
     // --- PAGE 7 : PRESSE-PAPIERS --- //
     public static final Touche[][] PAGE_7 = {};
-    // --- PAGE 8 TRANSFORMATIONS TEXTE (CASSE) --- //
-    private static final Touche[][] PAGE_8 = {};
-    // --- PAGE 9 : TABLEAU CSV --- //
-    public static final Touche[][] PAGE_9 = {};
-    // --- PAGE 10 : DIAGRAMME BATONS --- //
+    // --- PAGE 8 : EMOJIS --- //
+    public static final Touche[][] PAGE_8 = {};
+    // --- PAGE 9 TRANSFORMATIONS TEXTE (CASSE) --- //
+    private static final Touche[][] PAGE_9 = {};
+    // --- PAGE 10 : TABLEAU CSV --- //
     public static final Touche[][] PAGE_10 = {};
-    // --- PAGE 11 : EMOJIS --- //
+    // --- PAGE 11 : DIAGRAMME BATONS --- //
     public static final Touche[][] PAGE_11 = {};
     // --- PAGE 12 : CALCULATRICE --- //
     public static final Touche[][] PAGE_12 = {};

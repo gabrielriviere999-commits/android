@@ -222,7 +222,7 @@ public class Emojis implements Outil {
     @Override
     public String getTitre() {return "😊";}
     @Override
-    public int getNumeroPage() {return 10;}
+    public int getNumeroPage() {return 7;}
     @Override
     public void afficherPage(LinearLayout contenu) {
         contenuOutil = contenu;
