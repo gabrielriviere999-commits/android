@@ -73,6 +73,7 @@ OutilHost {
         outils.add(new TableauCSV(contexteOutils, this));
         outils.add(new DiagrammeBatons(contexteOutils, this));
         outils.add(new Emojis(contexteOutils, this));
+        outils.add(new Calculatrice(contexteOutils));
         clavier.setOutils(outils);
         // Charger la disposition AVANT d'afficher le clavier
         Parametres parametres = new Parametres(this);
