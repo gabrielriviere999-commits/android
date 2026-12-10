@@ -43,7 +43,7 @@ public class ClavierLayout extends LinearLayout {
     private Handler handler = new Handler();
     private static final int SEUIL_DEMARRAGE_GLISSEMENT = 12;
     private static final int DISTANCE_PAR_CARACTERE = 8;
-    private static final int PAGE_PARAMETRES = 5;
+    private static final int PAGE_PARAMETRES = 6;
     // Liste des outils, fournie par ClavierService.
     private ArrayList<Outil> outils = new ArrayList<Outil>();
     private PopupWindow popup;

@@ -26,7 +26,7 @@ public class Transformations implements Outil {
     @Override
     public String getTitre() {return "Aa";}
     @Override
-    public int getNumeroPage() {return 9;}
+    public int getNumeroPage() {return 10;}
     @Override
     public void afficherPage(final LinearLayout contenuOutil) {
         this.contenuOutil = contenuOutil;
@@ -76,6 +76,7 @@ public class Transformations implements Outil {
         );
         statistiques.setTextColor(Color.WHITE);
         statistiques.setTextSize(13);
+        statistiques.setTextIsSelectable(true);
         statistiques.setGravity(Gravity.CENTER);
         statistiques.setPadding(2, 15, 2, 15);
         contenuOutil.addView(statistiques);

@@ -6,6 +6,7 @@ import android.os.Handler;
 import android.os.Build;
 import java.util.ArrayList;
 import java.util.HashMap;
+import android.text.InputType;
 import android.view.inputmethod.ExtractedText;
 import android.view.inputmethod.ExtractedTextRequest;
 import android.view.inputmethod.InputConnection;
@@ -114,6 +115,17 @@ OutilHost {
         super.onStartInputView(info, restarting);
         appliquerHauteurClavier();
         appliquerMargeHorizontale();
+        // Détecter les champs numériques
+        if (info != null) {
+            int type = info.inputType & InputType.TYPE_MASK_CLASS;
+            if (type == InputType.TYPE_CLASS_NUMBER) {
+                // Afficher la page chiffres et symboles
+                clavier.afficherPage(4);
+            } else {
+                // Afficher la page AZERTY / QWERTY
+                clavier.afficherPage(0);
+            }
+        }
     }
     // APPLIQUER LA MARGE SELON L'ORIENTATION
     private void appliquerMargeHorizontale() {

@@ -232,18 +232,25 @@ public class ClavierConfig {
         { t("∥","∥"), t("∠","∠"), t("°","°"), t("′","′"), t("″","″"), t("×","×"), t("÷","÷"), t("·","·"), t("²","²"), t("³","³") },
         { p("?123",1), a("␣","ESPACE"), a("⌫","EFFACER"), a("⌦","SUPPR"), a("⏎","ENTRÉE"), p("ABC",0) }
     };
-    // --- PAGE 5 : PRESSE-PAPIERS : Contenu créé dynamiquement --- //
-    public static final Touche[][] PAGE_5 = {};
-    // --- PAGE 6 : PARAMÈTRES : Contenu créé dynamiquement --- //
+    // --- PAGE 5 : MODE PAVÉ NUMÉRIQUE --- //
+    public static final Touche[][] PAGE_5 = {
+        {t("1","1"), t("2","2"), t("3","3"), t("-","-")},
+        {t("4","4"), t("5","5"), t("6","6"), t("␣","ESPACE")},
+        {t("7","7"), t("8","8"), t("9","9"), t("⌫","EFFACER")},
+        {t(",",","), t("0","0"), t(".","."), t("⏎","ENTRÉE")}
+    };
+    // --- PAGE 6 : PRESSE-PAPIERS : Contenu créé dynamiquement --- //
     public static final Touche[][] PAGE_6 = {};
-    // --- PAGE 7 : TABLEAU CSV --- //
+    // --- PAGE 7 : PARAMÈTRES : Contenu créé dynamiquement --- //
     public static final Touche[][] PAGE_7 = {};
-    // --- PAGE 8 : DIAGRAMME BATONS --- //
+    // --- PAGE 8 : TABLEAU CSV --- //
     public static final Touche[][] PAGE_8 = {};
-    // --- PAGE 9 : EMOJIS --- //
+    // --- PAGE 9 : DIAGRAMME BATONS --- //
     public static final Touche[][] PAGE_9 = {};
-    // --- PAGE 10 TRANSFORMATIONS TEXTE (CASSE) --- //
-    private static final Touche[][] PAGE_10 = {};
+    // --- PAGE 10 : EMOJIS --- //
+    public static final Touche[][] PAGE_10 = {};
+    // --- PAGE 11 TRANSFORMATIONS TEXTE (CASSE) --- //
+    private static final Touche[][] PAGE_11 = {};
     // --- LISTE CENTRALE DES PAGES --- //
     public static final Touche[][][] PAGES = {
         PAGE_1,
@@ -255,7 +262,8 @@ public class ClavierConfig {
         PAGE_7,
         PAGE_8,
         PAGE_9,
-        PAGE_10
+        PAGE_10,
+        PAGE_11
     };
     // --- NOMBRE DE PAGES AUTOMATIQUE --- //
     public static final int NOMBRE_PAGES = PAGES.length;
