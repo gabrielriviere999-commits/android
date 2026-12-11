@@ -28,14 +28,12 @@ public class Calculatrice implements Outil {
     public void afficherPage(LinearLayout conteneur) {
         contenuOutil = conteneur;
         contenuOutil.removeAllViews();
-        // 1. Forcer la ScrollView de ClavierLayout à remplir toute la hauteur disponible
+        // Forcer la ScrollView de ClavierLayout à remplir toute la hauteur disponible
         if (contenuOutil.getParent() instanceof android.widget.ScrollView) {
             android.widget.ScrollView sv = (android.widget.ScrollView) contenuOutil.getParent();
             sv.setFillViewport(true);
             contenuOutil.setLayoutParams(new android.widget.FrameLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
         }
-        // 2. Utiliser weight = 1f pour les deux zones d'affichage
-        LinearLayout.LayoutParams paramsAffichage = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
         // Conteneur horizontal pour les deux affichages
         LinearLayout ligneAffichage = new LinearLayout(contexte);
         ligneAffichage.setOrientation(LinearLayout.HORIZONTAL);
@@ -89,11 +87,11 @@ public class Calculatrice implements Outil {
             bouton.setMinimumHeight(0);
             final int couleurNormale;
             if ("=".equals(touche)) {
-                couleurNormale = Color.rgb(30, 120, 220);
+                couleurNormale = Color.argb(128, 70, 100, 150);
             } else if ("C".equals(touche)) {
-                couleurNormale = Color.rgb(150, 50, 50);
+                couleurNormale = Color.argb(128, 150, 50, 50);
             } else {
-                couleurNormale = Color.rgb(65, 65, 65);
+                couleurNormale = Color.argb(128, 128, 128, 128);
             }
             final int couleurAppui = Color.rgb(110, 110, 110);
             bouton.setBackgroundColor(couleurNormale);

@@ -31,6 +31,7 @@ public class ClavierLayout extends LinearLayout {
     public interface OutilListener {void onOutilClick(String identifiant);}
     private OutilListener outilListener;
     private LinearLayout barreOutils;
+    private HorizontalScrollView defilementOutils;
     private ClavierListener listener;
     private Context contexte;
     private int pageActuelle = 0;
@@ -320,9 +321,9 @@ public class ClavierLayout extends LinearLayout {
     }
     // --- CREER LA BARRE D'OUTILS --- //
     private void ajouterBarreOutils() {
-        HorizontalScrollView defilement = new HorizontalScrollView(contexte);
-        defilement.setHorizontalScrollBarEnabled(false);
-        defilement.setFillViewport(false);
+        defilementOutils = new HorizontalScrollView(contexte);
+        defilementOutils.setHorizontalScrollBarEnabled(false);
+        defilementOutils.setFillViewport(false);
         barreOutils = new LinearLayout(contexte);
         barreOutils.setOrientation(LinearLayout.HORIZONTAL);
         barreOutils.setGravity(Gravity.CENTER_VERTICAL);
@@ -335,8 +336,8 @@ public class ClavierLayout extends LinearLayout {
         ajouterBoutonOutil("⌨⋯", "CHOISIR_CLAVIER");
         ajouterBoutonOutil("🎙", "DICTEE_VOCALE");
         ajouterBoutonOutil("⚙", "PARAMETRES");
-        defilement.addView(barreOutils, new HorizontalScrollView.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT));
-        addView(defilement, new LinearLayout.LayoutParams(-1, dp(43)));
+        defilementOutils.addView(barreOutils, new HorizontalScrollView.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT));
+        addView(defilementOutils, new LinearLayout.LayoutParams(-1, dp(43)));
     }
     // --- AJOUTER UN BOUTON DANS LA BARRE --- //
     private void ajouterBoutonOutil(final String texte, final String identifiant) {
@@ -371,6 +372,17 @@ public class ClavierLayout extends LinearLayout {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(largeur), dp(36));
         params.setMargins(dp(1), 0, dp(1), 0);
         barreOutils.addView(bouton, params);
+        if (actif) {
+            final Button boutonActif = bouton;
+            defilementOutils.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        int gauche = boutonActif.getLeft();
+                        int position = gauche - (defilementOutils.getWidth() - boutonActif.getWidth()) / 2;
+                        defilementOutils.scrollTo(Math.max(0, position), 0);
+                    }
+                });
+        }
         bouton.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
                     if (identifiant.equals("CLAVIER")) {
