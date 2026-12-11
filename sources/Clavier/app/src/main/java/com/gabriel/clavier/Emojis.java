@@ -340,8 +340,7 @@ public class Emojis implements Outil {
             Button boutonEmoji = new Button(contexte);
             if (categorieActuelle == 0) {
                 // Aperçu court pour les textes personnels
-                String apercu = emoji.replace("\n", " ");
-                if (apercu.length() > 5) {apercu = apercu.substring(0, 5) + "…";}
+                String apercu = emoji;
                 boutonEmoji.setText(apercu);
                 boutonEmoji.setTextSize(13);
             } else {
