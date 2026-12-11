@@ -51,6 +51,8 @@ public class ClavierLayout extends LinearLayout {
     private LinearLayout contenuPopup;
     private String[] caracteresPopup;
     private String touchePopup;
+    private float dernierDoigtX;
+    private float dernierDoigtY;
     private boolean popupVisible = false;
     private boolean ouverturePopupEnCours = false;
     private boolean multitouchEnCours = false;
@@ -539,6 +541,8 @@ public class ClavierLayout extends LinearLayout {
                     EtatTouche etat = etatsTouches.get(bouton);
                     // NOUVEL APPUI
                     if (actionEvent == MotionEvent.ACTION_DOWN) {
+                        dernierDoigtX = event.getRawX();
+                        dernierDoigtY = event.getRawY();
                         etat = new EtatTouche();
                         etat.action = action;
                         etat.caracteres = ClavierConfig.getTouchesLongues(action);
@@ -717,39 +721,56 @@ public class ClavierLayout extends LinearLayout {
     // --- RECONNAITRE LES MODIFICATEURS --- //
     private boolean estModificateur(String action) {return action.equals("SHIFT") || action.equals("CTRL") || action.equals("FN");}
     // --- AFFICHER LE MENU FLOTTANT --- //
+    private static final int COLONNES_POPUP = 6;
     private void afficherPopup(View bouton) {
         if (caracteresPopup == null) {return;}
-        contenuPopup = new LinearLayout(contexte);
-        contenuPopup.setOrientation(LinearLayout.HORIZONTAL);
-        contenuPopup.setGravity(Gravity.CENTER);
+        int nombreCaracteres = caracteresPopup.length - 1;
+        int nombreLignes = (nombreCaracteres + COLONNES_POPUP - 1) / COLONNES_POPUP;
+        LinearLayout grille = new LinearLayout(contexte);
+        grille.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable fond = new GradientDrawable();
         fond.setColor(Color.rgb(45, 45, 45));
         fond.setCornerRadius(dp(10));
         fond.setStroke(dp(1), Color.GRAY);
-        contenuPopup.setBackground(fond);
-        for (int i = 1; i < caracteresPopup.length; i++) {
-            TextView caractere = new TextView(contexte);
-            caractere.setText(caracteresPopup[i]);
-            caractere.setTextColor(Color.WHITE);
-            caractere.setTextSize(19);
-            caractere.setGravity(Gravity.CENTER);
-            caractere.setTypeface(null, Typeface.BOLD);
-            caractere.setTag(Integer.valueOf(i - 1));
-            caractere.setBackgroundColor(Color.TRANSPARENT);
-            contenuPopup.addView(caractere, new LinearLayout.LayoutParams(dp(42), dp(48)));
+        grille.setBackground(fond);
+        for (int ligne = 0; ligne < nombreLignes; ligne++) {
+            LinearLayout rangee = new LinearLayout(contexte);
+            rangee.setOrientation(LinearLayout.HORIZONTAL);
+            int debut = ligne * COLONNES_POPUP;
+            int fin = Math.min(debut + COLONNES_POPUP, nombreCaracteres);
+            for (int i = debut; i < fin; i++) {
+                TextView caractere = new TextView(contexte);
+                caractere.setText(caracteresPopup[i + 1]);
+                caractere.setTextColor(Color.WHITE);
+                caractere.setTextSize(19);
+                caractere.setGravity(Gravity.CENTER);
+                caractere.setTypeface(null, Typeface.BOLD);
+                caractere.setTag(Integer.valueOf(i));
+                caractere.setBackgroundColor(Color.TRANSPARENT);
+                rangee.addView(caractere, new LinearLayout.LayoutParams(dp(42), dp(48)));
+            }
+            grille.addView(rangee);
         }
+        contenuPopup = grille;
         popup = new PopupWindow(contenuPopup, -2, -2, false);
         popup.setTouchable(false);
         popup.setFocusable(false);
-        int[] position = new int[2];
-        bouton.getLocationOnScreen(position);
-        int largeur = dp(42) * (caracteresPopup.length - 1);
-        int x = position[0] + bouton.getWidth() / 2 - largeur / 2;
-        int y = position[1] - dp(52);
+        int largeurPopup = dp(42) * Math.min(nombreCaracteres, COLONNES_POPUP);
+        int hauteurPopup = dp(48) * nombreLignes;
+        // Centré sur le doigt.
+        int x = (int) dernierDoigtX - largeurPopup / 2;
+        // Juste au-dessus du doigt : bas du popup = doigt - petite marge.
+        int[] racine = new int[2];
+        this.getLocationOnScreen(racine);
+        int offsetY = racine[1]; // coordonnée écran du haut de la fenêtre du clavier
+        int y = (int) dernierDoigtY - offsetY - hauteurPopup - dp(4);
+        // Rester dans l'écran        
         if (x < 0) {x = 0;}
+        if (y < 0) {y = 0;}
+        if (y + hauteurPopup > getHeight()) {y = getHeight() - hauteurPopup;}
         popup.showAtLocation(this, Gravity.NO_GRAVITY, x, y);
         popupVisible = true;
-        caractereSelectionne = 0;
+        caractereSelectionne = -1; // rien de sélectionné tant que le doigt n'est pas sur un caractère
         actualiserCouleursPopup();
     }
     // --- SUIVRE LE DOIGT --- //
@@ -757,24 +778,37 @@ public class ClavierLayout extends LinearLayout {
         if (popup == null || !popupVisible || contenuPopup == null) {return;}
         int[] position = new int[2];
         contenuPopup.getLocationOnScreen(position);
-        float x = event.getRawX() - position[0];
+        float dx = event.getRawX() - position[0];
+        float dy = event.getRawY() - position[1];
         int largeur = dp(42);
-        int index = (int) (x / largeur);
-        if (index >= 0 && index < caracteresPopup.length - 1) {
-            caractereSelectionne = index;
-        } else {caractereSelectionne = -1;}
+        int hauteur = dp(48);
+        int colonne = (int) (dx / largeur);
+        int ligne = (int) (dy / hauteur);
+        int nombreCaracteres = caracteresPopup.length - 1;
+        int nombreLignes = (nombreCaracteres + COLONNES_POPUP - 1) / COLONNES_POPUP;
+        if (ligne < 0 || ligne >= nombreLignes || colonne < 0 || colonne >= COLONNES_POPUP) {
+            caractereSelectionne = -1;
+        } else {
+            int index = ligne * COLONNES_POPUP + colonne;
+            // Dernière ligne incomplète : hors grille
+            if (index >= nombreCaracteres) {caractereSelectionne = -1;}
+            else {caractereSelectionne = index;}
+        }
         actualiserCouleursPopup();
     }
     // --- COULEURS DU MENU --- //
     private void actualiserCouleursPopup() {
         if (contenuPopup == null) {return;}
-        for (int i = 0; i < contenuPopup.getChildCount(); i++) {
-            View v = contenuPopup.getChildAt(i);
-            if (i == caractereSelectionne) {v.setBackgroundColor(Color.rgb(30, 130, 220));}
-            else {v.setBackgroundColor(Color.TRANSPARENT);}
+        for (int l = 0; l < contenuPopup.getChildCount(); l++) {
+            LinearLayout rangee = (LinearLayout) contenuPopup.getChildAt(l);
+            for (int i = 0; i < rangee.getChildCount(); i++) {
+                View v = rangee.getChildAt(i);
+                int index = ((Integer) v.getTag()).intValue();
+                if (index == caractereSelectionne) {v.setBackgroundColor(Color.rgb(30, 130, 220));}
+                else {v.setBackgroundColor(Color.TRANSPARENT);}
+            }
         }
     }
-
     // --- FERMER LE MENU --- //
     private void fermerPopup() {
         if (popup != null) {
