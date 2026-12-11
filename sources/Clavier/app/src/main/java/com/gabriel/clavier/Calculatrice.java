@@ -198,6 +198,11 @@ public class Calculatrice implements Outil {
     }
     private void calculer() {
         String expression = affichageExpression.getText().toString();
+        expression = expression
+            .replace("×", "*")
+            .replace("÷", "/")
+            .replace("−", "-")
+            .replace(",", ".");
         if (expression.length() == 0) {return;}
         try {
             double resultat = new Evaluateur(expression).calculer();
