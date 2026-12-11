@@ -730,7 +730,6 @@ public class ClavierLayout extends LinearLayout {
         grille.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable fond = new GradientDrawable();
         fond.setColor(Color.rgb(45, 45, 45));
-        fond.setCornerRadius(dp(10));
         fond.setStroke(dp(1), Color.GRAY);
         grille.setBackground(fond);
         for (int ligne = 0; ligne < nombreLignes; ligne++) {
