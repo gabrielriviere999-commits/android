@@ -56,7 +56,7 @@ public class Calculatrice implements Outil {
         affichageResultat.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         affichageResultat.setSingleLine(true);
         affichageResultat.setPadding(dp(5), 0, dp(5), 0);
-        affichageResultat.setBackgroundColor(Color.rgb(35, 35, 35));
+        affichageResultat.setBackgroundColor(Color.argb(128, 64, 64, 64));
         ligneAffichage.addView(affichageResultat, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
         ajouterLigne(new String[]{"C", "⌫", "(", ")"});
         ajouterLigne(new String[]{"←", "→", "Coller"});
@@ -93,7 +93,7 @@ public class Calculatrice implements Outil {
             } else {
                 couleurNormale = Color.argb(128, 128, 128, 128);
             }
-            final int couleurAppui = Color.rgb(110, 110, 110);
+            final int couleurAppui = Color.argb(128, 200, 200, 200);
             bouton.setBackgroundColor(couleurNormale);
             bouton.setOnTouchListener(new View.OnTouchListener() {
                     @Override
