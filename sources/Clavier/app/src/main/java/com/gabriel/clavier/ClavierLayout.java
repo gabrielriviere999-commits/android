@@ -507,6 +507,20 @@ public class ClavierLayout extends LinearLayout {
             if (shift) {bouton.setText(lettre.toUpperCase());}
             else {bouton.setText(lettre.toLowerCase());}
         }
+        if (popupVisible && contenuPopup != null && caracteresPopup != null) {
+            int index = 0;
+            for (int l = 0; l < contenuPopup.getChildCount(); l++) {
+                LinearLayout rangee = (LinearLayout) contenuPopup.getChildAt(l);
+                for (int i = 0; i < rangee.getChildCount(); i++) {
+                    TextView caractere = (TextView) rangee.getChildAt(i);
+                    String texte = caracteresPopup[index + 1];
+                    if (shift) {texte = texte.toUpperCase();}
+                    else {texte = texte.toLowerCase();}
+                    caractere.setText(texte);
+                    index++;
+                }
+            }
+        }
     }
     // --- EVENEMENTS DES TOUCHES --- //
     public void reglerRepetition(long delai, long vitesse) {
@@ -739,7 +753,10 @@ public class ClavierLayout extends LinearLayout {
             int fin = Math.min(debut + COLONNES_POPUP, nombreCaracteres);
             for (int i = debut; i < fin; i++) {
                 TextView caractere = new TextView(contexte);
-                caractere.setText(caracteresPopup[i + 1]);
+                String texte = caracteresPopup[i + 1];
+                if (listener.estModifierActif("SHIFT")) {texte = texte.toUpperCase();}
+                else {texte = texte.toLowerCase();}
+                caractere.setText(texte);
                 caractere.setTextColor(Color.WHITE);
                 caractere.setTextSize(19);
                 caractere.setGravity(Gravity.CENTER);
