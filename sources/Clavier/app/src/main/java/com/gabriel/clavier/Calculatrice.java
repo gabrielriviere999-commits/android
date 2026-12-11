@@ -2,21 +2,23 @@ package com.gabriel.clavier;
 import android.content.ClipboardManager;
 import android.content.ClipData;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.EditText;
 import java.math.BigDecimal;
 public class Calculatrice implements Outil {
     public static final String IDENTIFIANT = "CALCULATRICE";
     private Context contexte;
     private LinearLayout contenuOutil;
-    private TextView affichageExpression;
+    private EditText affichageExpression;
     private TextView affichageResultat;
-    private String expression = "";
-    private int positionCurseur = 0;
+    private SharedPreferences preferences;
+    private boolean chargementEnCours = false;
     public Calculatrice(Context contexte) {this.contexte = contexte;}
     @Override
     public String getIdentifiant() {return IDENTIFIANT;}
@@ -28,6 +30,7 @@ public class Calculatrice implements Outil {
     public void afficherPage(LinearLayout conteneur) {
         contenuOutil = conteneur;
         contenuOutil.removeAllViews();
+        preferences = contexte.getSharedPreferences("calculatrice_preferences", Context.MODE_PRIVATE);
         // Forcer la ScrollView de ClavierLayout à remplir toute la hauteur disponible
         if (contenuOutil.getParent() instanceof android.widget.ScrollView) {
             android.widget.ScrollView sv = (android.widget.ScrollView) contenuOutil.getParent();
@@ -40,12 +43,25 @@ public class Calculatrice implements Outil {
         ligneAffichage.setGravity(Gravity.CENTER_VERTICAL);
         contenuOutil.addView(ligneAffichage, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         // Affichage de l'expression
-        affichageExpression = new TextView(contexte);
+        affichageExpression = new android.widget.EditText(contexte);
         affichageExpression.setTextSize(16);
-        affichageExpression.setTextIsSelectable(true);
         affichageExpression.setTextColor(Color.LTGRAY);
-        affichageExpression.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         affichageExpression.setSingleLine(true);
+        affichageExpression.setSelectAllOnFocus(false);
+        affichageExpression.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        affichageExpression.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        affichageExpression.setPadding(dp(5), 0, dp(5), 0);
+        affichageExpression.setBackgroundColor(Color.TRANSPARENT);
+        affichageExpression.addTextChangedListener(
+            new android.text.TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {sauvegarder();}
+                @Override
+                public void afterTextChanged(android.text.Editable s) {}
+            }
+        );
         ligneAffichage.addView(affichageExpression, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
         // Affichage du résultat
         affichageResultat = new TextView(contexte);
@@ -64,7 +80,13 @@ public class Calculatrice implements Outil {
         ajouterLigne(new String[]{"4", "5", "6", "*"});
         ajouterLigne(new String[]{"1", "2", "3", "-"});
         ajouterLigne(new String[]{"0", ".", "+", "="});
-        actualiserAffichage();
+        chargementEnCours = true;
+        String expression = preferences.getString("expression", "");
+        String resultat = preferences.getString("resultat", "0");
+        affichageExpression.setText(expression);
+        affichageExpression.setSelection(expression.length());
+        affichageResultat.setText(resultat);
+        chargementEnCours = false;
     }
     private void ajouterLigne(String[] touches) {
         LinearLayout ligne = new LinearLayout(contexte);
@@ -120,40 +142,41 @@ public class Calculatrice implements Outil {
         }
     }
     private void traiterTouche(String touche) {
+        int position = affichageExpression.getSelectionStart();
+        if (position < 0) {position = affichageExpression.length();}
+        String texte = affichageExpression.getText().toString();
         if ("C".equals(touche)) {
-            expression = "";
-            positionCurseur = 0;
+            texte = "";
+            position = 0;
             affichageResultat.setText("0");
         } else if ("⌫".equals(touche)) {
-            if (positionCurseur > 0) {
-                expression = expression.substring(0, positionCurseur - 1) + expression.substring(positionCurseur);
-                positionCurseur--;
+            if (position > 0) {
+                texte = texte.substring(0, position - 1) + texte.substring(position);
+                position--;
             }
         } else if ("←".equals(touche)) {
-            if (positionCurseur > 0) {positionCurseur--;}
+            if (position > 0) {position--;}
         } else if ("→".equals(touche)) {
-            if (positionCurseur < expression.length()) {positionCurseur++;}
+            if (position < texte.length()) {position++;}
         } else if ("Coller".equals(touche)) {
             collerCalcul();
+            return;
         } else if ("=".equals(touche)) {
             calculer();
             return;
         } else {
-            String caractere = touche;
-            if (expression.length() < 200) {
-                expression = expression.substring(0, positionCurseur)
-                    + caractere
-                    + expression.substring(positionCurseur);
-                positionCurseur += caractere.length();
+            if (texte.length() < 200) {
+                texte = texte.substring(0, position) + touche + texte.substring(position);
+                position += touche.length();
             }
         }
+        affichageExpression.setText(texte);
+        affichageExpression.setSelection(position);
         actualiserAffichage();
+        sauvegarder();
     }
     private void actualiserAffichage() {
-        String avant = expression.substring(0, positionCurseur);
-        String apres = expression.substring(positionCurseur);
-        affichageExpression.setText(avant + "|" + apres);
-        if (expression.length() == 0) {affichageResultat.setText("0");}
+        if (affichageExpression.length() == 0) {affichageResultat.setText("0");}
     }
     private void collerCalcul() {
         ClipboardManager pressePapiers = (ClipboardManager) contexte.getSystemService(Context.CLIPBOARD_SERVICE);
@@ -162,50 +185,36 @@ public class Calculatrice implements Outil {
         if (clip == null || clip.getItemCount() == 0) {return;}
         CharSequence contenu = clip.getItemAt(0).coerceToText(contexte);
         if (contenu == null) {return;}
-        String texte = contenu.toString();
-        // Adapter les symboles de la calculatrice.
-        texte = texte.replace("×", "*");
-        texte = texte.replace("÷", "/");
-        texte = texte.replace("−", "-");
-        texte = texte.replace(",", ".");
-        // Ne conserver que les caractères utilisables.
-        StringBuilder valide = new StringBuilder();
-        for (int i = 0; i < texte.length(); i++) {
-            char c = texte.charAt(i);
-            if ((c >= '0' && c <= '9')
-                || c == '.'
-                || c == '+'
-                || c == '-'
-                || c == '*'
-                || c == '/'
-                || c == '('
-                || c == ')'
-                || Character.isWhitespace(c)) {
-                valide.append(c);
-            }
-        }
-        String ajout = valide.toString();
-        if (ajout.length() == 0) {return;}
-        if (expression.length() + ajout.length() > 200) {return;}
-        expression = expression.substring(0, positionCurseur)
-            + ajout
-            + expression.substring(positionCurseur);
-        positionCurseur += ajout.length();
+        int position = affichageExpression.getSelectionStart();
+        if (position < 0) {position = affichageExpression.length();}
+        String expression = affichageExpression.getText().toString();
+        String ajout = contenu.toString();
+        expression = expression.substring(0, position) + ajout + expression.substring(position);
+        affichageExpression.setText(expression);
+        int nouvellePosition = position + ajout.length();
+        affichageExpression.setSelection(Math.min(nouvellePosition, affichageExpression.length()));
         actualiserAffichage();
+        sauvegarder();
     }
     private void calculer() {
+        String expression = affichageExpression.getText().toString();
         if (expression.length() == 0) {return;}
         try {
             double resultat = new Evaluateur(expression).calculer();
             if (Double.isNaN(resultat) || Double.isInfinite(resultat)) {throw new Exception();}
-            String valeur = BigDecimal.valueOf(resultat)
-                .stripTrailingZeros()
-                .toPlainString();
+            String valeur = BigDecimal.valueOf(resultat).stripTrailingZeros().toPlainString();
             affichageResultat.setText(valeur);
-            expression = valeur;
-            positionCurseur = expression.length();
-            actualiserAffichage();
+            affichageExpression.setText(valeur);
+            affichageExpression.setSelection(valeur.length());
         } catch (Exception e) {affichageResultat.setText("Erreur");}
+    }
+    // --- SAUVEGARDE DE L'EXPRESSION ET DU RÉSULTAT --- //
+    private void sauvegarder() {
+        if (preferences == null || chargementEnCours || affichageExpression == null || affichageResultat == null) {return;}
+        preferences.edit()
+            .putString("expression", affichageExpression.getText().toString())
+            .putString("resultat", affichageResultat.getText().toString())
+            .apply();
     }
     // --- ÉVALUATEUR DES OPÉRATIONS --- //
     private static class Evaluateur {
