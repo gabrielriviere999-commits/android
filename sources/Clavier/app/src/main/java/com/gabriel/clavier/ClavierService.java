@@ -54,11 +54,12 @@ OutilHost {
     @Override
     public void onWindowShown() {
         super.onWindowShown();
+        if (Build.VERSION.SDK_INT < 21) {return;}
         if (getWindow() == null) {return;}
         Window w = getWindow().getWindow();
         if (w == null) {return;}
         w.setNavigationBarColor(Color.TRANSPARENT);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {w.setNavigationBarContrastEnforced(false);}
+        if (Build.VERSION.SDK_INT >= 29) {w.setNavigationBarContrastEnforced(false);}
     }
     @Override
     public View onCreateInputView() {
