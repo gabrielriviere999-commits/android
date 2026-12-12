@@ -224,21 +224,6 @@ public class Calculatrice implements Outil {
         actualiserAffichage();
         sauvegarder();
     }
-    private void actualiserResultatDirect() {
-        if (affichageResultatDirect == null || affichageExpression == null) {return;}
-        if (chargementEnCours) {return;}
-        String expression = affichageExpression.getText().toString();
-        if (expression.trim().length() == 0) {
-            affichageResultatDirect.setText("—");
-            return;
-        }
-        try {
-            expression = convertirExpression(expression);
-            double resultat = new Evaluateur(expression, radians).calculer();
-            if (Double.isNaN(resultat) || Double.isInfinite(resultat)) {throw new Exception();}
-            affichageResultatDirect.setText(formater(resultat));
-        } catch (Exception e) {affichageResultatDirect.setText("…");}
-    }
     private String convertirExpression(String expression) {
         expression = expression
             .replace("×", "*")
@@ -282,6 +267,21 @@ public class Calculatrice implements Outil {
             }
         }
         return resultatExpression.toString();
+    }
+    private void actualiserResultatDirect() {
+        if (affichageResultatDirect == null || affichageExpression == null) {return;}
+        if (chargementEnCours) {return;}
+        String expression = affichageExpression.getText().toString();
+        if (expression.trim().length() == 0) {
+            affichageResultatDirect.setText("—");
+            return;
+        }
+        try {
+            expression = convertirExpression(expression);
+            double resultat = new Evaluateur(expression, radians).calculer();
+            if (Double.isNaN(resultat) || Double.isInfinite(resultat)) {throw new Exception();}
+            affichageResultatDirect.setText(formater(resultat));
+        } catch (Exception e) {affichageResultatDirect.setText("…");}
     }
     private void calculer() {
         String expression = convertirExpression(affichageExpression.getText().toString());
