@@ -16,6 +16,7 @@ public class Calculatrice implements Outil {
     private Context contexte;
     private LinearLayout contenuOutil;
     private EditText affichageExpression;
+    private TextView affichageResultatDirect;
     private TextView affichageResultat;
     private SharedPreferences preferences;
     private boolean chargementEnCours = false;
@@ -62,10 +63,23 @@ public class Calculatrice implements Outil {
                 @Override
                 public void onTextChanged(CharSequence s, int start, int before, int count) {sauvegarder();}
                 @Override
-                public void afterTextChanged(android.text.Editable s) {}
+                public void afterTextChanged(android.text.Editable s) {
+                    actualiserResultatDirect();
+                }
             }
         );
         ligneAffichage.addView(affichageExpression, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+        // Résultat calculé en temps réel
+        affichageResultatDirect = new TextView(contexte);
+        affichageResultatDirect.setText("—");
+        affichageResultatDirect.setTextSize(16);
+        affichageResultatDirect.setTextIsSelectable(true);
+        affichageResultatDirect.setTextColor(Color.GREEN);
+        affichageResultatDirect.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        affichageResultatDirect.setSingleLine(true);
+        affichageResultatDirect.setPadding(dp(5), 0, dp(5), 0);
+        affichageResultatDirect.setBackgroundColor(Color.argb(128, 40, 80, 40));
+        ligneAffichage.addView(affichageResultatDirect, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
         // Affichage du résultat
         affichageResultat = new TextView(contexte);
         affichageResultat.setText("0");
@@ -90,6 +104,7 @@ public class Calculatrice implements Outil {
         affichageExpression.setSelection(expression.length());
         affichageResultat.setText(resultat);
         chargementEnCours = false;
+        actualiserResultatDirect();
     }
     private void ajouterLigne(String[] touches) {
         LinearLayout ligne = new LinearLayout(contexte);
@@ -209,8 +224,22 @@ public class Calculatrice implements Outil {
         actualiserAffichage();
         sauvegarder();
     }
-    private void calculer() {
+    private void actualiserResultatDirect() {
+        if (affichageResultatDirect == null || affichageExpression == null) {return;}
+        if (chargementEnCours) {return;}
         String expression = affichageExpression.getText().toString();
+        if (expression.trim().length() == 0) {
+            affichageResultatDirect.setText("—");
+            return;
+        }
+        try {
+            expression = convertirExpression(expression);
+            double resultat = new Evaluateur(expression, radians).calculer();
+            if (Double.isNaN(resultat) || Double.isInfinite(resultat)) {throw new Exception();}
+            affichageResultatDirect.setText(formater(resultat));
+        } catch (Exception e) {affichageResultatDirect.setText("…");}
+    }
+    private String convertirExpression(String expression) {
         expression = expression
             .replace("×", "*")
             .replace("÷", "/")
@@ -218,7 +247,6 @@ public class Calculatrice implements Outil {
             .replace(",", ".")
             .replace("√", "sqrt")
             .replace("π", "pi");
-        // Conversion des exposants à plusieurs chiffres et négatifs
         StringBuilder resultatExpression = new StringBuilder();
         boolean dansExposant = false;
         for (int i = 0; i < expression.length(); i++) {
@@ -253,7 +281,10 @@ public class Calculatrice implements Outil {
                 dansExposant = false;
             }
         }
-        expression = resultatExpression.toString();
+        return resultatExpression.toString();
+    }
+    private void calculer() {
+        String expression = convertirExpression(affichageExpression.getText().toString());
         if (expression.length() == 0) {return;}
         try {
             double resultat = new Evaluateur(expression, radians).calculer();
@@ -438,6 +469,8 @@ public class Calculatrice implements Outil {
     public void nettoyer() {
         contenuOutil = null;
         affichageExpression = null;
+        affichageResultatDirect = null;
+        boutonAngle = null;
         affichageResultat = null;
     }
 }
