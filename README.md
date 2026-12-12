@@ -64,7 +64,9 @@ Notes :
 - La taille de police suit les réglages du système.
 
 Compatibilité : Android 4.0.1+
+
 Dessin pleinement compatible : Android 4.3+
+
 Mode bulle de notification : Android 11+
 
 
