@@ -234,6 +234,7 @@ public class Calculatrice implements Outil {
             .replace("π", "pi");
         StringBuilder resultatExpression = new StringBuilder();
         boolean dansExposant = false;
+        boolean dansParenthesesExposant = false;
         for (int i = 0; i < expression.length(); i++) {
             char c = expression.charAt(i);
             char chiffre = '\0';
@@ -249,21 +250,30 @@ public class Calculatrice implements Outil {
                 case '⁸': chiffre = '8'; break;
                 case '⁹': chiffre = '9'; break;
             }
-            if (chiffre != '\0') {
-                if (!dansExposant) {
+            if (c == '⁽') {
+                resultatExpression.append("^(");
+                dansExposant = true;
+                dansParenthesesExposant = true;
+            } else if (c == '⁾') {
+                resultatExpression.append(")");
+                dansExposant = false;
+                dansParenthesesExposant = false;
+            } else if (chiffre != '\0') {
+                if (!dansExposant && !dansParenthesesExposant) {
                     resultatExpression.append("^");
                     dansExposant = true;
                 }
                 resultatExpression.append(chiffre);
-            } else if (c == '⁻') {
-                if (!dansExposant) {
+            } else if (c == '⁺' || c == '⁻') {
+                if (!dansExposant && !dansParenthesesExposant) {
                     resultatExpression.append("^");
                     dansExposant = true;
                 }
-                resultatExpression.append("-");
+                if (c == '⁺') resultatExpression.append("+");
+                if (c == '⁻') resultatExpression.append("-");
             } else {
                 resultatExpression.append(c);
-                dansExposant = false;
+                if (!dansParenthesesExposant) {dansExposant = false;}
             }
         }
         return resultatExpression.toString();
