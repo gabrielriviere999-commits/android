@@ -203,15 +203,52 @@ public class Calculatrice implements Outil {
             .replace("÷", "/")
             .replace("−", "-")
             .replace(",", ".");
+        // Conversion des exposants à plusieurs chiffres et négatifs
+        StringBuilder resultatExpression = new StringBuilder();
+        boolean dansExposant = false;
+        for (int i = 0; i < expression.length(); i++) {
+            char c = expression.charAt(i);
+            char chiffre = '\0';
+            switch (c) {
+                case '⁰': chiffre = '0'; break;
+                case '¹': chiffre = '1'; break;
+                case '²': chiffre = '2'; break;
+                case '³': chiffre = '3'; break;
+                case '⁴': chiffre = '4'; break;
+                case '⁵': chiffre = '5'; break;
+                case '⁶': chiffre = '6'; break;
+                case '⁷': chiffre = '7'; break;
+                case '⁸': chiffre = '8'; break;
+                case '⁹': chiffre = '9'; break;
+            }
+            if (chiffre != '\0') {
+                if (!dansExposant) {
+                    resultatExpression.append("^");
+                    dansExposant = true;
+                }
+                resultatExpression.append(chiffre);
+            } else if (c == '⁻') {
+                if (!dansExposant) {
+                    resultatExpression.append("^");
+                    dansExposant = true;
+                }
+                resultatExpression.append("-");
+            } else {
+                resultatExpression.append(c);
+                dansExposant = false;
+            }
+        }
+        expression = resultatExpression.toString();
         if (expression.length() == 0) {return;}
         try {
             double resultat = new Evaluateur(expression).calculer();
             if (Double.isNaN(resultat) || Double.isInfinite(resultat)) {throw new Exception();}
-            String valeur = BigDecimal.valueOf(resultat).stripTrailingZeros().toPlainString();
+            String valeur = formater(resultat);
             affichageResultat.setText(valeur);
             affichageExpression.setText(valeur);
             affichageExpression.setSelection(valeur.length());
         } catch (Exception e) {affichageResultat.setText("Erreur");}
+        sauvegarder();
     }
     // --- SAUVEGARDE DE L'EXPRESSION ET DU RÉSULTAT --- //
     private void sauvegarder() {
@@ -232,43 +269,117 @@ public class Calculatrice implements Outil {
             if (position != texte.length()) {throw new IllegalArgumentException();}
             return resultat;
         }
+        // + et -
         private double expression() {
             double resultat = terme();
             while (true) {
                 espaces();
-                if (accepter('+')) {
-                    resultat += terme();
-                } else if (accepter('-')) {
-                    resultat -= terme();
-                } else {
-                    return resultat;
-                }
+                if (accepter('+')) {resultat += terme();}
+                else if (accepter('-')) {resultat -= terme();}
+                else {return resultat;}
             }
         }
+        // * / %
         private double terme() {
-            double resultat = facteur();
+            double resultat = unaire();
             while (true) {
                 espaces();
-                if (accepter('*')) {
-                    resultat *= facteur();
-                } else if (accepter('/')) {
-                    double diviseur = facteur();
+                if (accepter('*')) {resultat *= unaire();}
+                else if (accepter('/')) {
+                    double diviseur = unaire();
                     if (diviseur == 0) {throw new ArithmeticException();}
                     resultat /= diviseur;
-                } else {return resultat;}
+                } else if (accepter('%')) {resultat %= unaire();}
+                else {return resultat;}
             }
         }
+        // ^ (puissance, droite-associative : 2^3^2 = 512)
+        private double unaire() {
+            espaces();
+            if (accepter('+')) {return unaire();}
+            if (accepter('-')) {return -unaire();}
+            double base = puissance();
+            espaces();
+            if (accepter('^')) {return Math.pow(base, unaire());}
+            return base;
+        }
+        private double puissance() {
+            double resultat = facteur();
+            // Multiplication implicite : 2(3+4), (1+2)(3), 2pi
+            espaces();
+            if (position < texte.length() && (texte.charAt(position) == '(' || estLettre(texte.charAt(position)))) {
+                return resultat * facteur();
+            }
+            return resultat;
+        }
+        // fonctions, constantes, nombres, parenthèses, factorielle, pourcentage
         private double facteur() {
             espaces();
-            if (accepter('+')) {return facteur();}
-            if (accepter('-')) {return -facteur();}
             if (accepter('(')) {
                 double resultat = expression();
                 espaces();
                 if (!accepter(')')) {throw new IllegalArgumentException();}
-                return resultat;
+                return appliquerSuffixes(resultat);
             }
-            return nombre();
+            if (estLettre(texteActuel())) {return appliquerSuffixes(mot());}
+            return appliquerSuffixes(nombre());
+        }
+        // gère "sin", "cos", "sqrt", "pi", "e", "log"...
+        private double mot() {
+            int debut = position;
+            while (estLettre(texteActuel())) {position++;}
+            String mot = texte.substring(debut, position).toLowerCase();
+            espaces();
+            if (mot.equals("pi")) {return Math.PI;}
+            if (mot.equals("e")) {return Math.E;}
+            if (mot.equals("racine") || mot.equals("sqrt")) {return Math.sqrt(arg());}
+            double arg = arg();
+            switch (mot) {
+                case "sin": return Math.sin(Math.toRadians(arg));
+                case "cos": return Math.cos(Math.toRadians(arg));
+                case "tan": return Math.tan(Math.toRadians(arg));
+                case "asin": return Math.toDegrees(Math.asin(arg));
+                case "acos": return Math.toDegrees(Math.acos(arg));
+                case "atan": return Math.toDegrees(Math.atan(arg));
+                case "ln": return Math.log(arg);
+                case "log": return Math.log10(arg);
+                case "abs": return Math.abs(arg);
+                case "exp": return Math.exp(arg);
+                case "round": return Math.round(arg);
+                case "floor": return Math.floor(arg);
+                case "ceil": return Math.ceil(arg);
+                case "min": return Math.min(arg, argSuite());
+                case "max": return Math.max(arg, argSuite());
+                default: throw new IllegalArgumentException();
+            }
+        }
+        private double arg() {
+            espaces();
+            if (accepter('(')) {
+                double v = expression();
+                espaces();
+                if (!accepter(')')) {throw new IllegalArgumentException();}
+                return v;
+            }
+            return unaire();
+        }
+        private double argSuite() {
+            espaces();
+            if (accepter(',')) {return arg();}
+            throw new IllegalArgumentException();
+        }
+        // ! (factorielle) et % (pourcentage : 50% = 0.5)
+        private double appliquerSuffixes(double valeur) {
+            while (true) {
+                espaces();
+                if (accepter('!')) {
+                    if (valeur < 0 || valeur != Math.floor(valeur) || valeur > 170) {throw new IllegalArgumentException();}
+                    double f = 1;
+                    for (int i = 2; i <= (int) valeur; i++) {f *= i;}
+                    valeur = f;
+                } else if (accepter('%')) {valeur /= 100;}
+                else {return valeur;}
+            }
         }
         private double nombre() {
             espaces();
@@ -277,25 +388,18 @@ public class Calculatrice implements Outil {
             boolean chiffre = false;
             while (position < texte.length()) {
                 char c = texte.charAt(position);
-                if (c >= '0' && c <= '9') {
-                    chiffre = true;
-                    position++;
-                } else if (c == '.' && !point) {
-                    point = true;
-                    position++;
-                } else {
-                    break;
-                }
+                if (c >= '0' && c <= '9') {chiffre = true; position++;}
+                else if (c == '.' && !point) {point = true; position++;}
+                else {break;}
             }
             if (!chiffre) {throw new IllegalArgumentException();}
             return Double.parseDouble(texte.substring(debut, position));
         }
+        private boolean estLettre(char c) {return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');}
+        private char texteActuel() {return position < texte.length() ? texte.charAt(position) : '\0';}
         private boolean accepter(char c) {
             espaces();
-            if (position < texte.length() && texte.charAt(position) == c) {
-                position++;
-                return true;
-            }
+            if (texteActuel() == c) {position++; return true;}
             return false;
         }
         private void espaces() {
@@ -303,6 +407,12 @@ public class Calculatrice implements Outil {
         }
     }
     private int dp(int valeur) {return (int) (valeur * contexte.getResources().getDisplayMetrics().density + 0.5f);}
+    private String formater(double valeur) {
+        BigDecimal bd = new BigDecimal(valeur)
+            .round(new java.math.MathContext(12, java.math.RoundingMode.HALF_EVEN))
+            .stripTrailingZeros();
+        return bd.toPlainString();
+    }
     @Override
     public boolean gererAction(String action) {return false;}
     @Override
