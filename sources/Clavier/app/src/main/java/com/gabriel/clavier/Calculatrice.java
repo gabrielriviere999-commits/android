@@ -19,6 +19,8 @@ public class Calculatrice implements Outil {
     private TextView affichageResultat;
     private SharedPreferences preferences;
     private boolean chargementEnCours = false;
+    private boolean radians = false;
+    private Button boutonAngle;
     public Calculatrice(Context contexte) {this.contexte = contexte;}
     @Override
     public String getIdentifiant() {return IDENTIFIANT;}
@@ -31,6 +33,7 @@ public class Calculatrice implements Outil {
         contenuOutil = conteneur;
         contenuOutil.removeAllViews();
         preferences = contexte.getSharedPreferences("calculatrice_preferences", Context.MODE_PRIVATE);
+        radians = preferences.getBoolean("radians", false);
         // Forcer la ScrollView de ClavierLayout à remplir toute la hauteur disponible
         if (contenuOutil.getParent() instanceof android.widget.ScrollView) {
             android.widget.ScrollView sv = (android.widget.ScrollView) contenuOutil.getParent();
@@ -75,7 +78,7 @@ public class Calculatrice implements Outil {
         affichageResultat.setBackgroundColor(Color.argb(128, 64, 64, 64));
         ligneAffichage.addView(affichageResultat, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
         ajouterLigne(new String[]{"C", "⌫", "(", ")"});
-        ajouterLigne(new String[]{"←", "→", "Coller"});
+        ajouterLigne(new String[]{"DEG", "^", "←", "→", "Coller"});
         ajouterLigne(new String[]{"7", "8", "9", "/"});
         ajouterLigne(new String[]{"4", "5", "6", "*"});
         ajouterLigne(new String[]{"1", "2", "3", "-"});
@@ -100,6 +103,10 @@ public class Calculatrice implements Outil {
             final String touche = touches[i];
             final Button bouton = new Button(contexte);
             bouton.setText(touche);
+            if ("DEG".equals(touche)) {
+                boutonAngle = bouton;
+                bouton.setText(radians ? "RAD" : "DEG");
+            }
             bouton.setTextSize(16);
             bouton.setTextColor(Color.WHITE);
             bouton.setAllCaps(false);
@@ -145,6 +152,12 @@ public class Calculatrice implements Outil {
         int position = affichageExpression.getSelectionStart();
         if (position < 0) {position = affichageExpression.length();}
         String texte = affichageExpression.getText().toString();
+        if ("DEG".equals(touche) || "RAD".equals(touche)) {
+        radians = !radians;
+            if (boutonAngle != null) {boutonAngle.setText(radians ? "RAD" : "DEG");}
+            preferences.edit().putBoolean("radians", radians).apply();
+            return;
+        }
         if ("C".equals(touche)) {
             texte = "";
             position = 0;
@@ -202,7 +215,9 @@ public class Calculatrice implements Outil {
             .replace("×", "*")
             .replace("÷", "/")
             .replace("−", "-")
-            .replace(",", ".");
+            .replace(",", ".")
+            .replace("√", "sqrt")
+            .replace("π", "pi");
         // Conversion des exposants à plusieurs chiffres et négatifs
         StringBuilder resultatExpression = new StringBuilder();
         boolean dansExposant = false;
@@ -241,7 +256,7 @@ public class Calculatrice implements Outil {
         expression = resultatExpression.toString();
         if (expression.length() == 0) {return;}
         try {
-            double resultat = new Evaluateur(expression).calculer();
+            double resultat = new Evaluateur(expression, radians).calculer();
             if (Double.isNaN(resultat) || Double.isInfinite(resultat)) {throw new Exception();}
             String valeur = formater(resultat);
             affichageResultat.setText(valeur);
@@ -262,7 +277,11 @@ public class Calculatrice implements Outil {
     private static class Evaluateur {
         private String texte;
         private int position = 0;
-        Evaluateur(String texte) {this.texte = texte;}
+        private boolean radians;
+        Evaluateur(String texte, boolean radians) {
+            this.texte = texte;
+            this.radians = radians;
+        }
         double calculer() {
             double resultat = expression();
             espaces();
@@ -335,12 +354,12 @@ public class Calculatrice implements Outil {
             if (mot.equals("racine") || mot.equals("sqrt")) {return Math.sqrt(arg());}
             double arg = arg();
             switch (mot) {
-                case "sin": return Math.sin(Math.toRadians(arg));
-                case "cos": return Math.cos(Math.toRadians(arg));
-                case "tan": return Math.tan(Math.toRadians(arg));
-                case "asin": return Math.toDegrees(Math.asin(arg));
-                case "acos": return Math.toDegrees(Math.acos(arg));
-                case "atan": return Math.toDegrees(Math.atan(arg));
+                case "sin": return Math.sin(radians ? arg : Math.toRadians(arg));
+                case "cos": return Math.cos(radians ? arg : Math.toRadians(arg));
+                case "tan": return Math.tan(radians ? arg : Math.toRadians(arg));
+                case "asin": return radians ? Math.asin(arg) : Math.toDegrees(Math.asin(arg));
+                case "acos": return radians ? Math.acos(arg) : Math.toDegrees(Math.acos(arg));
+                case "atan": return radians ? Math.atan(arg) : Math.toDegrees(Math.atan(arg));
                 case "ln": return Math.log(arg);
                 case "log": return Math.log10(arg);
                 case "abs": return Math.abs(arg);
