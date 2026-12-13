@@ -76,11 +76,12 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Fond" />
-            <CheckBox
+            <ToggleButton
                 android:id="@+id/casePixelArt"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Pixel art" />
+                android:textOn="Pixélisé"
+                android:textOff="Bilinéaire" />
             <!-- Aperçu de la couleur prélevée -->
             <View
                 android:id="@+id/apercuCouleur"
