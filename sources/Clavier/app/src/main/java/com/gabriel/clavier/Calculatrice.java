@@ -171,6 +171,7 @@ public class Calculatrice implements Outil {
         radians = !radians;
             if (boutonAngle != null) {boutonAngle.setText(radians ? "RAD" : "DEG");}
             preferences.edit().putBoolean("radians", radians).apply();
+            actualiserResultatDirect();
             return;
         }
         if ("C".equals(touche)) {
