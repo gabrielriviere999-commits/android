@@ -11,6 +11,7 @@ import android.graphics.Bitmap;
 import android.provider.Settings;
 import android.view.View;
 import android.widget.Button;
+import android.widget.ToggleButton;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.Spinner;
@@ -50,7 +51,7 @@ public class MainActivity extends Activity {
     private int critereTri = 0;
     private BarreVignettes barreVignettes;
     private GestionnaireFormats gestionnaireFormats;
-    private android.widget.CheckBox casePixelArt;
+    private ToggleButton casePixelArt;
     private View apercuCouleur;
     private TextView texteCouleur;
     private Button btnCopierCouleur;
@@ -143,7 +144,7 @@ public class MainActivity extends Activity {
                     Toast.makeText(MainActivity.this, hex + " copié", Toast.LENGTH_SHORT).show();
                 }
             });
-        casePixelArt = (android.widget.CheckBox) findViewById(R.id.casePixelArt);
+        casePixelArt = findViewById(R.id.casePixelArt);
         final android.content.SharedPreferences preferencesPixel = getSharedPreferences("preferences_pixel_art", MODE_PRIVATE);
         boolean pixelArt = preferencesPixel.getBoolean("pixel_art", false);
         casePixelArt.setChecked(pixelArt);
