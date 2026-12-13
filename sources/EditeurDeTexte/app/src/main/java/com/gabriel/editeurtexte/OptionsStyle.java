@@ -1,12 +1,15 @@
 package com.gabriel.editeurtexte;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.view.View;
 import android.widget.Button;
-import android.widget.CheckBox;
+import android.widget.CompoundButton;
+import android.widget.ToggleButton;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
+import android.widget.TextView;
 import android.widget.ScrollView;
 import java.util.ArrayList;
 // Détient l'état du style (taille, couleurs, opacité, retour à la ligne) et le panneau de réglages.
@@ -27,7 +30,7 @@ public class OptionsStyle {
     // À appeler après la création du GestionnaireOnglets
     public void setGestion(GestionnaireOnglets gestion) {this.gestion = gestion;}
     public void charger() {
-        android.content.SharedPreferences prefs = activity.getSharedPreferences("StyleEditeur", Activity.MODE_PRIVATE);
+        SharedPreferences prefs = activity.getSharedPreferences("StyleEditeur", Activity.MODE_PRIVATE);
         tailleTexte = prefs.getFloat("tailleTexte", 16);
         opaciteFond = prefs.getInt("opaciteFond", 100);
         themeSombre = prefs.getBoolean("themeSombre", true);
@@ -37,8 +40,8 @@ public class OptionsStyle {
         appliquer();
     }
     public void sauvegarder() {
-        android.content.SharedPreferences prefs = activity.getSharedPreferences("StyleEditeur", Activity.MODE_PRIVATE);
-        android.content.SharedPreferences.Editor editor = prefs.edit();
+        SharedPreferences prefs = activity.getSharedPreferences("StyleEditeur", Activity.MODE_PRIVATE);
+        SharedPreferences.Editor editor = prefs.edit();
         editor.putFloat("tailleTexte", tailleTexte);
         editor.putInt("opaciteFond", opaciteFond);
         editor.putBoolean("themeSombre", themeSombre);
@@ -73,7 +76,7 @@ public class OptionsStyle {
         scroll.setFillViewport(true);
         scroll.addView(layout);
         // Taille du texte
-        final android.widget.TextView titreTailleView = new android.widget.TextView(activity);
+        final TextView titreTailleView = new TextView(activity);
         titreTailleView.setText("Taille du texte : " + (int) tailleTexte + " sp");
         titreTailleView.setTextSize(15);
         final SeekBar sliderTaille = new SeekBar(activity);
@@ -98,12 +101,13 @@ public class OptionsStyle {
         layout.addView(titreTailleView);
         layout.addView(sliderTaille);
         // Désactiver le retour à la ligne
-        final CheckBox caseRetourLigne = new CheckBox(activity);
-        caseRetourLigne.setText("Désactiver le retour à la ligne");
+        final ToggleButton caseRetourLigne = new ToggleButton(activity);
+        caseRetourLigne.setTextOn("Défilement horizontal");
+        caseRetourLigne.setTextOff("Retour auto à la ligne");
         caseRetourLigne.setChecked(!retourLigne);
-        caseRetourLigne.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+        caseRetourLigne.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
                 @Override
-                public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
+                public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
                     retourLigne = !isChecked;
                     for (int i = 0; i < gestion.onglets.size(); i++) {
                         Onglet o = gestion.onglets.get(i);
@@ -118,7 +122,7 @@ public class OptionsStyle {
             });
         layout.addView(caseRetourLigne);
         // Opacité du fond
-        final android.widget.TextView titreOpacite = new android.widget.TextView(activity);
+        final TextView titreOpacite = new TextView(activity);
         titreOpacite.setText("Opacité du fond : " + opaciteFond + " %");
         titreOpacite.setTextSize(15);
         titreOpacite.setPadding(0, 20, 0, 0);
@@ -140,26 +144,28 @@ public class OptionsStyle {
             });
         layout.addView(titreOpacite);
         layout.addView(sliderOpacite);
-        // Bouton clair / sombre
-        final Button btnTheme = new Button(activity);
-        btnTheme.setText(themeSombre ? "Passer en mode clair" : "Passer en mode sombre");
-        btnTheme.setOnClickListener(new View.OnClickListener() {
+        // ToggleButton clair / sombre
+        final ToggleButton btnTheme = new ToggleButton(activity);
+        btnTheme.setTextOn("Mode sombre");
+        btnTheme.setTextOff("Mode clair");
+        btnTheme.setChecked(themeSombre);
+        btnTheme.setOnCheckedChangeListener(
+            new CompoundButton.OnCheckedChangeListener() {
                 @Override
-                public void onClick(View v) {
-                    themeSombre = !themeSombre;
+                public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                    themeSombre = isChecked;
                     if (themeSombre) {
                         couleurFond = Color.BLACK;
                         couleurTexte = Color.WHITE;
-                        btnTheme.setText("Passer en mode clair");
                     } else {
                         couleurFond = Color.WHITE;
                         couleurTexte = Color.BLACK;
-                        btnTheme.setText("Passer en mode sombre");
                     }
                     appliquer();
                     sauvegarder();
                 }
-            });
+            }
+        );
         layout.addView(btnTheme);
         AlertDialog dialog = new AlertDialog.Builder(activity)
             .setTitle("Style de l'éditeur")
