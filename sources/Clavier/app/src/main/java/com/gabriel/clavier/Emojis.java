@@ -264,9 +264,9 @@ public class Emojis implements Outil {
         contenuOutil = contenu;
         contenuOutil.removeAllViews();
         // BARRE DES CATEGORIES
-        HorizontalScrollView defilement = new HorizontalScrollView(contexte);
+        final HorizontalScrollView defilement = new HorizontalScrollView(contexte);
         defilement.setHorizontalScrollBarEnabled(false);
-        LinearLayout ligneCategories = new LinearLayout(contexte);
+        final LinearLayout ligneCategories = new LinearLayout(contexte);
         ligneCategories.setOrientation(LinearLayout.HORIZONTAL);
         for (int i = 0; i < CATEGORIES.length; i++) {
             final int position = i;
@@ -294,6 +294,16 @@ public class Emojis implements Outil {
             );
         }
         defilement.addView(ligneCategories);
+        defilement.post(new Runnable() {
+                @Override
+                public void run() {
+                    View boutonActif = ligneCategories.getChildAt(categorieActuelle);
+                    if (boutonActif != null) {
+                        int position = boutonActif.getLeft() - (defilement.getWidth() - boutonActif.getWidth()) / 2;
+                        defilement.scrollTo(position, 0);
+                    }
+                }
+            });
         contenuOutil.addView(defilement, new LinearLayout.LayoutParams(-1, dp(50)));
         // NOM DE LA CATEGORIE
         TextView titreCategorie = new TextView(contexte);
