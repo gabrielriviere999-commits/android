@@ -320,7 +320,7 @@ public class ClavierConfig {
         {"%","٪","‰"},
         {"?","‽","¿"},
         {"!","¡","§"},
-        {"⌀","∅","⊕","⊗"}
+        {"⌀","∅","⊖","⊕","⊗","⊙"}
     };
     // --- RÉCUPÉRER LES CARACTÈRES D'UNE TOUCHE --- //
     public static String[] getTouchesLongues(String touche) {
