@@ -216,12 +216,10 @@ public class Transformations implements Outil {
                     StringBuilder resultat = new StringBuilder();
                     for (int i = 0; i < texte.length(); i++) {
                         char c = texte.charAt(i);
-                        if (Character.isLetterOrDigit(c)) {
+                        if (c != '\n' && c != '\r' && c != '\t') {
                             resultat.append(c);
                             resultat.append(diacritique);
-                        } else {
-                            resultat.append(c);
-                        }
+                        } else {resultat.append(c);}
                     }
                     host.remplacerSelection(resultat.toString());
                 }
