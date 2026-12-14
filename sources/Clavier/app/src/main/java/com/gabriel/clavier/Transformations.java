@@ -48,8 +48,9 @@ public class Transformations implements Outil {
         ajouterBouton(ligneBoutons, "minuscules", "MINUSCULES");
         ajouterBouton(ligneBoutons, "MAJUSCULES", "MAJUSCULES");
         ajouterBouton(ligneBoutons, "iNVERSER CASSE", "INVERSER_CASSE");
-        ajouterRemplacementEspaces(contenuOutil);
         ajouterBouton(ligneBoutons, "Sans accents", "SANS_ACCENTS");
+        ajouterRemplacementEspaces(contenuOutil);
+        ajouterLigneDiacritiques(contenuOutil);
     }
     private void afficherStatistiques(String texte) {
         if (texte == null) {texte = "";}
@@ -161,6 +162,68 @@ public class Transformations implements Outil {
                     if (texte == null || texte.length() == 0) {return;}
                     String resultat = texte.replace(" ", caractere);
                     host.remplacerSelection(resultat);
+                }
+            });
+        parent.addView(ligne);
+    }
+    private void ajouterLigneDiacritiques(LinearLayout parent) {
+        LinearLayout ligne = new LinearLayout(contexte);
+        ligne.setOrientation(LinearLayout.HORIZONTAL);
+        ligne.setGravity(Gravity.CENTER_VERTICAL);
+        final android.widget.Spinner spinner = new android.widget.Spinner(contexte);
+        String[] diacritiques = {
+            "Chapeau ◌̂",
+            "Tilde ◌̃",
+            "Tiret haut ◌̅",
+            "Point au-dessus ◌̇",
+            "Tréma ◌̈",
+            "Rond au-dessus ◌̊",
+            "Point en-dessous ◌̣",
+            "Trait bas ◌̲",
+            "Double trait bas ◌̳",
+            "Barre ◌̶"
+        };
+        android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<String>(contexte, android.R.layout.simple_spinner_item, diacritiques);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinner.setAdapter(adapter);
+        spinner.setSelection(preferences.getInt("diacritique", 0));
+        ligne.addView(spinner, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        Button bouton = new Button(contexte);
+        bouton.setText("Ajouter diacritique");
+        bouton.setTextSize(12);
+        bouton.setAllCaps(false);
+        ligne.addView(bouton, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 2));
+        bouton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    int position = spinner.getSelectedItemPosition();
+                    preferences.edit().putInt("diacritique", position).apply();
+                    String[] codes = {
+                        "\u0302", // Chapeau
+                        "\u0303", // Tilde
+                        "\u0305", // Tiret haut
+                        "\u0307", // Point au-dessus
+                        "\u0308", // Tréma
+                        "\u030A", // Rond au-dessus
+                        "\u0323", // Point en-dessous
+                        "\u0332", // Trait bas
+                        "\u0333", // Double trait bas
+                        "\u0336" // Barre
+                    };
+                    String diacritique = codes[position];
+                    String texte = host.getSelection();
+                    if (texte == null || texte.length() == 0) {return;}
+                    StringBuilder resultat = new StringBuilder();
+                    for (int i = 0; i < texte.length(); i++) {
+                        char c = texte.charAt(i);
+                        if (Character.isLetterOrDigit(c)) {
+                            resultat.append(c);
+                            resultat.append(diacritique);
+                        } else {
+                            resultat.append(c);
+                        }
+                    }
+                    host.remplacerSelection(resultat.toString());
                 }
             });
         parent.addView(ligne);
