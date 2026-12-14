@@ -174,14 +174,15 @@ public class Transformations implements Outil {
         String[] diacritiques = {
             "Chapeau ◌̂",
             "Tilde ◌̃",
-            "Tiret haut ◌̅",
+            "Trait haut ◌̅",
             "Point au-dessus ◌̇",
             "Tréma ◌̈",
             "Rond au-dessus ◌̊",
             "Point en-dessous ◌̣",
             "Trait bas ◌̲",
             "Double trait bas ◌̳",
-            "Barre ◌̶"
+            "Barre ◌̶",
+            "Barre oblique ◌̷"
         };
         android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<String>(contexte, android.R.layout.simple_spinner_item, diacritiques);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
@@ -201,14 +202,15 @@ public class Transformations implements Outil {
                     String[] codes = {
                         "\u0302", // Chapeau
                         "\u0303", // Tilde
-                        "\u0305", // Tiret haut
+                        "\u0305", // Trait haut
                         "\u0307", // Point au-dessus
                         "\u0308", // Tréma
                         "\u030A", // Rond au-dessus
                         "\u0323", // Point en-dessous
                         "\u0332", // Trait bas
                         "\u0333", // Double trait bas
-                        "\u0336" // Barre
+                        "\u0336", // Barre
+                        "\u0337" // Barre oblique
                     };
                     String diacritique = codes[position];
                     String texte = host.getSelection();
