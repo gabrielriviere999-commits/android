@@ -4,6 +4,7 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.AdapterView;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -146,6 +147,12 @@ public class Transformations implements Outil {
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinner.setAdapter(adapter);
         spinner.setSelection(preferences.getInt("separateur", 0));
+        spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+                @Override
+                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {preferences.edit().putInt("separateur", position).apply();}
+                @Override
+                public void onNothingSelected(AdapterView<?> parent) {}
+            });
         ligne.addView(spinner, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         Button bouton = new Button(contexte);
         bouton.setText("Remplacer les espaces");
@@ -155,8 +162,6 @@ public class Transformations implements Outil {
         bouton.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    int position = spinner.getSelectedItemPosition();
-                    preferences.edit().putInt("separateur", position).apply();
                     String caractere = spinner.getSelectedItem().toString();
                     String texte = host.getSelection();
                     if (texte == null || texte.length() == 0) {return;}
@@ -188,6 +193,14 @@ public class Transformations implements Outil {
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinner.setAdapter(adapter);
         spinner.setSelection(preferences.getInt("diacritique", 0));
+        spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+                @Override
+                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                    preferences.edit().putInt("diacritique", position).apply();
+                }
+                @Override
+                public void onNothingSelected(AdapterView<?> parent) {}
+            });
         ligne.addView(spinner, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         Button bouton = new Button(contexte);
         bouton.setText("Ajouter diacritique");
@@ -198,7 +211,6 @@ public class Transformations implements Outil {
                 @Override
                 public void onClick(View v) {
                     int position = spinner.getSelectedItemPosition();
-                    preferences.edit().putInt("diacritique", position).apply();
                     String[] codes = {
                         "\u0302", // Chapeau
                         "\u0303", // Tilde

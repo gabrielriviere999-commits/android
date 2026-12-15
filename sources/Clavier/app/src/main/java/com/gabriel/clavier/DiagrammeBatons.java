@@ -3,6 +3,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -114,6 +115,22 @@ public class DiagrammeBatons implements Outil {
         caseNormaliser.setTextSize(13);
         caseNormaliser.setChecked(normaliser);
         contenuOutil.addView(caseNormaliser, new LinearLayout.LayoutParams(-1, dp(42)));
+        // SAUVEGARDE AUTOMATIQUE DES SPINNERS
+        AdapterView.OnItemSelectedListener ecouteur = new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {enregistrerParametres();}
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        };
+        choixLargeur.setOnItemSelectedListener(ecouteur);
+        choixRemplissage.setOnItemSelectedListener(ecouteur);
+        choixFond.setOnItemSelectedListener(ecouteur);
+        choixSeparateur.setOnItemSelectedListener(ecouteur);
+        // SAUVEGARDE AUTOMATIQUE DE LA CASE À COCHER
+        caseNormaliser.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {enregistrerParametres();}
+            });
         // BOUTONS
         LinearLayout ligneBoutons = creerLigne();
         Button convertirDiagramme = creerBouton("En diagramme");
@@ -130,7 +147,6 @@ public class DiagrammeBatons implements Outil {
             new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    enregistrerParametres();
                     gererAction("DIAGRAMME_CONVERTIR");
                 }
             }
@@ -140,7 +156,6 @@ public class DiagrammeBatons implements Outil {
             new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    enregistrerParametres();
                     gererAction("DIAGRAMME_DONNEES");
                 }
             }

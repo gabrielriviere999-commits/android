@@ -4,6 +4,7 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -104,6 +105,19 @@ public class TableauCSV implements Outil {
         choixStyle.setAdapter(adapterStyle);
         choixStyle.setSelection(style);
         ligneSpinners.addView(choixStyle, new LinearLayout.LayoutParams(0, dp(45), 1));
+        // SAUVEGARDE AUTOMATIQUE DES SPINNERS
+        AdapterView.OnItemSelectedListener ecouteur =
+            new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                enregistrerParametres();
+            }
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        };
+        choixSeparateur.setOnItemSelectedListener(ecouteur);
+        choixLargeur.setOnItemSelectedListener(ecouteur);
+        choixStyle.setOnItemSelectedListener(ecouteur);
         // LIGNE 2 : LES QUATRE BOUTONS
         LinearLayout ligneBoutons = new LinearLayout(contexte);
         ligneBoutons.setOrientation(LinearLayout.HORIZONTAL);
@@ -121,19 +135,16 @@ public class TableauCSV implements Outil {
         ligneBoutons.addView(reinitialiser, new LinearLayout.LayoutParams(0, -1, 1));
         convertir.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
-                    enregistrerParametres();
                     gererAction("TABLEAU_CSV_CONVERTIR");
                 }
             });
         convertirCSV.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
-                    enregistrerParametres();
                     gererAction("TABLEAU_CSV_DIRECT");
                 }
             });
         transposer.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
-                    enregistrerParametres();
                     gererAction("TABLEAU_CSV_TRANSPOSER");
                 }
             });
