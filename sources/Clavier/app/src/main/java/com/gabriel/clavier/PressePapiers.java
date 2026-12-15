@@ -203,8 +203,7 @@ public class PressePapiers implements Outil {
     }
     private void ajouterTexte(String texte) {
         if (texte == null) {return;}
-        texte = texte.trim();
-        if (texte.length() == 0) {return;}
+        if (texte.trim().length() == 0) {return;}
         historique.remove(texte);
         historique.add(0, texte);
         while (historique.size() > MAX_HISTORIQUE) {historique.remove(historique.size() - 1);}
