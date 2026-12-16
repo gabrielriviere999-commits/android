@@ -3,6 +3,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.ProgressDialog;
 import android.content.Context;
+import android.content.ClipData;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.net.Uri;
@@ -590,6 +591,7 @@ public class ExplorateurFichiers {
             "Renommer",
             "Copier",
             "Déplacer",
+            "Partager",
             "Supprimer",
             "★ Ajouter aux favoris"
         };
@@ -602,13 +604,49 @@ public class ExplorateurFichiers {
                     else if (which == 1) {renommerFichier(fichier);}
                     else if (which == 2) {preparerCopie(fichier);}
                     else if (which == 3) {preparerDeplacement(fichier);}
-                    else if (which == 4) {confirmerSuppression(fichier);}
-                    else if (which == 5) {ajouterElementFavori(fichier);}
+                    else if (which == 4) {partagerFichiers(fichier);}
+                    else if (which == 5) {confirmerSuppression(fichier);}
+                    else if (which == 6) {ajouterElementFavori(fichier);}
                 }
             });
         builder.show();
     }
-private ProgressDialog creerProgression(String message) {
+    private void partagerFichiers(File fichier) {
+        ArrayList<File> aPartager = new ArrayList<File>();
+        // Si le fichier cliqué fait partie d'une sélection multiple, partager toute la sélection.
+        if (fichiersSelectionnes.size() > 1 && fichiersSelectionnes.contains(fichier)) {
+            aPartager.addAll(fichiersSelectionnes);
+        } else {
+            aPartager.add(fichier);
+        }
+        ArrayList<Uri> uris = new ArrayList<Uri>();
+        for (int i = 0; i < aPartager.size(); i++) {
+            File f = aPartager.get(i);
+            if (f.exists() && f.isFile() && f.canRead()) {uris.add(PartageFichiersProvider.obtenirUri(f, activity.getPackageName()));}
+        }
+        if (uris.size() == 0) {
+            Toast.makeText(activity, "Aucun fichier à partager", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent intent;
+        if (uris.size() == 1) {
+            intent = new Intent(Intent.ACTION_SEND);
+            intent.setType("*/*");
+            intent.putExtra(Intent.EXTRA_STREAM, uris.get(0));
+        } else {
+            intent = new Intent(Intent.ACTION_SEND_MULTIPLE);
+            intent.setType("*/*");
+            intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+        }
+        // Autoriser les applications destinataires à lire les fichiers.
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        // Ajouter les URI dans ClipData pour améliorer la compatibilité.
+        ClipData clip = ClipData.newUri(activity.getContentResolver(), "Fichiers partagés", uris.get(0));
+        for (int i = 1; i < uris.size(); i++) {clip.addItem(new ClipData.Item(uris.get(i)));}
+        intent.setClipData(clip);
+        activity.startActivity(Intent.createChooser(intent, "Partager les fichiers"));
+    }
+    private ProgressDialog creerProgression(String message) {
         ProgressDialog progression = new ProgressDialog(activity);
         progression.setTitle("Veuillez patienter");
         progression.setMessage(message);
