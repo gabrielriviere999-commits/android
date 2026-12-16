@@ -707,7 +707,7 @@ public class ExplorateurFichiers {
         champRemplacer.setHint("Remplacer par");
         final CheckBox caseInsensible = new CheckBox(activity);
         caseInsensible.setText("Recherche insensible à la casse");
-        caseInsensible.setChecked(true);
+        caseInsensible.setChecked(false);
         final android.widget.RadioGroup groupeCasse = new android.widget.RadioGroup(activity);
         groupeCasse.setOrientation(LinearLayout.VERTICAL);
         final android.widget.RadioButton casseInchangee = new android.widget.RadioButton(activity);
