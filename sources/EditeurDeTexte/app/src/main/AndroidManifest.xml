@@ -13,6 +13,11 @@
         android:label="Éditeur de texte"
         android:theme="@style/AppTheme.Translucent"
         android:hardwareAccelerated="false">
+        <provider
+            android:name=".PartageFichiersProvider"
+            android:authorities="${applicationId}.partage"
+            android:exported="true"
+            android:grantUriPermissions="true" />
         <activity
             android:name=".MainActivity"
             android:label="Éditeur de texte"
