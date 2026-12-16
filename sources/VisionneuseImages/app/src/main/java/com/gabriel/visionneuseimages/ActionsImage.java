@@ -17,10 +17,13 @@ import android.os.Build;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 import android.provider.MediaStore;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.PopupMenu;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.Button;
@@ -714,12 +717,12 @@ public class ActionsImage {
                     catch (Exception e) {}
                 }
             }
-        infos.append("Description : ");
-        infos.append("\n");
-        String description = obtenirDescription(uri);
-        if (description.length() > 0) {infos.append(description);}
-        else {infos.append("Aucune description");}
-        infos.append("\n");
+            infos.append("Description : ");
+            infos.append("\n");
+            String description = obtenirDescription(uri);
+            if (description.length() > 0) {infos.append(description);}
+            else {infos.append("Aucune description");}
+            infos.append("\n");
             // MÉTADONNÉES EXIF DES IMAGES
             infos.append("\nMÉTADONNÉES EXIF\n");
             if (Build.VERSION.SDK_INT >= 24) {
@@ -856,49 +859,170 @@ public class ActionsImage {
             });
         menu.show();
     }
-    // --- RENOMMER PLUSIEURS FICHIERS --- //
+    // --- RENOMMER PLUSIEURS FICHIERS ---
     private void renommerPlusieurs(final ArrayList<Uri> uris) {
-        final EditText champ = new EditText(activity);
-        champ.setSingleLine(true);
-        champ.setHint("Nom de base, ex. Vacances");
+        final EditText champPrefixe = new EditText(activity);
+        champPrefixe.setSingleLine(true);
+        champPrefixe.setHint("Préfixe (texte avant le nom)");
+        final EditText champSuffixe = new EditText(activity);
+        champSuffixe.setSingleLine(true);
+        champSuffixe.setHint("Suffixe (texte après le nom)");
+        final EditText champRechercher = new EditText(activity);
+        champRechercher.setSingleLine(true);
+        champRechercher.setHint("Texte à rechercher");
+        final EditText champRemplacer = new EditText(activity);
+        champRemplacer.setSingleLine(true);
+        champRemplacer.setHint("Remplacer par");
+        final android.widget.CheckBox caseInsensibleCasse = new android.widget.CheckBox(activity);
+        caseInsensibleCasse.setText("Recherche insensible à la casse");
+        caseInsensibleCasse.setChecked(false);
+        // Conteneur vertical de tous les éléments
+        LinearLayout panneau = new LinearLayout(activity);
+        panneau.setOrientation(LinearLayout.VERTICAL);
+        int marge = (int) (20 * activity.getResources().getDisplayMetrics().density);
+        panneau.setPadding(marge, marge, marge, marge);
+        // Aperçu
+        TextView apercu = new TextView(activity);
+        apercu.setTextSize(13);
+        apercu.setPadding(0, marge, 0, marge);
+        panneau.addView(apercu);
+        // Champs de renommage
+        panneau.addView(champPrefixe);
+        panneau.addView(champSuffixe);
+        panneau.addView(champRechercher);
+        panneau.addView(champRemplacer);
+        panneau.addView(caseInsensibleCasse);
+        // ScrollView contenant tout le panneau
+        ScrollView defilementPanneau = new ScrollView(activity);
+        defilementPanneau.setFillViewport(true);
+        defilementPanneau.addView(panneau);
+        final TextView apercuFinal = apercu;
+        TextWatcher observateur = new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {actualiserApercu();}
+            @Override
+            public void afterTextChanged(Editable s) {}
+            private void actualiserApercu() {
+                String prefixe = champPrefixe.getText().toString();
+                String suffixe = champSuffixe.getText().toString();
+                String rechercher = champRechercher.getText().toString();
+                String remplacer = champRemplacer.getText().toString();
+                boolean insensibleCasse = caseInsensibleCasse.isChecked();
+                StringBuilder texte = new StringBuilder();
+                for (int i = 0; i < uris.size(); i++) {
+                    String ancienNom = obtenirNom(uris.get(i));
+                    String nouveauNom = calculerNouveauNom(ancienNom, prefixe, suffixe, rechercher, remplacer, insensibleCasse);
+                    texte.append(ancienNom);
+                    texte.append(" → ");
+                    texte.append(nouveauNom);
+                    texte.append("\n\n");
+                }
+                apercuFinal.setText(texte.toString());
+            }
+        };
+        observateur.onTextChanged("", 0, 0, 0);
+        champPrefixe.addTextChangedListener(observateur);
+        champSuffixe.addTextChangedListener(observateur);
+        champRechercher.addTextChangedListener(observateur);
+        champRemplacer.addTextChangedListener(observateur);
+        caseInsensibleCasse.setOnCheckedChangeListener(
+            new android.widget.CompoundButton.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(
+                    android.widget.CompoundButton buttonView,
+                    boolean isChecked) {
+                    String prefixe = champPrefixe.getText().toString();
+                    String suffixe = champSuffixe.getText().toString();
+                    String rechercher = champRechercher.getText().toString();
+                    String remplacer = champRemplacer.getText().toString();
+                    StringBuilder texte = new StringBuilder();
+                    for (int i = 0; i < uris.size(); i++) {
+                        String ancienNom = obtenirNom(uris.get(i));
+                        String nouveauNom = calculerNouveauNom(ancienNom, prefixe, suffixe, rechercher, remplacer, isChecked);
+                        texte.append(ancienNom);
+                        texte.append("\n → ");
+                        texte.append(nouveauNom);
+                        texte.append("\n\n");
+                    }
+                    apercuFinal.setText(texte.toString());
+                }
+            }
+        );
         new AlertDialog.Builder(activity)
             .setTitle("Renommer " + uris.size() + " fichiers")
-            .setMessage("Les fichiers seront nommés Nom_1, Nom_2, etc. Leurs extensions seront conservées.")
-            .setView(champ)
+            .setMessage("Ajoute un texte avant et/ou après le nom de chaque fichier. Les extensions seront conservées.")
+            .setView(defilementPanneau)
             .setNegativeButton("Annuler", null)
             .setPositiveButton("Renommer",
             new android.content.DialogInterface.OnClickListener() {
                 @Override
-                public void onClick(
-                    android.content.DialogInterface dialog,
-                    int which) {
-                    String nomBase = champ.getText().toString().trim();
-                    if (nomBase.length() == 0
-                        || nomBase.contains("/")
-                        || nomBase.contains("\\")) {
-                        Toast.makeText(activity, "Nom invalide", Toast.LENGTH_SHORT).show();
+                public void onClick(android.content.DialogInterface dialog, int which) {
+                    String prefixe = champPrefixe.getText().toString();
+                    String suffixe = champSuffixe.getText().toString();
+                    String rechercher = champRechercher.getText().toString();
+                    String remplacer = champRemplacer.getText().toString();
+                    boolean insensibleCasse = caseInsensibleCasse.isChecked();
+                    if (prefixe.length() == 0 && suffixe.length() == 0 && rechercher.length() == 0 && remplacer.length() == 0) {
+                        Toast.makeText(activity, "Saisis au moins une modification", Toast.LENGTH_SHORT).show();
                         return;
                     }
                     int reussites = 0;
+                    int echecs = 0;
                     for (int i = 0; i < uris.size(); i++) {
                         Uri ancienneUri = uris.get(i);
                         String ancienNom = obtenirNom(ancienneUri);
-                        int point = ancienNom.lastIndexOf(".");
-                        String extension = "";
-                        if (point > 0) {extension = ancienNom.substring(point);}
-                        String nouveauNom = nomBase + "_" + (i + 1) + extension;
-                        try {
-                            effectuerRenommage(ancienneUri, nouveauNom);
+                        String nouveauNom = calculerNouveauNom(ancienNom, prefixe, suffixe, rechercher, remplacer, insensibleCasse);
+                        if (renommerFichierSansMessage(ancienneUri, nouveauNom)) {
                             reussites++;
-                        } catch (Exception e) {
-                            // Le renommage individuel affiche déjà son erreur.
-                        }
+                        } else {echecs++;}
                     }
-                    Toast.makeText(activity, reussites + " fichier(s) renommé(s) sur " + uris.size(), Toast.LENGTH_LONG).show();
+                    Toast.makeText(activity, reussites + " fichier(s) renommé(s), " + echecs + " échec(s)",  Toast.LENGTH_LONG).show();
                 }
-            }
-        )
+            })
             .show();
+    }
+    private boolean renommerFichierSansMessage(Uri ancienneUri, String nouveauNom) {
+        try {
+            Uri nouvelleUri = null;
+            if ("file".equalsIgnoreCase(ancienneUri.getScheme())) {
+                String chemin = ancienneUri.getPath();
+                if (chemin == null) {return false;}
+                File ancienFichier = new File(chemin);
+                File nouveauFichier = new File(ancienFichier.getParentFile(), nouveauNom);
+                if (nouveauFichier.exists()) {return false;}
+                if (!ancienFichier.renameTo(nouveauFichier)) {return false;}
+                nouvelleUri = Uri.fromFile(nouveauFichier);
+            } else if ("content".equalsIgnoreCase(ancienneUri.getScheme())) {
+                if (Build.VERSION.SDK_INT >= 21 &&
+                    DocumentsContract.isDocumentUri(activity, ancienneUri)) {
+                    nouvelleUri = DocumentsContract.renameDocument(activity.getContentResolver(), ancienneUri, nouveauNom);
+                    if (nouvelleUri == null) {return false;}
+                } else {return false;}
+            } else {return false;}
+            if (listener != null) {listener.imageRenommee(ancienneUri, nouvelleUri);}
+            return true;
+        } catch (Exception e) {return false;}
+    }
+    private String calculerNouveauNom(String ancienNom, String prefixe, String suffixe, String rechercher, String remplacer, boolean insensibleCasse) {
+        int point = ancienNom.lastIndexOf(".");
+        String nomSansExtension = ancienNom;
+        String extension = "";
+        if (point > 0) {
+            nomSansExtension = ancienNom.substring(0, point);
+            extension = ancienNom.substring(point);
+        }
+        String nomModifie = nomSansExtension;
+        if (rechercher.length() > 0) {
+            if (insensibleCasse) {
+                nomModifie = java.util.regex.Pattern
+                    .compile(java.util.regex.Pattern.quote(rechercher), java.util.regex.Pattern.CASE_INSENSITIVE | java.util.regex.Pattern.UNICODE_CASE)
+                    .matcher(nomModifie)
+                    .replaceAll(java.util.regex.Matcher.quoteReplacement(remplacer));
+            } else {nomModifie = nomModifie.replace(rechercher, remplacer);}
+        }
+        return prefixe + nomModifie + suffixe + extension;
     }
     // --- SUPPRIMER PLUSIEURS FICHIERS --- //
     private void confirmerSuppressionPlusieurs(final ArrayList<Uri> uris) {
