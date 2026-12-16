@@ -885,6 +885,7 @@ public class ActionsImage {
         TextView apercu = new TextView(activity);
         apercu.setTextSize(13);
         apercu.setPadding(0, marge, 0, marge);
+        apercu.setTextIsSelectable(true);
         panneau.addView(apercu);
         // Champs de renommage
         panneau.addView(champPrefixe);
@@ -930,9 +931,7 @@ public class ActionsImage {
         caseInsensibleCasse.setOnCheckedChangeListener(
             new android.widget.CompoundButton.OnCheckedChangeListener() {
                 @Override
-                public void onCheckedChanged(
-                    android.widget.CompoundButton buttonView,
-                    boolean isChecked) {
+                public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
                     String prefixe = champPrefixe.getText().toString();
                     String suffixe = champSuffixe.getText().toString();
                     String rechercher = champRechercher.getText().toString();

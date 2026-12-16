@@ -568,7 +568,11 @@ public class ExplorateurFichiers {
                 @Override
                 public void onClick(DialogInterface dialog, int which) {
                     if (which == 0) {afficherInformations(fichier);}
-                    else if (which == 1) {renommerFichier(fichier);}
+                    else if (which == 1) {
+                        if (fichiersSelectionnes.size() > 1 && fichiersSelectionnes.contains(fichier)) {
+                            renommerPlusieurs(new ArrayList<File>(fichiersSelectionnes));
+                        } else {renommerFichier(fichier);}
+                    }
                     else if (which == 2) {preparerCopie(fichier);}
                     else if (which == 3) {preparerDeplacement(fichier);}
                     else if (which == 4) {partagerFichiers(fichier);}
@@ -677,6 +681,156 @@ public class ExplorateurFichiers {
             }
         )
             .show();
+    }
+    private void renommerPlusieurs(final ArrayList<File> selection) {
+        final TextView apercu = new TextView(activity);
+        apercu.setTextSize(14);
+        apercu.setPadding(10, 15, 10, 15);
+        apercu.setTextIsSelectable(true);
+        final EditText champPrefixe = new EditText(activity);
+        champPrefixe.setHint("Préfixe");
+        final EditText champSuffixe = new EditText(activity);
+        champSuffixe.setHint("Suffixe");
+        final EditText champRechercher = new EditText(activity);
+        champRechercher.setHint("Texte à rechercher");
+        final EditText champRemplacer = new EditText(activity);
+        champRemplacer.setHint("Remplacer par");
+        final CheckBox caseInsensible = new CheckBox(activity);
+        caseInsensible.setText("Recherche insensible à la casse");
+        caseInsensible.setChecked(true);
+        LinearLayout contenu = new LinearLayout(activity);
+        contenu.setOrientation(LinearLayout.VERTICAL);
+        contenu.setPadding(20, 10, 20, 10);
+        contenu.addView(apercu);
+        contenu.addView(champPrefixe);
+        contenu.addView(champSuffixe);
+        contenu.addView(champRechercher);
+        contenu.addView(champRemplacer);
+        contenu.addView(caseInsensible);
+        ScrollView scroll = new ScrollView(activity);
+        scroll.addView(contenu);
+        final Runnable actualiserApercu = new Runnable() {
+            @Override
+            public void run() {
+                String prefixe = champPrefixe.getText().toString();
+                String suffixe = champSuffixe.getText().toString();
+                String rechercher = champRechercher.getText().toString();
+                String remplacer = champRemplacer.getText().toString();
+                boolean ignorerCasse = caseInsensible.isChecked();
+                StringBuilder texte = new StringBuilder();
+                texte.append("Aperçu du renommage :\n\n");
+                int limite = Math.min(selection.size(), 20);
+                for (int i = 0; i < limite; i++) {
+                    File fichier = selection.get(i);
+                    String nouveauNom = calculerNouveauNom(fichier.getName(), prefixe, suffixe, rechercher, remplacer, ignorerCasse);
+                    texte.append(fichier.getName());
+                    texte.append(" → ");
+                    texte.append(nouveauNom);
+                    texte.append("\n\n");
+                }
+                if (selection.size() > limite) {
+                    texte.append("... et ");
+                    texte.append(selection.size() - limite);
+                    texte.append(" autre(s) élément(s).");
+                }
+                apercu.setText(texte.toString());
+            }
+        };
+        TextWatcher observateur = new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {actualiserApercu.run();}
+            @Override
+            public void afterTextChanged(Editable s) {}
+        };
+        champPrefixe.addTextChangedListener(observateur);
+        champSuffixe.addTextChangedListener(observateur);
+        champRechercher.addTextChangedListener(observateur);
+        champRemplacer.addTextChangedListener(observateur);
+        caseInsensible.setOnCheckedChangeListener(
+            new android.widget.CompoundButton.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(
+                    android.widget.CompoundButton bouton,
+                    boolean coche) {
+                    actualiserApercu.run();
+                }
+            }
+        );
+        actualiserApercu.run();
+        new AlertDialog.Builder(activity)
+            .setTitle("Renommer " + selection.size() + " éléments")
+            .setView(scroll)
+            .setNegativeButton("Annuler", null)
+            .setPositiveButton("Renommer", new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface dialog, int which) {
+                    String prefixe = champPrefixe.getText().toString();
+                    String suffixe = champSuffixe.getText().toString();
+                    String rechercher = champRechercher.getText().toString();
+                    String remplacer = champRemplacer.getText().toString();
+                    boolean ignorerCasse = caseInsensible.isChecked();
+                    int reussites = 0;
+                    int echecs = 0;
+                    for (int i = 0; i < selection.size(); i++) {
+                        File ancien = selection.get(i);
+                        if (!ancien.exists()) {
+                            echecs++;
+                            continue;
+                        }
+                        String nouveauNom = calculerNouveauNom(ancien.getName(), prefixe, suffixe, rechercher, remplacer, ignorerCasse);
+                        if (nouveauNom.length() == 0 || nouveauNom.contains("/") || nouveauNom.contains("\\")) {
+                            echecs++;
+                            continue;
+                        }
+                        if (nouveauNom.equals(ancien.getName())) {
+                            continue;
+                        }
+                        File nouveau = new File(ancien.getParentFile(), nouveauNom);
+                        if (nouveau.exists() || !ancien.renameTo(nouveau)) {
+                            echecs++;
+                        } else {
+                            reussites++;
+                            fichiersSelectionnes.remove(ancien);
+                        }
+                    }
+                    afficherDossier();
+                    String message = reussites + " fichier(s) renommé(s).";
+                    if (echecs > 0) {message += " " + echecs + " échec(s).";}
+                    Toast.makeText(activity, message, Toast.LENGTH_LONG).show();
+                }
+            })
+            .show();
+    }
+    private String calculerNouveauNom(String ancienNom, String prefixe, String suffixe, String rechercher, String remplacer, boolean ignorerCasse) {
+        int point = ancienNom.lastIndexOf(".");
+        String nom = ancienNom;
+        String extension = "";
+        if (point > 0) {
+            nom = ancienNom.substring(0, point);
+            extension = ancienNom.substring(point);
+        }
+        if (rechercher.length() > 0) {
+            if (ignorerCasse) {
+                String nomMinuscule = nom.toLowerCase(Locale.ROOT);
+                String rechercheMinuscule = rechercher.toLowerCase(Locale.ROOT);
+                StringBuilder resultat = new StringBuilder();
+                int position = 0;
+                while (true) {
+                    int trouve = nomMinuscule.indexOf(rechercheMinuscule, position);
+                    if (trouve < 0) {
+                        resultat.append(nom.substring(position));
+                        break;
+                    }
+                    resultat.append(nom.substring(position, trouve));
+                    resultat.append(remplacer);
+                    position = trouve + rechercher.length();
+                }
+                nom = resultat.toString();
+            } else {nom = nom.replace(rechercher, remplacer);}
+        }
+        return prefixe + nom + suffixe + extension;
     }
     private void confirmerSuppression(final File fichier) {
         final ArrayList<File> aSupprimer = new ArrayList<File>();
