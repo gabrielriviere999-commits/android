@@ -669,11 +669,21 @@ public class ExplorateurFichiers {
                         return;
                     }
                     File destination = new File(fichier.getParentFile(), nom);
-                    if (destination.exists()) {
+                    boolean changementCasse = fichier.getName().equalsIgnoreCase(nom) && !fichier.getName().equals(nom);
+                    if (destination.exists() && !changementCasse) {
                         Toast.makeText(activity, "Ce nom existe déjà.", Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    if (fichier.renameTo(destination)) {
+                    boolean resultat;
+                    if (changementCasse) {
+                        File temporaire = new File(fichier.getParentFile(), "temp_" + System.nanoTime());
+                        resultat = fichier.renameTo(temporaire);
+                        if (resultat) {
+                            resultat = temporaire.renameTo(destination);
+                            if (!resultat) {temporaire.renameTo(fichier);}
+                        }
+                    } else {resultat = fichier.renameTo(destination);}
+                    if (resultat) {
                         fichiersSelectionnes.remove(fichier);
                         afficherDossier();
                     } else {Toast.makeText(activity, "Impossible de renommer.", Toast.LENGTH_SHORT).show();}
@@ -698,6 +708,21 @@ public class ExplorateurFichiers {
         final CheckBox caseInsensible = new CheckBox(activity);
         caseInsensible.setText("Recherche insensible à la casse");
         caseInsensible.setChecked(true);
+        final android.widget.RadioGroup groupeCasse = new android.widget.RadioGroup(activity);
+        groupeCasse.setOrientation(LinearLayout.VERTICAL);
+        final android.widget.RadioButton casseInchangee = new android.widget.RadioButton(activity);
+        casseInchangee.setText("Casse inchangée");
+        casseInchangee.setId(1);
+        final android.widget.RadioButton casseMinuscule = new android.widget.RadioButton(activity);
+        casseMinuscule.setText("minuscule");
+        casseMinuscule.setId(2);
+        final android.widget.RadioButton casseMajuscule = new android.widget.RadioButton(activity);
+        casseMajuscule.setText("MAJUSCULE");
+        casseMajuscule.setId(3);
+        groupeCasse.addView(casseInchangee);
+        groupeCasse.addView(casseMinuscule);
+        groupeCasse.addView(casseMajuscule);
+        groupeCasse.check(1);
         LinearLayout contenu = new LinearLayout(activity);
         contenu.setOrientation(LinearLayout.VERTICAL);
         contenu.setPadding(20, 10, 20, 10);
@@ -707,6 +732,7 @@ public class ExplorateurFichiers {
         contenu.addView(champRechercher);
         contenu.addView(champRemplacer);
         contenu.addView(caseInsensible);
+        contenu.addView(groupeCasse);
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(contenu);
         final Runnable actualiserApercu = new Runnable() {
@@ -723,6 +749,7 @@ public class ExplorateurFichiers {
                 for (int i = 0; i < limite; i++) {
                     File fichier = selection.get(i);
                     String nouveauNom = calculerNouveauNom(fichier.getName(), prefixe, suffixe, rechercher, remplacer, ignorerCasse);
+                    nouveauNom = appliquerCasse(nouveauNom, groupeCasse.getCheckedRadioButtonId());
                     texte.append(fichier.getName());
                     texte.append(" → ");
                     texte.append(nouveauNom);
@@ -748,14 +775,14 @@ public class ExplorateurFichiers {
         champSuffixe.addTextChangedListener(observateur);
         champRechercher.addTextChangedListener(observateur);
         champRemplacer.addTextChangedListener(observateur);
-        caseInsensible.setOnCheckedChangeListener(
-            new android.widget.CompoundButton.OnCheckedChangeListener() {
+        caseInsensible.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
                 @Override
-                public void onCheckedChanged(
-                    android.widget.CompoundButton bouton,
-                    boolean coche) {
-                    actualiserApercu.run();
-                }
+                public void onCheckedChanged(android.widget.CompoundButton bouton, boolean coche) {actualiserApercu.run();}
+            }
+        );
+        groupeCasse.setOnCheckedChangeListener(new android.widget.RadioGroup.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(android.widget.RadioGroup group, int checkedId) {actualiserApercu.run();}
             }
         );
         actualiserApercu.run();
@@ -780,6 +807,7 @@ public class ExplorateurFichiers {
                             continue;
                         }
                         String nouveauNom = calculerNouveauNom(ancien.getName(), prefixe, suffixe, rechercher, remplacer, ignorerCasse);
+                        nouveauNom = appliquerCasse(nouveauNom, groupeCasse.getCheckedRadioButtonId());
                         if (nouveauNom.length() == 0 || nouveauNom.contains("/") || nouveauNom.contains("\\")) {
                             echecs++;
                             continue;
@@ -788,12 +816,22 @@ public class ExplorateurFichiers {
                             continue;
                         }
                         File nouveau = new File(ancien.getParentFile(), nouveauNom);
-                        if (nouveau.exists() || !ancien.renameTo(nouveau)) {
-                            echecs++;
+                        boolean changementCasse = ancien.getName().equalsIgnoreCase(nouveauNom) && !ancien.getName().equals(nouveauNom);
+                        boolean resultat;
+                        if (changementCasse) {
+                            File temporaire = new File(ancien.getParentFile(), "temp_" + System.nanoTime());
+                            resultat = ancien.renameTo(temporaire);
+                            if (resultat) {
+                                resultat = temporaire.renameTo(nouveau);
+                                if (!resultat) {temporaire.renameTo(ancien);}
+                            }
                         } else {
+                            resultat = !nouveau.exists() && ancien.renameTo(nouveau);
+                        }
+                        if (resultat) {
                             reussites++;
                             fichiersSelectionnes.remove(ancien);
-                        }
+                        } else {echecs++;}
                     }
                     afficherDossier();
                     String message = reussites + " fichier(s) renommé(s).";
@@ -802,6 +840,11 @@ public class ExplorateurFichiers {
                 }
             })
             .show();
+    }
+    private String appliquerCasse(String nom, int choix) {
+        if (choix == 2) {return nom.toLowerCase(Locale.ROOT);}
+        if (choix == 3) {return nom.toUpperCase(Locale.ROOT);}
+        return nom;
     }
     private String calculerNouveauNom(String ancienNom, String prefixe, String suffixe, String rechercher, String remplacer, boolean ignorerCasse) {
         int point = ancienNom.lastIndexOf(".");

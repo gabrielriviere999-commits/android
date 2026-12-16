@@ -152,8 +152,18 @@ public class ActionsImage {
                 if (chemin == null) {throw new Exception("Chemin introuvable");}
                 File ancienFichier = new File(chemin);
                 File nouveauFichier = new File(ancienFichier.getParentFile(), nouveauNom);
-                if (nouveauFichier.exists()) {throw new Exception("Un fichier porte déjà ce nom");}
-                if (!ancienFichier.renameTo(nouveauFichier)) {throw new Exception("Renommage impossible");}
+                boolean changementCasse = ancienFichier.getName().equalsIgnoreCase(nouveauNom) && !ancienFichier.getName().equals(nouveauNom);
+                if (nouveauFichier.exists() && !changementCasse) {throw new Exception("Un fichier porte déjà ce nom");}
+                boolean resultat;
+                if (changementCasse) {
+                    File temporaire = new File(ancienFichier.getParentFile(), "temp_renommage_" + System.nanoTime());
+                    resultat = ancienFichier.renameTo(temporaire);
+                    if (resultat) {
+                        resultat = temporaire.renameTo(nouveauFichier);
+                        if (!resultat) {temporaire.renameTo(ancienFichier);}
+                    }
+                } else {resultat = ancienFichier.renameTo(nouveauFichier);}
+                if (!resultat) {throw new Exception("Renommage impossible");}
                 nouvelleUri = Uri.fromFile(nouveauFichier);
             } else if ("content".equalsIgnoreCase(uri.getScheme())) {
                 // Document SAF.
@@ -876,6 +886,21 @@ public class ActionsImage {
         final android.widget.CheckBox caseInsensibleCasse = new android.widget.CheckBox(activity);
         caseInsensibleCasse.setText("Recherche insensible à la casse");
         caseInsensibleCasse.setChecked(false);
+        final android.widget.RadioGroup groupeCasse = new android.widget.RadioGroup(activity);
+        groupeCasse.setOrientation(LinearLayout.VERTICAL);
+        final android.widget.RadioButton casseInchangee = new android.widget.RadioButton(activity);
+        casseInchangee.setText("Casse inchangée");
+        casseInchangee.setId(1);
+        final android.widget.RadioButton casseMinuscule = new android.widget.RadioButton(activity);
+        casseMinuscule.setText("minuscule");
+        casseMinuscule.setId(2);
+        final android.widget.RadioButton casseMajuscule = new android.widget.RadioButton(activity);
+        casseMajuscule.setText("MAJUSCULE");
+        casseMajuscule.setId(3);
+        groupeCasse.addView(casseInchangee);
+        groupeCasse.addView(casseMinuscule);
+        groupeCasse.addView(casseMajuscule);
+        groupeCasse.check(1);
         // Conteneur vertical de tous les éléments
         LinearLayout panneau = new LinearLayout(activity);
         panneau.setOrientation(LinearLayout.VERTICAL);
@@ -893,6 +918,7 @@ public class ActionsImage {
         panneau.addView(champRechercher);
         panneau.addView(champRemplacer);
         panneau.addView(caseInsensibleCasse);
+        panneau.addView(groupeCasse);
         // ScrollView contenant tout le panneau
         ScrollView defilementPanneau = new ScrollView(activity);
         defilementPanneau.setFillViewport(true);
@@ -915,6 +941,7 @@ public class ActionsImage {
                 for (int i = 0; i < uris.size(); i++) {
                     String ancienNom = obtenirNom(uris.get(i));
                     String nouveauNom = calculerNouveauNom(ancienNom, prefixe, suffixe, rechercher, remplacer, insensibleCasse);
+                    nouveauNom = appliquerCasse(nouveauNom, groupeCasse.getCheckedRadioButtonId());
                     texte.append(ancienNom);
                     texte.append(" → ");
                     texte.append(nouveauNom);
@@ -928,25 +955,36 @@ public class ActionsImage {
         champSuffixe.addTextChangedListener(observateur);
         champRechercher.addTextChangedListener(observateur);
         champRemplacer.addTextChangedListener(observateur);
-        caseInsensibleCasse.setOnCheckedChangeListener(
-            new android.widget.CompoundButton.OnCheckedChangeListener() {
-                @Override
-                public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
-                    String prefixe = champPrefixe.getText().toString();
-                    String suffixe = champSuffixe.getText().toString();
-                    String rechercher = champRechercher.getText().toString();
-                    String remplacer = champRemplacer.getText().toString();
-                    StringBuilder texte = new StringBuilder();
-                    for (int i = 0; i < uris.size(); i++) {
-                        String ancienNom = obtenirNom(uris.get(i));
-                        String nouveauNom = calculerNouveauNom(ancienNom, prefixe, suffixe, rechercher, remplacer, isChecked);
-                        texte.append(ancienNom);
-                        texte.append("\n → ");
-                        texte.append(nouveauNom);
-                        texte.append("\n\n");
-                    }
-                    apercuFinal.setText(texte.toString());
+        final Runnable actualiserApercu = new Runnable() {
+            @Override
+            public void run() {
+                String prefixe = champPrefixe.getText().toString();
+                String suffixe = champSuffixe.getText().toString();
+                String rechercher = champRechercher.getText().toString();
+                String remplacer = champRemplacer.getText().toString();
+                boolean insensibleCasse = caseInsensibleCasse.isChecked();
+                int choixCasse = groupeCasse.getCheckedRadioButtonId();
+                StringBuilder texte = new StringBuilder();
+                for (int i = 0; i < uris.size(); i++) {
+                    String ancienNom = obtenirNom(uris.get(i));
+                    String nouveauNom = calculerNouveauNom(ancienNom, prefixe, suffixe, rechercher, remplacer, insensibleCasse);
+                    nouveauNom = appliquerCasse(nouveauNom, choixCasse);
+                    texte.append(ancienNom);
+                    texte.append(" → ");
+                    texte.append(nouveauNom);
+                    texte.append("\n\n");
                 }
+                apercuFinal.setText(texte.toString());
+            }
+        };
+        caseInsensibleCasse.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {actualiserApercu.run();}
+            }
+        );
+        groupeCasse.setOnCheckedChangeListener(new android.widget.RadioGroup.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(android.widget.RadioGroup group, int checkedId) {actualiserApercu.run();}
             }
         );
         new AlertDialog.Builder(activity)
@@ -963,7 +1001,7 @@ public class ActionsImage {
                     String rechercher = champRechercher.getText().toString();
                     String remplacer = champRemplacer.getText().toString();
                     boolean insensibleCasse = caseInsensibleCasse.isChecked();
-                    if (prefixe.length() == 0 && suffixe.length() == 0 && rechercher.length() == 0 && remplacer.length() == 0) {
+                    if (prefixe.length() == 0 && suffixe.length() == 0 && rechercher.length() == 0 && remplacer.length() == 0 && groupeCasse.getCheckedRadioButtonId() == 1) {
                         Toast.makeText(activity, "Saisis au moins une modification", Toast.LENGTH_SHORT).show();
                         return;
                     }
@@ -973,6 +1011,7 @@ public class ActionsImage {
                         Uri ancienneUri = uris.get(i);
                         String ancienNom = obtenirNom(ancienneUri);
                         String nouveauNom = calculerNouveauNom(ancienNom, prefixe, suffixe, rechercher, remplacer, insensibleCasse);
+                        nouveauNom = appliquerCasse(nouveauNom, groupeCasse.getCheckedRadioButtonId());
                         if (renommerFichierSansMessage(ancienneUri, nouveauNom)) {
                             reussites++;
                         } else {echecs++;}
@@ -982,6 +1021,11 @@ public class ActionsImage {
             })
             .show();
     }
+    private String appliquerCasse(String nom, int choix) {
+        if (choix == 2) {return nom.toLowerCase(Locale.ROOT);}
+        if (choix == 3) {return nom.toUpperCase(Locale.ROOT);}
+        return nom;
+    }
     private boolean renommerFichierSansMessage(Uri ancienneUri, String nouveauNom) {
         try {
             Uri nouvelleUri = null;
@@ -990,8 +1034,18 @@ public class ActionsImage {
                 if (chemin == null) {return false;}
                 File ancienFichier = new File(chemin);
                 File nouveauFichier = new File(ancienFichier.getParentFile(), nouveauNom);
-                if (nouveauFichier.exists()) {return false;}
-                if (!ancienFichier.renameTo(nouveauFichier)) {return false;}
+                boolean changementCasse = ancienFichier.getName().equalsIgnoreCase(nouveauNom) && !ancienFichier.getName().equals(nouveauNom);
+                if (nouveauFichier.exists() && !changementCasse) {return false;}
+                boolean resultat;
+                if (changementCasse) {
+                    File temporaire = new File(ancienFichier.getParentFile(), "temp_renommage_" + System.nanoTime());
+                    resultat = ancienFichier.renameTo(temporaire);
+                    if (resultat) {
+                        resultat = temporaire.renameTo(nouveauFichier);
+                        if (!resultat) {temporaire.renameTo(ancienFichier);}
+                    }
+                } else {resultat = ancienFichier.renameTo(nouveauFichier);}
+                if (!resultat) {return false;}
                 nouvelleUri = Uri.fromFile(nouveauFichier);
             } else if ("content".equalsIgnoreCase(ancienneUri.getScheme())) {
                 if (Build.VERSION.SDK_INT >= 21 &&
