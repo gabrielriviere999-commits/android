@@ -2,6 +2,7 @@
 
 ## Tableau ASCII
 ![Tableau ASCII](images/tableau-ascii.jpg)
+
 Une application qui permet de faire des tableaux comme ceux générés par MySQL
 par exemple.
 - écrivez votre texte séparé par des ; dans le champ tout en haut.
@@ -24,6 +25,7 @@ Compatibilité : Android 4.0.1+
 
 ## Éditeur de texte
 ![Éditeur de texte](images/editeur-de-texte.gif)
+
 Un éditeur de texte simple, léger et compatible avec les appareils anciens.
 Conçu pour être rapide, minimaliste et fiable, sans dépendances lourdes ni
 fonctionnalités superflues.
@@ -73,7 +75,8 @@ Mode bulle de notification : Android 11+
 
 
 ## Clavier avancé
-![Clavier avancé](images/clavier-avance.jpg)
+![Clavier avancé](images/clavier-avance.gif)
+
 Un clavier (mode de saisie) avec touches Ctrl, Fn et flèches et fonctionnalités supplémentaires comme compteur de lignes, mots et caractères sélectionnés, basculer la casse, transformer en tableau CSV.
 
 Compatibilité : Android 4.0.1+
@@ -81,6 +84,7 @@ Compatibilité : Android 4.0.1+
 
 ## Extracteur Couleur
 ![Extracteur Couleur](images/extracteur-couleur.jpg)
+
 Permet d'extraire le code couleur à l'écran au format HEX, RGB, HSL, HSV
 Vous pouvez la lancer depuis les réglages rapides ou l'écran d'accueil.
 Cette application utilise PROJECT_MEDIA, pour accorder l'autorisation permanente :
@@ -93,6 +97,7 @@ Compatibilité : Android 5.0+
 
 ## Sélecteur Couleur
 ![Sélecteur Couleur](images/selecteur-couleur.jpg)
+
 Palette de couleurs qui montre le code en HEX, RGB, HSL, HSV.
 L'option alpha ne fonctionne que pour HEX.
 Vous pouvez la lancer depuis les réglages rapides ou l'écran d'accueil.
@@ -102,6 +107,7 @@ Compatibilité : Android 4.0.1+
 
 ## Extracteur Texte
 ![Extracteur Texte](images/extracteur-texte.jpg)
+
 Permet d'extraire le texte à l'écran.
 Vous pouvez la lancer depuis les réglages rapides ou l'écran d'accueil.
 Cette application utilise PROJECT_MEDIA, pour accorder l'autorisation permanente :
@@ -120,6 +126,7 @@ Compatibilité : Android 4.0.1+
 
 ## Serveur HTTP
 ![Serveur HTTP](images/serveur-http.jpg)
+
 Démarrer un serveur HTTP local.
 Pour vous connecter au serveur :
 Depuis votre serveur ou un autre appareil du réseau : http://ipserveur:8080
@@ -131,6 +138,7 @@ ou http://0.0.0.0:8080
 
 ## Clavier Buetooth
 ![Clavier bluetooth](images/clavier-bluetooth.jpg)
+
 Utiliser un appareil Android comme un clavier Bluetooth ou Wi-Fi.
 Pour la section GAMING ACTIONS personnalisée, consulter le tableau pour définir l'usage HID de chaque touche :
 https://gabrielriviere999-commits.github.io/android/applications/usage-action-clavier-bluetooth.html
@@ -142,6 +150,7 @@ Compatibilité Wi-Fi : Android 4.0.1
 
 ## Indexeur
 ![Indexeur](images/indexeur.jpg)
+
 Créer un fichier docs.js comme index de recherche pour la page search.html
 Ajouter un chemin comme /storage/emulated/0/Documents
 Fonctions export/import de l'ensemble des chemins dans un champ de texte.
@@ -151,6 +160,7 @@ Compatibilité : Android 4.0.1+
 
 ## Arbo
 ![Arbo](images/Arbo.jpg)
+
 Génèrer une arborescence de dossiers et fichiers dans un fichier arbo.html
 Les couleurs des éléments peuvent être changés.
 Le nom de la racine peut être changée.
