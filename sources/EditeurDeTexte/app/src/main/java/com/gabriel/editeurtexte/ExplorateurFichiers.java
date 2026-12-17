@@ -874,10 +874,17 @@ public class ExplorateurFichiers {
             })
             .show();
     }
-    private String appliquerCasse(String nom, int choix) {
-        if (choix == 2) {return nom.toLowerCase(Locale.ROOT);}
-        if (choix == 3) {return nom.toUpperCase(Locale.ROOT);}
-        return nom;
+    private String appliquerCasse(String nomComplet, int choix) {
+        int point = nomComplet.lastIndexOf(".");
+        String nom = nomComplet;
+        String extension = "";
+        if (point > 0) {
+            nom = nomComplet.substring(0, point);
+            extension = nomComplet.substring(point);
+        }
+        if (choix == 2) {nom = nom.toLowerCase(Locale.ROOT);}
+        else if (choix == 3) {nom = nom.toUpperCase(Locale.ROOT);}
+        return nom + extension;
     }
     private String calculerNouveauNom(String ancienNom, String prefixe, String suffixe, String rechercher, String remplacer, boolean ignorerCasse) {
         int point = ancienNom.lastIndexOf(".");
