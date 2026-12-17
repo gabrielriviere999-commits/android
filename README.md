@@ -22,6 +22,8 @@ ou regular... pour que le tableau soit affiché sans décalages lors de la lectu
 
 Compatibilité : Android 4.0.1+
 
+[Télécharger](applications/tableau-ascii.apk)
+
 
 ## Éditeur de texte
 ![Éditeur de texte](images/editeur-de-texte.gif)
@@ -73,6 +75,16 @@ Dessin pleinement compatible : Android 4.3+
 
 Mode bulle de notification : Android 11+
 
+[Télécharger](applications/editeur-texte.apk)
+
+
+## Enregistrer fichier
+Copier un fichier vers le dossier de votre choix en utilisant le menu de partage.
+
+Compatibilité : Android 4.0.1+
+
+[Télécharger](applications/enregistrer-fichier.apk)
+
 
 ## Clavier avancé
 ![Clavier avancé](images/clavier-avance.gif)
@@ -81,9 +93,39 @@ Un clavier (mode de saisie) avec touches Ctrl, Fn et flèches et fonctionnalité
 
 Compatibilité : Android 4.0.1+
 
+[Télécharger](applications/clavier-avance.apk)
 
-## Extracteur Couleur
-![Extracteur Couleur](images/extracteur-couleur.jpg)
+
+## Visionneuse d'images
+![Visionneuse d'images](images/visionneuse-images.jpg)
+
+- Parcourir les images, audios, vidéos et fichiers texte au sans devoir jongler entre plusieurs applications.
+- Un mode Panorame 360⁰ permet de visualiser correctement une photo sphere.
+- Le code couleur est affiché dans la barre d'outils pour les images certains formats d'images.
+
+Compatibilité : Android 4.0.1+
+
+[Télécharger](applications/visionneuse-images.apk)
+
+
+## Panneau widgets
+Les widgets d'Android dans une application transparente normale ou en mode bulle.
+Plusieurs pages.
+
+Compatibilité : Android 4.0.1+
+
+[Télécharger](applications/panneau-widgets.apk)
+
+
+## Calendrier
+Simple popup de calendrier qui affiche la date actuelle.
+Compatibilité : Android 4.0.1+
+
+[Télécharger](applications/calendrier.apk)
+
+
+## Extracteur de couleur
+![Extracteur de couleur](images/extracteur-couleur.jpg)
 
 Permet d'extraire le code couleur à l'écran au format HEX, RGB, HSL, HSV
 Vous pouvez la lancer depuis les réglages rapides ou l'écran d'accueil.
@@ -94,9 +136,11 @@ Ou configurer et installer Shizuku et App Ops puis accorder cette autorisation
 
 Compatibilité : Android 5.0+
 
+[Télécharger](applications/extracteur-couleur.apk)
 
-## Sélecteur Couleur
-![Sélecteur Couleur](images/selecteur-couleur.jpg)
+
+## Sélecteur de couleur
+![Sélecteur de couleur](images/selecteur-couleur.jpg)
 
 Palette de couleurs qui montre le code en HEX, RGB, HSL, HSV.
 L'option alpha ne fonctionne que pour HEX.
@@ -104,9 +148,11 @@ Vous pouvez la lancer depuis les réglages rapides ou l'écran d'accueil.
 
 Compatibilité : Android 4.0.1+
 
+[Télécharger](applications/selecteur-couleur.apk)
 
-## Extracteur Texte
-![Extracteur Texte](images/extracteur-texte.jpg)
+
+## Extracteur de texte
+![Extracteur de texte](images/extracteur-texte.jpg)
 
 Permet d'extraire le texte à l'écran.
 Vous pouvez la lancer depuis les réglages rapides ou l'écran d'accueil.
@@ -117,11 +163,7 @@ Ou configurer et installer Shizuku et App Ops puis accorder cette autorisation
 
 Compatibilité : Android 5.0+
 
-
-## Enregistrer
-Copier un fichier vers le dossier de votre choix en utilisant le menu de partage.
-
-Compatibilité : Android 4.0.1+
+[Télécharger](applications/extracteur-texte.apk)
 
 
 ## Serveur HTTP
@@ -135,9 +177,12 @@ Un fichier 404.html à la racine du site est la destination en cas de navigation
 Depuis votre serveur : http://ipserveur:8080 ou http://localhost:8080 ou http://127.0.0.1:8080
 ou http://0.0.0.0:8080
 
+[Télécharger](applications/serveur-http.apk)
+[Télécharger pour android 4](applications/serveur-http-android4.apk)
 
-## Clavier Buetooth
-![Clavier bluetooth](images/clavier-bluetooth.jpg)
+
+## Clavier Bluetooth
+![Clavier Bluetooth](images/clavier-bluetooth.jpg)
 
 Utiliser un appareil Android comme un clavier Bluetooth ou Wi-Fi.
 Pour la section GAMING ACTIONS personnalisée, consulter le tableau pour définir l'usage HID de chaque touche :
@@ -146,6 +191,8 @@ https://gabrielriviere999-commits.github.io/android/applications/usage-action-cl
 Compatibilité Bluetooth HID : Android 9+
 
 Compatibilité Wi-Fi : Android 4.0.1
+
+[Télécharger](applications/clavier-bluetooth.apk)
 
 
 ## Indexeur
@@ -156,6 +203,8 @@ Ajouter un chemin comme /storage/emulated/0/Documents
 Fonctions export/import de l'ensemble des chemins dans un champ de texte.
 
 Compatibilité : Android 4.0.1+
+
+[Télécharger](applications/indexeur.apk)
 
 
 ## Arbo
@@ -169,3 +218,5 @@ Ajouter un chemin comme /storage/emulated/0/Documents.
 Fonctions export/import de l'ensemble des profils dans un champ de texte.
 
 Compatibilité : Android 4.0.1+
+
+[Télécharger](applications/arbo.apk)
