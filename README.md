@@ -159,7 +159,7 @@ Compatibilité : Android 4.0.1+
 
 
 ## Arbo
-![Arbo](images/Arbo.jpg)
+![Arbo](images/arbo.jpg)
 
 Génèrer une arborescence de dossiers et fichiers dans un fichier arbo.html
 Les couleurs des éléments peuvent être changés.
