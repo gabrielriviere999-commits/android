@@ -44,7 +44,7 @@ Fonctionnalités :
 - Inverser la ligne courante avec celle du dessus
 - Mode dessin pour tracer des formes et placer du texte n'importe-où
 
-Raccourcis clavier (clavier physique ou Unexpected Keyboard) :
+Raccourcis clavier :
 - Ctrl + Z : Annuler
 - Ctrl + Y ou Ctrl + Shift + Z : Rétablir
 - Ctrl + A : Tout sélectionner
