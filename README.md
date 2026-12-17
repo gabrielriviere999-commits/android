@@ -119,6 +119,7 @@ Compatibilité : Android 4.0.1+
 
 ## Calendrier
 Simple popup de calendrier qui affiche la date actuelle.
+
 Compatibilité : Android 4.0.1+
 
 [Télécharger](applications/calendrier.apk)
