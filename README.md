@@ -79,6 +79,7 @@ Mode bulle de notification : Android 11+
 
 
 ## Enregistrer fichier
+![Enregistrer fichier](images/enregistrer-fichier.jpg)
 Copier un fichier vers le dossier de votre choix en utilisant le menu de partage.
 
 Compatibilité : Android 4.0.1+
@@ -109,6 +110,7 @@ Compatibilité : Android 4.0.1+
 
 
 ## Panneau widgets
+![Panneau widgets](images/panneau-widgets.jpg)
 Les widgets d'Android dans une application transparente normale ou en mode bulle.
 Plusieurs pages.
 
@@ -118,6 +120,7 @@ Compatibilité : Android 4.0.1+
 
 
 ## Calendrier
+![Calendrier](images/calendrier.jpg)
 Simple popup de calendrier qui affiche la date actuelle.
 
 Compatibilité : Android 4.0.1+
