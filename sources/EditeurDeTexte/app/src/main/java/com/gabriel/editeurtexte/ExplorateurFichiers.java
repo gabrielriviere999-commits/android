@@ -781,8 +781,8 @@ public class ExplorateurFichiers {
                 int limite = Math.min(selection.size(), 20);
                 for (int i = 0; i < limite; i++) {
                     File fichier = selection.get(i);
-                    String nouveauNom = calculerNouveauNom(fichier.getName(), prefixe, suffixe, rechercher, remplacer, ignorerCasse);
-                    nouveauNom = appliquerCasse(nouveauNom, groupeCasse.getCheckedRadioButtonId());
+                    String nouveauNom = calculerNouveauNom(fichier.getName(), prefixe, suffixe, rechercher, remplacer, ignorerCasse, fichier.isDirectory());
+                    nouveauNom = appliquerCasse(nouveauNom, groupeCasse.getCheckedRadioButtonId(), fichier.isDirectory());
                     texte.append(fichier.getName());
                     texte.append(" → ");
                     texte.append(nouveauNom);
@@ -839,8 +839,8 @@ public class ExplorateurFichiers {
                             echecs++;
                             continue;
                         }
-                        String nouveauNom = calculerNouveauNom(ancien.getName(), prefixe, suffixe, rechercher, remplacer, ignorerCasse);
-                        nouveauNom = appliquerCasse(nouveauNom, groupeCasse.getCheckedRadioButtonId());
+                        String nouveauNom = calculerNouveauNom(ancien.getName(), prefixe, suffixe, rechercher, remplacer, ignorerCasse, ancien.isDirectory());
+                        nouveauNom = appliquerCasse(nouveauNom, groupeCasse.getCheckedRadioButtonId(), ancien.isDirectory());
                         if (nouveauNom.length() == 0 || nouveauNom.contains("/") || nouveauNom.contains("\\")) {
                             echecs++;
                             continue;
@@ -874,25 +874,30 @@ public class ExplorateurFichiers {
             })
             .show();
     }
-    private String appliquerCasse(String nomComplet, int choix) {
-        int point = nomComplet.lastIndexOf(".");
+    private String appliquerCasse(String nomComplet, int choix, boolean estDossier) {
         String nom = nomComplet;
         String extension = "";
-        if (point > 0) {
-            nom = nomComplet.substring(0, point);
-            extension = nomComplet.substring(point);
+        if (!estDossier) {
+            int point = nomComplet.lastIndexOf(".");
+            if (point > 0) {
+                nom = nomComplet.substring(0, point);
+                extension = nomComplet.substring(point);
+            }
         }
         if (choix == 2) {nom = nom.toLowerCase(Locale.ROOT);}
         else if (choix == 3) {nom = nom.toUpperCase(Locale.ROOT);}
         return nom + extension;
     }
-    private String calculerNouveauNom(String ancienNom, String prefixe, String suffixe, String rechercher, String remplacer, boolean ignorerCasse) {
-        int point = ancienNom.lastIndexOf(".");
+    private String calculerNouveauNom(String ancienNom, String prefixe, String suffixe, String rechercher, String remplacer, boolean ignorerCasse, boolean estDossier) {
         String nom = ancienNom;
         String extension = "";
-        if (point > 0) {
-            nom = ancienNom.substring(0, point);
-            extension = ancienNom.substring(point);
+        // Pour les fichiers, on sépare le nom de l'extension. Pour les dossiers, on conserve le nom complet.
+        if (!estDossier) {
+            int point = ancienNom.lastIndexOf(".");
+            if (point > 0) {
+                nom = ancienNom.substring(0, point);
+                extension = ancienNom.substring(point);
+            }
         }
         if (rechercher.length() > 0) {
             if (ignorerCasse) {
