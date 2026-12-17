@@ -60,6 +60,7 @@ public class ExplorateurFichiers {
     private boolean modeDeplacement = false;
     private Button boutonColler;
     private Button boutonToutSelectionner;
+    private TextView compteurSelection;
     public ExplorateurFichiers(
         Activity activity,
         FichierListener listener) {
@@ -287,6 +288,12 @@ public class ExplorateurFichiers {
         boutons.addView(boutonNouveauFichier);
         boutons.addView(boutonColler);
         boutons.addView(boutonToutSelectionner);
+        compteurSelection = new TextView(activity);
+        compteurSelection.setText("Sélection : 0");
+        compteurSelection.setTextSize(14);
+        compteurSelection.setGravity(Gravity.CENTER_VERTICAL);
+        compteurSelection.setPadding(10, 0, 10, 0);
+        boutons.addView(compteurSelection);
         // Ajout de la ligne dans le défilement
         defilement.addView(boutons);
         // Ajout du défilement dans l'interface
@@ -421,6 +428,7 @@ public class ExplorateurFichiers {
                         Toast.makeText(activity, "Éléments sélectionnés.", Toast.LENGTH_SHORT).show();
                     }
                     adapter.notifyDataSetChanged();
+                    compteurSelection.setText("Sélection : " + fichiersSelectionnes.size());
                 }
             });
         listeView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
@@ -466,6 +474,8 @@ public class ExplorateurFichiers {
         memoriserDossier();
         texteChemin.setText(dossierActuel.getAbsolutePath());
         fichiers.clear();
+        fichiersSelectionnes.clear();
+        compteurSelection.setText("Sélection : 0");
         File[] contenu = dossierActuel.listFiles();
         if (contenu == null) {
             Toast.makeText(activity, "Impossible de lire ce dossier.", Toast.LENGTH_SHORT).show();
@@ -519,6 +529,7 @@ public class ExplorateurFichiers {
                             if (coche) {
                                 if (!fichiersSelectionnes.contains(fichier)) {fichiersSelectionnes.add(fichier);}
                             } else {fichiersSelectionnes.remove(fichier);}
+                            compteurSelection.setText("Sélection : " + fichiersSelectionnes.size());
                         }
                     }
                 );
