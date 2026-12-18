@@ -3,19 +3,14 @@
 ## Tableau ASCII
 ![Tableau ASCII](images/tableau-ascii.jpg)
 
-Une application qui permet de faire des tableaux comme ceux générés par MySQL
-par exemple.
-- écrivez votre texte séparé par des ; dans le champ tout en haut.
-- Puis appuyez sur "Convertir" pour générer le tableau, il apparait dans le champ
-tout en bas.
-- Bouton pour copier le tableau généré dans le presse-papiers
-- Bouton pour convertir le texte du presse-papiers en tableau
-- Bouton pour effacer les deux champs
-Vous pouvez changer le séparateur de données ainsi que la largeur maximale du
-tableau généré, lorsque le tableau atteint la largeur maximale, le texte passe
-à la ligne dans les cellules et si la valeur est de 0 elle est désactivée.
-Le bouton "Valeurs par défaut" permet de rétablir le séparateur et la largeur
-par défaut.
+Une application qui permet de faire des tableaux comme ceux générés par MySQL par exemple.
+Fonctionnalités :
+- Séparateur CSV
+- Largeur maximale : les mots passent à la ligne dans les cellles pour rester dans la limite de largeur, mettre 0 pour désactiver.
+- Modèle : différents styles de bordures et aussi l'option pour transformer le tableau en CSV.
+- Inversion : échanger les lignes et colonnes du tableau (garde le format du texte copié)
+- Boutons pour convertir et pour copier dans le presse-papiers.
+- Bouton qui prend le texte du presse-papiers, le transforme et copie le résultat dans le presse-papiers.
 - Ouverture depuis l'écran d'accueil ou réglages rapides.
 Vous devez utiliser une police régulière dans l'application concernée comme monospace ou mono...
 ou regular... pour que le tableau soit affiché sans décalages lors de la lecture.
@@ -181,7 +176,7 @@ Un fichier 404.html à la racine du site est la destination en cas de navigation
 Depuis votre serveur : http://ipserveur:8080 ou http://localhost:8080 ou http://127.0.0.1:8080
 ou http://0.0.0.0:8080
 
-[Télécharger](applications/serveur-http.apk)
+[Télécharger](applications/serveur-http.apk) |
 [Télécharger pour android 4](applications/serveur-http-android4.apk)
 
 
