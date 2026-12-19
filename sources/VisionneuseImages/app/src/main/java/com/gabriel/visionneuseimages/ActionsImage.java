@@ -989,7 +989,6 @@ public class ActionsImage {
         );
         new AlertDialog.Builder(activity)
             .setTitle("Renommer " + uris.size() + " fichiers")
-            .setMessage("Ajoute un texte avant et/ou après le nom de chaque fichier. Les extensions seront conservées.")
             .setView(defilementPanneau)
             .setNegativeButton("Annuler", null)
             .setPositiveButton("Renommer",
