@@ -909,7 +909,6 @@ public class ActionsImage {
         // Aperçu
         TextView apercu = new TextView(activity);
         apercu.setTextSize(13);
-        apercu.setPadding(0, marge, 0, marge);
         apercu.setTextIsSelectable(true);
         panneau.addView(apercu);
         // Champs de renommage
