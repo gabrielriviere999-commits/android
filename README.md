@@ -3,14 +3,19 @@
 ## Tableau ASCII
 ![Tableau ASCII](images/tableau-ascii.jpg)
 
-Une application qui permet de faire des tableaux comme ceux générés par MySQL par exemple.
-Fonctionnalités :
-- Séparateur CSV
-- Largeur maximale : les mots passent à la ligne dans les cellles pour rester dans la limite de largeur, mettre 0 pour désactiver.
-- Modèle : différents styles de bordures et aussi l'option pour transformer le tableau en CSV.
-- Inversion : échanger les lignes et colonnes du tableau (garde le format du texte copié)
-- Boutons pour convertir et pour copier dans le presse-papiers.
-- Bouton qui prend le texte du presse-papiers, le transforme et copie le résultat dans le presse-papiers.
+Une application qui permet de faire des tableaux comme ceux générés par MySQL
+par exemple.
+- écrivez votre texte séparé par des ; dans le champ tout en haut.
+- Puis appuyez sur "Convertir" pour générer le tableau, il apparait dans le champ
+tout en bas.
+- Bouton pour copier le tableau généré dans le presse-papiers
+- Bouton pour convertir le texte du presse-papiers en tableau
+- Bouton pour effacer les deux champs
+Vous pouvez changer le séparateur de données ainsi que la largeur maximale du
+tableau généré, lorsque le tableau atteint la largeur maximale, le texte passe
+à la ligne dans les cellules et si la valeur est de 0 elle est désactivée.
+Le bouton "Valeurs par défaut" permet de rétablir le séparateur et la largeur
+par défaut.
 - Ouverture depuis l'écran d'accueil ou réglages rapides.
 Vous devez utiliser une police régulière dans l'application concernée comme monospace ou mono...
 ou regular... pour que le tableau soit affiché sans décalages lors de la lecture.
@@ -123,6 +128,18 @@ Compatibilité : Android 4.0.1+
 [Télécharger](applications/calendrier.apk)
 
 
+## Sélecteur de couleur
+![Sélecteur de couleur](images/selecteur-couleur.jpg)
+
+Palette de couleurs qui montre le code en HEX, RGB, HSL, HSV.
+L'option alpha ne fonctionne que pour HEX.
+Vous pouvez la lancer depuis les réglages rapides ou l'écran d'accueil.
+
+Compatibilité : Android 4.0.1+
+
+[Télécharger](applications/selecteur-couleur.apk)
+
+
 ## Extracteur de couleur
 ![Extracteur de couleur](images/extracteur-couleur.jpg)
 
@@ -136,18 +153,6 @@ Ou configurer et installer Shizuku et App Ops puis accorder cette autorisation
 Compatibilité : Android 5.0+
 
 [Télécharger](applications/extracteur-couleur.apk)
-
-
-## Sélecteur de couleur
-![Sélecteur de couleur](images/selecteur-couleur.jpg)
-
-Palette de couleurs qui montre le code en HEX, RGB, HSL, HSV.
-L'option alpha ne fonctionne que pour HEX.
-Vous pouvez la lancer depuis les réglages rapides ou l'écran d'accueil.
-
-Compatibilité : Android 4.0.1+
-
-[Télécharger](applications/selecteur-couleur.apk)
 
 
 ## Extracteur de texte
@@ -165,21 +170,6 @@ Compatibilité : Android 5.0+
 [Télécharger](applications/extracteur-texte.apk)
 
 
-## Serveur HTTP
-![Serveur HTTP](images/serveur-http.jpg)
-
-Démarrer un serveur HTTP local.
-Pour vous connecter au serveur :
-Depuis votre serveur ou un autre appareil du réseau : http://ipserveur:8080
-Un fichier 404.html à la racine du site est la destination en cas de navigation vers fichier inexistant.
-
-Depuis votre serveur : http://ipserveur:8080 ou http://localhost:8080 ou http://127.0.0.1:8080
-ou http://0.0.0.0:8080
-
-[Télécharger](applications/serveur-http.apk) |
-[Télécharger pour android 4](applications/serveur-http-android4.apk)
-
-
 ## Clavier Bluetooth
 ![Clavier Bluetooth](images/clavier-bluetooth.jpg)
 
@@ -194,16 +184,19 @@ Compatibilité Wi-Fi : Android 4.0.1
 [Télécharger](applications/clavier-bluetooth.apk)
 
 
-## Indexeur
-![Indexeur](images/indexeur.jpg)
+## Serveur HTTP
+![Serveur HTTP](images/serveur-http.jpg)
 
-Créer un fichier docs.js comme index de recherche pour la page search.html
-Ajouter un chemin comme /storage/emulated/0/Documents
-Fonctions export/import de l'ensemble des chemins dans un champ de texte.
+Démarrer un serveur HTTP local.
+Pour vous connecter au serveur :
+Depuis votre serveur ou un autre appareil du réseau : http://ipserveur:8080
+Un fichier 404.html à la racine du site est la destination en cas de navigation vers fichier inexistant.
 
-Compatibilité : Android 4.0.1+
+Depuis votre serveur : http://ipserveur:8080 ou http://localhost:8080 ou http://127.0.0.1:8080
+ou http://0.0.0.0:8080
 
-[Télécharger](applications/indexeur.apk)
+[Télécharger](applications/serveur-http.apk)
+[Télécharger pour android 4](applications/serveur-http-android4.apk)
 
 
 ## Arbo
@@ -219,3 +212,15 @@ Fonctions export/import de l'ensemble des profils dans un champ de texte.
 Compatibilité : Android 4.0.1+
 
 [Télécharger](applications/arbo.apk)
+
+
+## Indexeur
+![Indexeur](images/indexeur.jpg)
+
+Créer un fichier docs.js comme index de recherche pour la page search.html
+Ajouter un chemin comme /storage/emulated/0/Documents
+Fonctions export/import de l'ensemble des chemins dans un champ de texte.
+
+Compatibilité : Android 4.0.1+
+
+[Télécharger](applications/indexeur.apk)
