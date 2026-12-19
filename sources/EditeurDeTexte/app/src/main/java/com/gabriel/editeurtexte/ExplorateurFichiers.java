@@ -788,7 +788,6 @@ public class ExplorateurFichiers {
                 String remplacer = champRemplacer.getText().toString();
                 boolean ignorerCasse = caseInsensible.isChecked();
                 StringBuilder texte = new StringBuilder();
-                texte.append("Aperçu du renommage :\n\n");
                 int limite = Math.min(selection.size(), 20);
                 for (int i = 0; i < limite; i++) {
                     File fichier = selection.get(i);
