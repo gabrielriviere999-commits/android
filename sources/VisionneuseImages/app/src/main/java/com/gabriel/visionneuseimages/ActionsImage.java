@@ -578,7 +578,7 @@ public class ActionsImage {
                 }
             },
             calendrier.get(Calendar.YEAR), calendrier.get(Calendar.MONTH), calendrier.get(Calendar.DAY_OF_MONTH));
-        dialogue.setTitle("Modifier la date de prise de vue");
+        dialogue.setTitle("Modifier la date de prise de vue et modification");
         dialogue.show();
     }
     private void modifierHeure(final Uri uri, final Calendar calendrier) {
