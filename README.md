@@ -75,7 +75,7 @@ Dessin pleinement compatible : Android 4.3+
 
 Mode bulle de notification : Android 11+
 
-[Télécharger](applications/editeur-texte.apk)
+[Télécharger](applications/editeur-de-texte.apk)
 
 
 ## Enregistrer fichier
