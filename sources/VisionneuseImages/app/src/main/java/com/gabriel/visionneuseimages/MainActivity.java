@@ -52,6 +52,8 @@ public class MainActivity extends Activity {
     private BarreVignettes barreVignettes;
     private FrameLayout conteneurVignettesHorizontales;
     private FrameLayout conteneurVignettesVerticales;
+    private int visibiliteVignettesHorizontales = View.GONE;
+    private int visibiliteVignettesVerticales = View.GONE;
     private GestionnaireFormats gestionnaireFormats;
     private ToggleButton casePixelArt;
     private View apercuCouleur;
@@ -334,7 +336,19 @@ public class MainActivity extends Activity {
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        if (barreVignettes != null) {barreVignettes.reconstruire();}
+        if (barreVignettes != null) {
+            barreVignettes.reconstruire();
+            if (!interfaceVisible) {
+                if (conteneurVignettesHorizontales != null) {
+                    visibiliteVignettesHorizontales = conteneurVignettesHorizontales.getVisibility();
+                    conteneurVignettesHorizontales.setVisibility(View.GONE);
+                }
+                if (conteneurVignettesVerticales != null) {
+                    visibiliteVignettesVerticales = conteneurVignettesVerticales.getVisibility();
+                    conteneurVignettesVerticales.setVisibility(View.GONE);
+                }
+            }
+        }
     }
     private void appliquerOpacite(int opacite) {
         int alpha = (int) (255 * opacite / 100.0f);
@@ -374,6 +388,28 @@ public class MainActivity extends Activity {
     private final Object tagMasqueeParNous = new Object();
     private void appliquerEtatInterface(boolean visible) {
         interfaceVisible = visible;
+        if (!visible) {
+            // Mémoriser l'état actuel des vignettes.
+            if (conteneurVignettesHorizontales != null) {
+                visibiliteVignettesHorizontales = conteneurVignettesHorizontales.getVisibility();
+                conteneurVignettesHorizontales.setVisibility(View.GONE);
+            }
+            if (conteneurVignettesVerticales != null) {
+                visibiliteVignettesVerticales = conteneurVignettesVerticales.getVisibility();
+                conteneurVignettesVerticales.setVisibility(View.GONE);
+            }
+        } else {
+            if (conteneurVignettesHorizontales != null) {
+                conteneurVignettesHorizontales.setVisibility(visibiliteVignettesHorizontales);
+            }
+            if (conteneurVignettesVerticales != null) {
+                conteneurVignettesVerticales.setVisibility(visibiliteVignettesVerticales);
+            }
+            // Relance le chargement des miniatures après réaffichage.
+            if (barreVignettes != null) {
+                barreVignettes.actualiserVignettesVisibles();
+            }
+        }
         // Barre d'outils, titre, panneau d'opacité.
         View barre = findViewById(R.id.barreOutils);
         if (barre != null) {barre.setVisibility(visible ? View.VISIBLE : View.GONE);}

@@ -345,6 +345,16 @@ public class BarreVignettes {
         }
     }
     // --- CHARGEMENT DES VIGNETTES VISIBLES --- //
+    // Relance le chargement des miniatures lorsque la barre redevient visible.
+    public void actualiserVignettesVisibles() {
+        if (listeVignettes == null) {return;}
+        listeVignettes.post(new Runnable() {
+                @Override
+                public void run() {
+                    chargerVignettesVisibles();
+                }
+            });
+    }
     private void chargerVignettesVisibles() {
         if (listeVignettes == null || vignettes.size() == 0) {return;}
         int premiereVisible = -1;
