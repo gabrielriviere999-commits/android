@@ -35,9 +35,9 @@ public class AfficheurPdf extends WebView {
         reglages.setAllowContentAccess(true);
         reglages.setAllowFileAccessFromFileURLs(true);
         reglages.setAllowUniversalAccessFromFileURLs(true);
-        reglages.setBuiltInZoomControls(true);
+        reglages.setBuiltInZoomControls(false);
         reglages.setDisplayZoomControls(false);
-        reglages.setSupportZoom(true);
+        reglages.setSupportZoom(false);
         /* Sans ce client, cliquer sur « Ajouter une image » dans PDF.js
          * (un <input type="file"> HTML) ne déclenche rien. */
         setWebChromeClient(new WebChromeClient() {
