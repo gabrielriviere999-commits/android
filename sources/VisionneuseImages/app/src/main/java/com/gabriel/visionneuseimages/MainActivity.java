@@ -377,7 +377,7 @@ public class MainActivity extends Activity {
         boutonInterface.setContentDescription("Afficher ou masquer l'interface");
         int taille = (int) (48 * getResources().getDisplayMetrics().density);
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(taille, taille, android.view.Gravity.BOTTOM | android.view.Gravity.LEFT);
-        params.setMargins(4, 0, 0, 112);
+        params.setMargins(0, 0, 0, 0);
         boutonInterface.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {basculerInterface();}
