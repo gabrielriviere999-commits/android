@@ -17,6 +17,7 @@ public class PressePapiers implements Outil {
     private static final String NOM_PREFERENCES = "historique_presse_papiers";
     private static final String CLE_HISTORIQUE = "historique";
     private static final int MAX_HISTORIQUE = 30;
+    private static final int MAX_TAILLE_TEXTE = 10000;
     private final Context contexte;
     private final OutilHost host;
     private ClipboardManager gestionnaire;
@@ -204,6 +205,8 @@ public class PressePapiers implements Outil {
     private void ajouterTexte(String texte) {
         if (texte == null) {return;}
         if (texte.trim().length() == 0) {return;}
+        // Ignorer les textes trop volumineux.
+        if (texte.length() > MAX_TAILLE_TEXTE) {return;}
         historique.remove(texte);
         historique.add(0, texte);
         while (historique.size() > MAX_HISTORIQUE) {historique.remove(historique.size() - 1);}
