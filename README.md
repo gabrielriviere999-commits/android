@@ -92,6 +92,8 @@ Compatibilité : Android 4.0.1+
 
 Un clavier (mode de saisie) avec touches Ctrl, Fn et flèches et fonctionnalités supplémentaires comme compteur de lignes, mots et caractères sélectionnés, basculer la casse, transformer en tableau CSV.
 
+Presse-papiers intégré : 30 éléments maximum et 10000 caractères maximum par élément.
+
 Compatibilité : Android 4.0.1+
 
 [Télécharger](applications/clavier-avance.apk)
