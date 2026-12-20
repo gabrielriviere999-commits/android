@@ -50,6 +50,8 @@ public class MainActivity extends Activity {
     private Spinner spinnerTri;
     private int critereTri = 0;
     private BarreVignettes barreVignettes;
+    private FrameLayout conteneurVignettesHorizontales;
+    private FrameLayout conteneurVignettesVerticales;
     private GestionnaireFormats gestionnaireFormats;
     private ToggleButton casePixelArt;
     private View apercuCouleur;
@@ -93,6 +95,11 @@ public class MainActivity extends Activity {
         );
         layoutPrincipal = findViewById(R.id.layoutPrincipal);
         conteneurImage = findViewById(R.id.conteneurImage);
+        conteneurVignettesHorizontales =
+            (FrameLayout) findViewById(R.id.conteneurVignettesHorizontales);
+
+        conteneurVignettesVerticales =
+            (FrameLayout) findViewById(R.id.conteneurVignettesVerticales);
         panneauOpacite = findViewById(R.id.panneauOpacite);
         curseurOpacite = (android.widget.SeekBar) findViewById(R.id.curseurOpacite);
         texteOpacite = (TextView) findViewById(R.id.texteOpacite);
@@ -209,7 +216,11 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams paramsZone = new FrameLayout.LayoutParams(tailleZone, tailleZone, android.view.Gravity.BOTTOM | android.view.Gravity.RIGHT);
         paramsZone.setMargins(0, 0, 12, 12);
         conteneurImage.addView(zoneClavier, paramsZone);
-        barreVignettes = new BarreVignettes(this, conteneurImage, new BarreVignettes.ImageListener() {
+        barreVignettes = new BarreVignettes(
+            this,
+            conteneurVignettesHorizontales,
+            conteneurVignettesVerticales,
+            new BarreVignettes.ImageListener() {
                 @Override
                 public void imageSelectionnee(int position) {afficherImage(position);}
             }

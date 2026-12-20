@@ -99,7 +99,6 @@ public class AfficheurTexte extends FrameLayout {
         // Barre de recherche en haut
         LayoutParams paramsBarre = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
         paramsBarre.gravity = Gravity.TOP;
-        paramsBarre.rightMargin = (int) (70 * activity.getResources().getDisplayMetrics().density);
         addView(barreRecherche, paramsBarre);
         // Zone de texte juste sous la barre
         LayoutParams paramsTexte = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);

@@ -37,7 +37,8 @@ public class BarreVignettes {
     public interface ImageListener {void imageSelectionnee(int position);}
     public interface SelectionListener {void selectionModifiee(ArrayList<Uri> selection);}
     private Activity activity;
-    private FrameLayout conteneur;
+    private FrameLayout conteneurHorizontal;
+    private FrameLayout conteneurVertical;
     private ImageListener listener;
     private SelectionListener selectionListener;
     private int mode = MODE_AUCUN;
@@ -63,9 +64,10 @@ public class BarreVignettes {
     private Set<String> chargementsEnCours = new HashSet<String>();
     // Identifie la reconstruction actuelle de la barre.
     private int generation = 0;
-    public BarreVignettes(Activity activity, FrameLayout conteneur, ImageListener listener) {
+    public BarreVignettes(Activity activity, FrameLayout conteneurHorizontal, FrameLayout conteneurVertical, ImageListener listener) {
         this.activity = activity;
-        this.conteneur = conteneur;
+        this.conteneurHorizontal = conteneurHorizontal;
+        this.conteneurVertical = conteneurVertical;
         this.listener = listener;
         tailleVignette = (int) (64 * activity.getResources().getDisplayMetrics().density);
         preferences = activity.getSharedPreferences(PREFS_NOM, Activity.MODE_PRIVATE);
@@ -168,28 +170,38 @@ public class BarreVignettes {
     // --- CONSTRUCTION DE LA BARRE --- //
     public void reconstruire() {
         generation++;
-        if (conteneur == null) {return;}
+        // Supprime les anciennes barres.
         if (defilementHorizontal != null) {
-            conteneur.removeView(defilementHorizontal);
+            if (conteneurHorizontal != null) {conteneurHorizontal.removeView(defilementHorizontal);}
             defilementHorizontal = null;
         }
         if (defilementVertical != null) {
-            conteneur.removeView(defilementVertical);
+            if (conteneurVertical != null) {conteneurVertical.removeView(defilementVertical);}
             defilementVertical = null;
         }
+        // Masque les deux emplacements.
+        if (conteneurHorizontal != null) {conteneurHorizontal.setVisibility(View.GONE);}
+        if (conteneurVertical != null) {conteneurVertical.setVisibility(View.GONE);}
         vignettes.clear();
         listeVignettes = null;
+        // Aucun emplacement réservé si la barre est désactivée.
         if (mode == MODE_AUCUN || images.size() == 0) {return;}
         listeVignettes = new LinearLayout(activity);
         int modeEffectif = obtenirModeEffectif();
-        if (modeEffectif == MODE_HORIZONTAL) {construireHorizontal();}
-        else {construireVertical();}
+        if (modeEffectif == MODE_HORIZONTAL) {
+            conteneurHorizontal.setVisibility(View.VISIBLE);
+            construireHorizontal();
+        } else if (modeEffectif == MODE_VERTICAL) {
+            conteneurVertical.setVisibility(View.VISIBLE);
+            construireVertical();
+        }
         ajouterVignettes();
         actualiserSelection();
-        // Attend que les dimensions des vignettes soient calculées.
         listeVignettes.post(new Runnable() {
                 @Override
-                public void run() {chargerVignettesVisibles();}
+                public void run() {
+                    chargerVignettesVisibles();
+                }
             });
     }
     private void construireHorizontal() {
@@ -205,8 +217,8 @@ public class BarreVignettes {
         defilementHorizontal.setFillViewport(false);
         defilementHorizontal.setBackgroundColor(0xCC202020);
         defilementHorizontal.addView(listeVignettes, new HorizontalScrollView.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, tailleVignette + 12, Gravity.BOTTOM);
-        conteneur.addView(defilementHorizontal, params);
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        conteneurHorizontal.addView(defilementHorizontal, params);
         if (android.os.Build.VERSION.SDK_INT >= 23) {
             defilementHorizontal.setOnScrollChangeListener(
                 new View.OnScrollChangeListener() {
@@ -229,8 +241,8 @@ public class BarreVignettes {
         defilementVertical.setFillViewport(false);
         defilementVertical.setBackgroundColor(0xCC202020);
         defilementVertical.addView(listeVignettes, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(tailleVignette + 12, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.RIGHT | Gravity.CENTER_VERTICAL);
-        conteneur.addView(defilementVertical, params);
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        conteneurVertical.addView(defilementVertical, params);
         if (android.os.Build.VERSION.SDK_INT >= 23) {
             defilementVertical.setOnScrollChangeListener(new View.OnScrollChangeListener() {
                     @Override
