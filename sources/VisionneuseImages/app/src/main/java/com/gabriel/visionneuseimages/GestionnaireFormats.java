@@ -158,4 +158,6 @@ public class GestionnaireFormats {
     }
     /** Indique si une vue est l'afficheur PDF ou texte. */
     public boolean estUneVueAffichage(View vue) {return vue == afficheurPdf || vue == afficheurTexte;}
+    /** Donne accès à l'afficheur PDF pour le résultat du sélecteur d'images. */
+    public AfficheurPdf obtenirAfficheurPdf() {return afficheurPdf;}
 }
