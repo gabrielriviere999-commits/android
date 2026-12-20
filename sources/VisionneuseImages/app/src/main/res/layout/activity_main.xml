@@ -135,20 +135,46 @@
         android:gravity="center"
         android:singleLine="true"
         android:ellipsize="middle" />
-    <!-- Zone d'affichage -->
-    <FrameLayout
-        android:id="@+id/conteneurImage"
+    <!-- Zone d'affichage et barres de vignettes -->
+    <LinearLayout
+        android:id="@+id/zoneContenu"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
-        <com.gabriel.visionneuseimages.ImageViewZoom
-            android:id="@+id/imageView"
+        android:layout_weight="1"
+        android:orientation="vertical">
+        <!-- Zone centrale : image à gauche, vignettes verticales à droite -->
+        <LinearLayout
+            android:id="@+id/zoneCentrale"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
-        <VideoView
-            android:id="@+id/videoView"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+            <FrameLayout
+                android:id="@+id/conteneurImage"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1">
+                <com.gabriel.visionneuseimages.ImageViewZoom
+                    android:id="@+id/imageView"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+                <VideoView
+                    android:id="@+id/videoView"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:visibility="gone" />
+            </FrameLayout>
+            <FrameLayout
+                android:id="@+id/conteneurVignettesVerticales"
+                android:layout_width="76dp"
+                android:layout_height="match_parent"
+                android:visibility="gone" />
+        </LinearLayout>
+        <!-- Vignettes horizontales en bas -->
+        <FrameLayout
+            android:id="@+id/conteneurVignettesHorizontales"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="76dp"
             android:visibility="gone" />
-    </FrameLayout>
+    </LinearLayout>
 </LinearLayout>
