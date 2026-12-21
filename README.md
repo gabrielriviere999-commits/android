@@ -102,7 +102,7 @@ Compatibilité : Android 4.0.1+
 ## Visionneuse d'images
 ![Visionneuse d'images](images/visionneuse-images.jpg)
 
-- Parcourir les images, audios, vidéos et fichiers texte au sans devoir jongler entre plusieurs applications.
+- Parcourir les images, audios, vidéos, fichiers texte et PDF sans devoir jongler entre plusieurs applications.
 - Un mode Panorame 360⁰ permet de visualiser correctement une photo sphere.
 - Le code couleur est affiché dans la barre d'outils pour les images certains formats d'images.
 
