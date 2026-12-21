@@ -52,7 +52,7 @@
                 android:id="@+id/btnFormats"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Format" />
+                android:text="Formats" />
             <Spinner
                 android:id="@+id/spinnerTri"
                 android:layout_width="wrap_content"
