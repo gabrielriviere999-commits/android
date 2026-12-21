@@ -177,7 +177,7 @@ Compatibilité : Android 5.0+
 
 Utiliser un appareil Android comme un clavier Bluetooth ou Wi-Fi.
 Pour la section GAMING ACTIONS personnalisée, consulter le tableau pour définir l'usage HID de chaque touche :
-https://gabrielriviere999-commits.github.io/android/applications/usage-action-clavier-bluetooth.html
+[usage-action-clavier-bluetooth.html)](https://gabrielriviere999-commits.github.io/android/applications/usage-action-clavier-bluetooth.html)
 
 Compatibilité Bluetooth HID : Android 9+
 
@@ -209,7 +209,7 @@ Les couleurs des éléments peuvent être changés.
 Le nom de la racine peut être changée.
 Chaque fichier est un lien menant vers lui, une flèche à droite pour le télécharger.
 Ajouter un chemin comme /storage/emulated/0/Documents.
-Fonctions export/import de l'ensemble des profils dans un champ de texte.
+Fonctions export/import de l'ensemble des profils dans le champ de texte.
 
 Compatibilité : Android 4.0.1+
 
@@ -221,7 +221,7 @@ Compatibilité : Android 4.0.1+
 
 Créer un fichier docs.js comme index de recherche pour la page search.html
 Ajouter un chemin comme /storage/emulated/0/Documents
-Fonctions export/import de l'ensemble des chemins dans un champ de texte.
+Fonctions export/import de l'ensemble des chemins dans le champ de texte.
 
 Compatibilité : Android 4.0.1+
 
