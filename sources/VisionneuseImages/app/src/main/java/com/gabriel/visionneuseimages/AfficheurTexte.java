@@ -137,7 +137,7 @@ public class AfficheurTexte extends FrameLayout {
             String contenuMinuscule = contenuCharge.toLowerCase(java.util.Locale.getDefault());
             String requeteMinuscule = requete.toLowerCase(java.util.Locale.getDefault());
             int index = contenuMinuscule.indexOf(requeteMinuscule);
-            while (index >= 0 && positions.size() < 10000) {
+            while (index >= 0 && positions.size() < 1000) {
                 positions.add(index);
                 index = contenuMinuscule.indexOf(requeteMinuscule, index + requeteMinuscule.length());
             }
@@ -165,7 +165,7 @@ public class AfficheurTexte extends FrameLayout {
     }
     /** Applique le surlignage de toutes les occurrences, l'active en orange. */
     private void appliquerSurlignage() {
-        if (contenuCharge.length() == 0) {return;}
+        if (contenuCharge.length() == 0 || requete.length() == 0) {return;}
         SpannableString surligne = new SpannableString(contenuCharge);
         for (int i = 0; i < positions.size(); i++) {
             int debut = positions.get(i);
@@ -254,11 +254,9 @@ public class AfficheurTexte extends FrameLayout {
         activity.runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    // Affiche réellement le contenu du fichier.
+                    // Affiche le texte une seule fois.
                     texte.setText(contenuCharge, TextView.BufferType.SPANNABLE);
-                    // Réapplique les éventuels surlignages de recherche.
-                    appliquerSurlignage();
-                    // Actualise le compteur de recherche.
+                    // Actualise le compteur sans recréer inutilement le texte.
                     mettreAJourCompteur();
                 }
             });
