@@ -108,6 +108,8 @@ Compatibilité : Android 4.0.1+
 
 Compatibilité : Android 4.0.1+
 
+PDF.js : Android 5.0+
+
 [Télécharger](applications/visionneuse-images.apk)
 
 
