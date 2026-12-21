@@ -71,6 +71,7 @@ public class AfficheurTexte extends FrameLayout {
         texte.setPadding(marge, marge, marge, marge);
         defilement = new ScrollView(activity);
         defilement.addView(texte, new ScrollView.LayoutParams(ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.WRAP_CONTENT));
+        defilement.setScrollbarFadingEnabled(false);
         // --- BARRE DE RECHERCHE --- //
         barreRecherche = new LinearLayout(activity);
         barreRecherche.setOrientation(LinearLayout.HORIZONTAL);
