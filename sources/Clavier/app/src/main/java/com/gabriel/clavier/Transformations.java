@@ -64,6 +64,12 @@ public class Transformations implements Outil {
         String texteNettoye = texte.trim();
         int mots = 0;
         if (texteNettoye.length() > 0) {mots = texteNettoye.split("\\s+").length;}
+        // Poids texte
+        long taille = 0;
+        try {
+            taille = texte.getBytes("UTF-8").length;
+        } catch (Exception e) {}
+        String poids = formaterTaille(taille);
         // MD5
         String md5 = texte.length() > 0
             ? calculerMD5(texte)
@@ -74,6 +80,7 @@ public class Transformations implements Outil {
             "Lignes : " + lignes +
             "     Mots : " + mots +
             "     Caractères : " + caracteres +
+            "\nTaille : " + poids +
             "\nMD5 : " + md5
         );
         statistiques.setTextColor(Color.WHITE);
@@ -82,6 +89,16 @@ public class Transformations implements Outil {
         statistiques.setGravity(Gravity.CENTER);
         statistiques.setPadding(2, 15, 2, 15);
         contenuOutil.addView(statistiques);
+    }
+    private String formaterTaille(long taille) {
+        if (taille < 1024) {return taille + " octets";}
+        if (taille < 1024 * 1024) {
+            return String.format(Locale.getDefault(), "%.2f Ko", taille / 1024.0);
+        }
+        if (taille < 1024L * 1024L * 1024L) {
+            return String.format(Locale.getDefault(), "%.2f Mo", taille / (1024.0 * 1024.0));
+        }
+        return String.format(Locale.getDefault(), "%.2f Go", taille / (1024.0 * 1024.0 * 1024.0));
     }
     private String calculerMD5(String texte) {
         try {
