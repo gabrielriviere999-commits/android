@@ -373,7 +373,7 @@ public class Emojis implements Outil {
             boutonCategorie.setAllCaps(false);
             boutonCategorie.setEllipsize(null);
             if (i == categorieActuelle) {
-                boutonCategorie.setBackgroundColor(Color.argb(128, 30, 120, 220));
+                boutonCategorie.setBackgroundColor(Color.argb(128, 30, 130, 220));
             } else {boutonCategorie.setBackgroundColor(Color.argb(128, 128, 128, 128));}
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(52), dp(45));
             params.setMargins(dp(2), dp(2), dp(2), dp(2));
@@ -473,26 +473,15 @@ public class Emojis implements Outil {
                 public boolean onTouch(View v, MotionEvent event) {
                     int action = event.getActionMasked();
                     int index = event.getActionIndex();
-                    if (action == MotionEvent.ACTION_DOWN) {
-                        debutY = event.getY();
+                    if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
+                        if (action == MotionEvent.ACTION_DOWN) {debutY = event.getY(index);}
                         int id = event.getPointerId(index);
                         int position = positionSousDoigt(grille, liste, event.getX(index), event.getY(index));
                         if (position >= 0) {
                             positionsDoigts.put(id, position);
                             View cellule = grille.getChildAt(position - grille.getFirstVisiblePosition());
                             if (cellule != null) {
-                                cellule.setBackgroundColor(Color.argb(220, 30, 120, 220));
-                            }
-                        }
-                    }
-                    else if (action == MotionEvent.ACTION_POINTER_DOWN) {
-                        int id = event.getPointerId(index);
-                        int position = positionSousDoigt(grille, liste, event.getX(index), event.getY(index));
-                        if (position >= 0) {
-                            positionsDoigts.put(id, position);
-                            View cellule = grille.getChildAt(position - grille.getFirstVisiblePosition());
-                            if (cellule != null) {
-                                cellule.setBackgroundColor(Color.argb(220, 30, 120, 220));
+                                cellule.setBackgroundColor(Color.argb(128, 30, 130, 220));
                             }
                         }
                     }
