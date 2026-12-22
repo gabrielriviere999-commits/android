@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
     private Button boutonEdition;
     private Button boutonExporter;
     private Button boutonImporter;
+    private Button boutonOrdrePages;
     private boolean modeEdition = false;
     private static final int REQUEST_BIND_WIDGET = 4102;
     private final ArrayList<JSONObject> widgetsAImporter = new ArrayList<JSONObject>();
@@ -88,7 +89,6 @@ public class MainActivity extends Activity {
                 public void onStopTrackingTouch(SeekBar seekBar) {getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putInt("opacite_fond", opaciteFond).apply();}
             }
         );
-
         restaurerWidgets();
     }
     // --- INTERFACE --- //
@@ -198,6 +198,16 @@ public class MainActivity extends Activity {
             }
         );
         barre.addView(boutonImporter);
+        boutonOrdrePages = new Button(this);
+        boutonOrdrePages.setText("Ordre pages");
+        boutonOrdrePages.setVisibility(View.GONE);
+        boutonOrdrePages.setOnClickListener(
+            new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {afficherOrdrePages();}
+            }
+        );
+        barre.addView(boutonOrdrePages);
         scrollBarre.addView(barre);
         racine.addView(scrollBarre, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         // Panneau de réglage de l'opacité du fond
@@ -244,6 +254,184 @@ public class MainActivity extends Activity {
         textePage.setText("Page " + (pageCourante + 1));
         // Afficher les widgets de cette page
         reconstruireListeWidgets();
+    }
+    // --- GESTION DE L'ORDRE DES PAGES --- //
+    private int nombreDePages() {
+        int maximum = pageCourante;
+        for (int i = 0; i < widgetIds.size(); i++) {
+            int page = getPageWidget(widgetIds.get(i));
+            if (page > maximum) {
+                maximum = page;
+            }
+        }
+        return maximum + 1;
+    }
+    // Afficher la fenêtre de gestion des pages
+    private void afficherOrdrePages() {
+        final LinearLayout conteneur = new LinearLayout(this);
+        conteneur.setOrientation(LinearLayout.VERTICAL);
+        conteneur.setPadding(dp(8), dp(8), dp(8), dp(8));
+        final android.widget.ScrollView defilement =
+            new android.widget.ScrollView(this);
+        defilement.addView(conteneur);
+        final AlertDialog dialogue = new AlertDialog.Builder(this)
+            .setTitle("Ordre des pages")
+            .setView(defilement)
+            .setPositiveButton("Fermer", null)
+            .create();
+        final Runnable[] actualiser = new Runnable[1];
+        actualiser[0] = new Runnable() {
+            @Override
+            public void run() {
+                conteneur.removeAllViews();
+                int nombre = nombreDePages();
+                for (int i = 0; i < nombre; i++) {
+                    final int position = i;
+                    LinearLayout ligne = new LinearLayout(MainActivity.this);
+                    ligne.setOrientation(LinearLayout.HORIZONTAL);
+                    ligne.setGravity(Gravity.CENTER_VERTICAL);
+                    ligne.setPadding(0, dp(4), 0, dp(4));
+                    // Nom de la page
+                    TextView nomPage = new TextView(MainActivity.this);
+                    nomPage.setText("Page " + (i + 1));
+                    nomPage.setTextColor(Color.WHITE);
+                    nomPage.setTextSize(17);
+                    nomPage.setGravity(Gravity.CENTER_VERTICAL);
+                    ligne.addView(nomPage, new LinearLayout.LayoutParams(0, dp(48), 1));
+                    // Bouton monter
+                    Button monter = new Button(MainActivity.this);
+                    monter.setText("▲");
+                    monter.setTextSize(14);
+                    monter.setEnabled(position > 0);
+                    monter.setOnClickListener(
+                        new View.OnClickListener() {
+                            @Override
+                            public void onClick(View view) {
+                                deplacerPage(position, position - 1);
+                                actualiser[0].run();
+                            }
+                        }
+                    );
+                    ligne.addView(monter, new LinearLayout.LayoutParams(dp(55), dp(48)));
+                    // Bouton descendre
+                    Button descendre = new Button(MainActivity.this);
+                    descendre.setText("▼");
+                    descendre.setTextSize(14);
+                    descendre.setEnabled(position < nombre - 1);
+                    descendre.setOnClickListener(new View.OnClickListener() {
+                            @Override
+                            public void onClick(View view) {
+                                deplacerPage(position, position + 1);
+                                actualiser[0].run();
+                            }
+                        }
+                    );
+                    ligne.addView(descendre, new LinearLayout.LayoutParams(dp(55), dp(48)));
+                    // Bouton supprimer
+                    Button supprimer = new Button(MainActivity.this);
+                    supprimer.setText("X");
+                    supprimer.setTextSize(14);
+                    supprimer.setEnabled(nombre > 1);
+                    supprimer.setOnClickListener(
+                        new View.OnClickListener() {
+                            @Override
+                            public void onClick(View view) {
+                                new AlertDialog.Builder(MainActivity.this)
+                                    .setTitle("Supprimer la page")
+                                    .setMessage(
+                                    "Supprimer la page " +
+                                    (position + 1) +
+                                    " et tous ses widgets ?"
+                                )
+                                    .setNegativeButton("Annuler", null)
+                                    .setPositiveButton(
+                                    "Supprimer",
+                                    new android.content.DialogInterface.OnClickListener() {
+                                        @Override
+                                        public void onClick(android.content.DialogInterface dialog, int which) {
+                                            supprimerPage(position);
+                                            actualiser[0].run();
+                                        }
+                                    }
+                                )
+                                    .show();
+                            }
+                        }
+                    );
+                    ligne.addView(supprimer, new LinearLayout.LayoutParams(dp(55), dp(48)));
+                    conteneur.addView(ligne, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+                    // Séparateur
+                    View separateur = new View(MainActivity.this);
+                    separateur.setBackgroundColor(0xFF666666);
+                    conteneur.addView(separateur, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1)));
+                }
+            }
+        };
+        actualiser[0].run();
+        dialogue.show();
+    }
+    // Déplacer une page en échangeant ses numéros
+    private void deplacerPage(int anciennePage, int nouvellePage) {
+        if (anciennePage < 0 ||
+            nouvellePage < 0 ||
+            anciennePage >= nombreDePages() ||
+            nouvellePage >= nombreDePages()) {
+            return;
+        }
+        android.content.SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        android.content.SharedPreferences.Editor editeur = prefs.edit();
+        // Déplacer tous les widgets concernés
+        for (int i = 0; i < widgetIds.size(); i++) {
+            int id = widgetIds.get(i);
+            int page = getPageWidget(id);
+            if (page == anciennePage) {editeur.putInt("page_" + id, nouvellePage);}
+            else if (page == nouvellePage) {editeur.putInt("page_" + id, anciennePage);}
+        }
+        // Conserver la page actuellement affichée
+        if (pageCourante == anciennePage) {pageCourante = nouvellePage;}
+        else if (pageCourante == nouvellePage) {pageCourante = anciennePage;}
+        editeur.putInt("page_courante", pageCourante);
+        editeur.apply();
+        textePage.setText("Page " + (pageCourante + 1));
+        reconstruireListeWidgets();
+    }
+    // Supprimer une page et ses widgets
+    private void supprimerPage(int pageASupprimer) {
+        if (nombreDePages() <= 1) {
+            Toast.makeText(this, "Impossible de supprimer la dernière page.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        android.content.SharedPreferences.Editor editeur = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit();
+        ArrayList<Integer> copie = new ArrayList<Integer>(widgetIds);
+        // Supprimer les widgets de cette page
+        for (int i = 0; i < copie.size(); i++) {
+            int id = copie.get(i);
+            int page = getPageWidget(id);
+            if (page == pageASupprimer) {
+                appWidgetHost.deleteAppWidgetId(id);
+                widgetIds.remove(Integer.valueOf(id));
+                vuesAjoutees.remove(id);
+                editeur.remove("x_" + id);
+                editeur.remove("y_" + id);
+                editeur.remove("largeur_" + id);
+                editeur.remove("hauteur_" + id);
+                editeur.remove("opacite_" + id);
+                editeur.remove("page_" + id);
+            }
+            else if (page > pageASupprimer) {
+                // Décaler les pages suivantes vers le bas
+                editeur.putInt("page_" + id, page - 1);
+            }
+        }
+        // Adapter la page actuellement affichée
+        if (pageCourante > pageASupprimer) {pageCourante--;}
+        else if (pageCourante == pageASupprimer) {pageCourante = Math.min(pageASupprimer, nombreDePages() - 2);}
+        editeur.putInt("page_courante", pageCourante);
+        editeur.apply();
+        enregistrerWidgets();
+        textePage.setText("Page " + (pageCourante + 1));
+        reconstruireListeWidgets();
+        Toast.makeText(this, "Page supprimée.", Toast.LENGTH_SHORT).show();
     }
     private int getPageWidget(int id) {
         return getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getInt("page_" + id, 0);
@@ -449,11 +637,13 @@ public class MainActivity extends Activity {
             boutonAjouter.setVisibility(View.VISIBLE);
             boutonExporter.setVisibility(View.VISIBLE);
             boutonImporter.setVisibility(View.VISIBLE);
+            boutonOrdrePages.setVisibility(View.VISIBLE);
         } else {
             boutonEdition.setText("Modifier");
             boutonAjouter.setVisibility(View.GONE);
             boutonExporter.setVisibility(View.GONE);
             boutonImporter.setVisibility(View.GONE);
+            boutonOrdrePages.setVisibility(View.GONE);
         }
         reconstruireListeWidgets();
     }
@@ -794,7 +984,7 @@ public class MainActivity extends Activity {
                             params.height = nouvelleHauteur + (modeEdition ? dp(42) : 0);
                             carte.setLayoutParams(params);
                             LinearLayout.LayoutParams zoneParams = (LinearLayout.LayoutParams)
-                            zoneWidget.getLayoutParams();
+                                zoneWidget.getLayoutParams();
                             zoneParams.height = nouvelleHauteur;
                             zoneWidget.setLayoutParams(zoneParams);
                             return true;
@@ -928,7 +1118,6 @@ public class MainActivity extends Activity {
                 .setView(defilement)
                 .setPositiveButton("Fermer", null)
                 .show();
-
         } catch (Throwable erreurAffichage) {
             Toast.makeText(this, "Erreur : " + erreur.getClass().getSimpleName() + " - " + erreur.getMessage(), Toast.LENGTH_LONG).show();
         }
