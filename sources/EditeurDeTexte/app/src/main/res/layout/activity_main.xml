@@ -19,12 +19,12 @@
 				android:id="@+id/btnHaut"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
-				android:text="↑" />
+				android:text="▲" />
 			<Button
 				android:id="@+id/btnBas"
 				android:layout_width="wrap_content"
 				android:layout_height="wrap_content"
-				android:text="↓" />
+				android:text="▼" />
 			<com.gabriel.editeurtexte.JoystickView
 				android:id="@+id/joystick"
 				android:layout_width="48dp"
