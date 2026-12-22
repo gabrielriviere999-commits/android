@@ -168,7 +168,13 @@ public class MainActivity extends Activity {
         boutonAjouter.setOnClickListener(
             new View.OnClickListener() {
                 @Override
-                public void onClick(View view) {ouvrirSelecteurWidgets();}
+                public void onClick(View view) {
+                    try {
+                        ouvrirSelecteurWidgets();
+                    } catch (Throwable e) {
+                        afficherDiagnostic("Ouverture de la liste des widgets", e);
+                    }
+                }
             }
         );
         barre.addView(boutonAjouter);
@@ -280,13 +286,14 @@ public class MainActivity extends Activity {
             .setTitle("Exporter les widgets JSON")
             .setView(champ)
             .setPositiveButton("Fermer", null)
-            .setNeutralButton("Tout sélectionner",
+            .setNeutralButton("Copier",
             new android.content.DialogInterface.OnClickListener() {
                 @Override
-                public void onClick(
-                    android.content.DialogInterface dialog,
-                    int which) {
-                    champ.selectAll();
+                public void onClick(android.content.DialogInterface dialog, int which) {
+                    android.content.ClipboardManager pressePapier = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    android.content.ClipData copie = android.content.ClipData.newPlainText("Widgets JSON", champ.getText().toString());
+                    pressePapier.setPrimaryClip(copie);
+                    Toast.makeText(MainActivity.this, "JSON copié dans le presse-papiers !", Toast.LENGTH_LONG).show();
                 }
             }
         )
@@ -480,7 +487,8 @@ public class MainActivity extends Activity {
                 adaptateur.clear();
                 for (int i = 0; i < fournisseurs.size(); i++) {
                     AppWidgetProviderInfo info = fournisseurs.get(i);
-                    CharSequence label = info.loadLabel(getPackageManager());
+                    CharSequence label = info.label;
+                    if (label == null || label.length() == 0) {label = info.provider.getClassName();}
                     String nom = label != null ? label.toString() : "Widget";
                     String paquet = info.provider.getPackageName();
                     String texte = nom + "  (" + paquet + ")";
@@ -511,8 +519,10 @@ public class MainActivity extends Activity {
             new android.widget.AdapterView.OnItemClickListener() {
                 @Override
                 public void onItemClick(android.widget.AdapterView<?> parent, View view, int position, long idListe) {
-                    dialogueActif.dismiss();
-                    choisirFournisseur(listeFiltree.get(position));
+                    try {
+                        dialogueActif.dismiss();
+                        choisirFournisseur(listeFiltree.get(position));
+                    } catch (Throwable e) {afficherDiagnostic("Sélection du widget", e);}
                 }
             }
         );
@@ -619,8 +629,9 @@ public class MainActivity extends Activity {
         entete.setGravity(Gravity.CENTER_VERTICAL);
         entete.setBackgroundColor(0xFF555555);
         TextView nom = new TextView(this);
-        CharSequence label = info.loadLabel(getPackageManager());
-        nom.setText(label != null ? label : "Widget Android");
+        CharSequence label = info.label;
+        if (label == null || label.length() == 0) {label = "Widget Android";}
+        nom.setText(label);
         nom.setTextColor(Color.WHITE);
         nom.setTextSize(13);
         nom.setPadding(dp(6), 0, dp(4), 0);
@@ -893,6 +904,34 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         enregistrerWidgets();
         super.onDestroy();
+    }
+    // --- DIAGNOSTIC DES ERREURS ---
+    private void afficherDiagnostic(String etape, Throwable erreur) {
+        try {
+            java.io.StringWriter sw = new java.io.StringWriter();
+            java.io.PrintWriter pw = new java.io.PrintWriter(sw);
+            erreur.printStackTrace(pw);
+            pw.flush();
+            String rapport = "Étape : " + etape
+                + "\n\nType : " + erreur.getClass().getName()
+                + "\nMessage : " + erreur.getMessage()
+                + "\n\nDétail complet :\n" + sw.toString();
+            android.widget.TextView texte = new android.widget.TextView(this);
+            texte.setText(rapport);
+            texte.setTextIsSelectable(true);
+            texte.setTextSize(12);
+            texte.setPadding(dp(12), dp(12), dp(12), dp(12));
+            android.widget.ScrollView defilement = new android.widget.ScrollView(this);
+            defilement.addView(texte);
+            new AlertDialog.Builder(this)
+                .setTitle("Erreur détectée")
+                .setView(defilement)
+                .setPositiveButton("Fermer", null)
+                .show();
+
+        } catch (Throwable erreurAffichage) {
+            Toast.makeText(this, "Erreur : " + erreur.getClass().getSimpleName() + " - " + erreur.getMessage(), Toast.LENGTH_LONG).show();
+        }
     }
     // --- OUTILS --- //
     private int dp(float valeur) {return (int)(valeur * getResources().getDisplayMetrics().density + 0.5f);}
