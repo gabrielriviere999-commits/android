@@ -228,6 +228,12 @@ public class GestionFichiers {
         if (onglet == null || onglet.vue == null) {return;}
         String nom = onglet.nom;
         String chemin = "Fichier non enregistré";
+        String texteComplet = onglet.vue.getText().toString();
+        int lignesTotales = texteComplet.split("\n", -1).length;
+        int caracteresTotaux = texteComplet.length();
+        String texteNettoyeComplet = texteComplet.trim();
+        int motsTotaux = 0;
+        if (!texteNettoyeComplet.isEmpty()) {motsTotaux = texteNettoyeComplet.split("\\s+").length;}
         String tailleFichier = "Indisponible";
         String md5 = "Indisponible";
         String dateModification = "Indisponible";
@@ -312,8 +318,11 @@ public class GestionFichiers {
         infos.setText(
             "Nom : " + nom +
             "\n\nChemin : " + chemin +
-            "\n\nTaille : " + tailleFichier +
-            "\n\nMD5 : " + md5 +
+            "\n\nLignes : " + lignesTotales +
+            "\nMots : " + motsTotaux +
+            "\nCaractères : " + caracteresTotaux +
+            "\nTaille : " + tailleFichier +
+            "\nMD5 : " + md5 +
             "\n\nDate de modification : " + dateModification +
             "\n\n=== SÉLECTION ===" +
             "\nLignes : " + lignesSelectionnees +
