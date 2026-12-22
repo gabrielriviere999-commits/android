@@ -30,7 +30,6 @@ import java.util.HashSet;
 import java.util.Set;
 public class MainActivity extends Activity {
     private static final int HOST_ID = 0x50414E;
-    private static final int REQUEST_PICK_WIDGET = 4100;
     private static final int REQUEST_CONFIGURE_WIDGET = 4101;
     private static final String PREFS_NAME = "panneau_widgets";
     private static final String PREF_WIDGET_IDS = "widget_ids";
@@ -50,6 +49,7 @@ public class MainActivity extends Activity {
     private final ArrayList<Integer> widgetIds = new ArrayList<Integer>();
     private final Set<Integer> vuesAjoutees = new HashSet<Integer>();
     private int widgetEnAttente = AppWidgetManager.INVALID_APPWIDGET_ID;
+    private android.app.Dialog dialogueActif;
     private int largeurEcran;
     private LinearLayout racine;
     private Button boutonFond;
@@ -452,23 +452,104 @@ public class MainActivity extends Activity {
     }
     // --- SELECTION DES WIDGETS --- //
     private void ouvrirSelecteurWidgets() {
-        int nouvelId = appWidgetHost.allocateAppWidgetId();
-        Intent intent = new Intent(AppWidgetManager.ACTION_APPWIDGET_PICK);
-        intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, nouvelId);
-        try {
-            startActivityForResult(intent, REQUEST_PICK_WIDGET);
-        } catch (Exception e) {
-            appWidgetHost.deleteAppWidgetId(nouvelId);
-            Toast.makeText(this, "Sélecteur Android indisponible.", Toast.LENGTH_LONG).show();
+        final ArrayList<AppWidgetProviderInfo> fournisseurs = new ArrayList<AppWidgetProviderInfo>(appWidgetManager.getInstalledProviders());
+        if (fournisseurs.size() == 0) {
+            Toast.makeText(this, "Aucun widget disponible.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        final ArrayList<AppWidgetProviderInfo> listeFiltree = new ArrayList<AppWidgetProviderInfo>(fournisseurs);
+        final LinearLayout conteneur = new LinearLayout(this);
+        conteneur.setOrientation(LinearLayout.VERTICAL);
+        final android.widget.EditText champFiltre = new android.widget.EditText(this);
+        champFiltre.setHint("Rechercher...");
+        champFiltre.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        champFiltre.setSingleLine(true);
+        champFiltre.setPadding(dp(12), dp(10), dp(12), dp(10));
+        conteneur.addView(champFiltre);
+        final android.widget.ListView liste = new android.widget.ListView(this);
+        final android.widget.ArrayAdapter<String> adaptateur = new android.widget.ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, new ArrayList<String>());
+        liste.setAdapter(adaptateur);
+        conteneur.addView(liste, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(400)));
+        // Remplit la liste affichée à partir du texte de recherche
+        final Runnable[] rafraichir = new Runnable[1];
+        rafraichir[0] = new Runnable() {
+            @Override
+            public void run() {
+                String filtre = champFiltre.getText().toString().toLowerCase();
+                listeFiltree.clear();
+                adaptateur.clear();
+                for (int i = 0; i < fournisseurs.size(); i++) {
+                    AppWidgetProviderInfo info = fournisseurs.get(i);
+                    CharSequence label = info.loadLabel(getPackageManager());
+                    String nom = label != null ? label.toString() : "Widget";
+                    String paquet = info.provider.getPackageName();
+                    String texte = nom + "  (" + paquet + ")";
+                    if (filtre.length() == 0 ||
+                        nom.toLowerCase().contains(filtre) ||
+                        paquet.toLowerCase().contains(filtre)) {
+                        listeFiltree.add(info);
+                        adaptateur.add(texte);
+                    }
+                }
+                adaptateur.notifyDataSetChanged();
+            }
+        };
+        rafraichir[0].run();
+        champFiltre.addTextChangedListener(
+            new android.text.TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    rafraichir[0].run();
+                }
+                @Override
+                public void afterTextChanged(android.text.Editable s) {}
+            }
+        );
+        liste.setOnItemClickListener(
+            new android.widget.AdapterView.OnItemClickListener() {
+                @Override
+                public void onItemClick(android.widget.AdapterView<?> parent, View view, int position, long idListe) {
+                    dialogueActif.dismiss();
+                    choisirFournisseur(listeFiltree.get(position));
+                }
+            }
+        );
+        dialogueActif = new AlertDialog.Builder(this)
+            .setTitle("Choisir un widget")
+            .setView(conteneur)
+            .setNegativeButton("Annuler", null)
+            .show();
+    }
+    private void choisirFournisseur(AppWidgetProviderInfo info) {
+        widgetEnAttente = appWidgetHost.allocateAppWidgetId();
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+            .edit()
+            .putInt("page_" + widgetEnAttente, pageCourante)
+            .apply();
+        boolean associe = false;
+        if (Build.VERSION.SDK_INT >= 21) {
+            associe = appWidgetManager.bindAppWidgetIdIfAllowed(widgetEnAttente, info.provider);
+        }
+        if (associe) {
+            afficherWidgetEnAttente();
+        } else {
+            // Demande d'autorisation Android (sans passer par le PICK de MIUI)
+            Intent intent = new Intent(AppWidgetManager.ACTION_APPWIDGET_BIND);
+            intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetEnAttente);
+            intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider);
+            try {
+                startActivityForResult(intent, REQUEST_BIND_WIDGET);
+            } catch (Exception e) {
+                supprimerWidgetEnAttente();
+                Toast.makeText(this, "Impossible d'associer le widget.", Toast.LENGTH_LONG).show();
+            }
         }
     }
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQUEST_PICK_WIDGET) {
-            traiterResultatSelection(resultCode, data);
-            return;
-        }
         if (requestCode == REQUEST_BIND_WIDGET) {
             if (resultCode == RESULT_OK) {afficherWidgetEnAttente();}
             else {
@@ -487,29 +568,6 @@ public class MainActivity extends Activity {
             if (importEnCours) {importerWidgetSuivant();}
             return;
         }
-    }
-    private void traiterResultatSelection(
-        int resultCode,
-        Intent data) {
-        int id = AppWidgetManager.INVALID_APPWIDGET_ID;
-        if (data != null) {id = data.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);}
-        if (id == AppWidgetManager.INVALID_APPWIDGET_ID) {return;}
-        if (resultCode != RESULT_OK) {
-            appWidgetHost.deleteAppWidgetId(id);
-            return;
-        }
-        AppWidgetProviderInfo info = appWidgetManager.getAppWidgetInfo(id);
-        if (info == null) {
-            appWidgetHost.deleteAppWidgetId(id);
-            return;
-        }
-        widgetEnAttente = id;
-        // Associer le nouveau widget à la page actuelle
-        getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-            .edit()
-            .putInt("page_" + id, pageCourante)
-            .apply();
-        afficherWidgetEnAttente();
     }
     private void afficherWidgetEnAttente() {
         AppWidgetProviderInfo info = appWidgetManager.getAppWidgetInfo(widgetEnAttente);
