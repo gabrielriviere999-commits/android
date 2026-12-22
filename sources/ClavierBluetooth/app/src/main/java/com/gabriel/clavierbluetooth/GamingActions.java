@@ -281,10 +281,10 @@ public class GamingActions {
                 texte.setTextColor(Color.WHITE);
                 texte.setTextSize(13);
                 ligne.addView(texte, new LinearLayout.LayoutParams(0, UiHelper.dp(activity, 46), 1));
-                UiHelper.ajouterPetitBouton(ligne, "↑", new View.OnClickListener() {public void onClick(View v) { deplacerAction(index, -1); }});
-                UiHelper.ajouterPetitBouton(ligne, "↓", new View.OnClickListener() {public void onClick(View v) { deplacerAction(index, 1); }});
+                UiHelper.ajouterPetitBouton(ligne, "▲", new View.OnClickListener() {public void onClick(View v) { deplacerAction(index, -1); }});
+                UiHelper.ajouterPetitBouton(ligne, "▼", new View.OnClickListener() {public void onClick(View v) { deplacerAction(index, 1); }});
                 UiHelper.ajouterPetitBouton(ligne, "_", new View.OnClickListener() {public void onClick(View v) { afficherDialogueAction(index); }});
-                UiHelper.ajouterPetitBouton(ligne, "x", new View.OnClickListener() {public void onClick(View v) { supprimerAction(index); }});
+                UiHelper.ajouterPetitBouton(ligne, "X", new View.OnClickListener() {public void onClick(View v) { supprimerAction(index); }});
                 zoneActions.addView(ligne);
             }
         } else {
