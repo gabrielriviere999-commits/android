@@ -238,7 +238,7 @@ public class GestionFichiers {
                 chemin = fichier.getAbsolutePath();
                 if (fichier.exists()) {
                     long taille = fichier.length();
-                    tailleFichier = String.format(Locale.getDefault(), "%.2f Ko", taille / 1024.0);
+                    tailleFichier = formaterTaille(taille);
                     dateModification = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(new Date(fichier.lastModified()));
                     try {md5 = calculerMD5(fichier);}
                     catch (Exception e) {md5 = "Erreur de calcul";}
@@ -255,7 +255,7 @@ public class GestionFichiers {
                                 if (indexNom >= 0 && !cursor.isNull(indexNom)) {nom = cursor.getString(indexNom);}
                                 if (indexTaille >= 0 && !cursor.isNull(indexTaille)) {
                                     long taille = cursor.getLong(indexTaille);
-                                    tailleFichier = String.format(Locale.getDefault(), "%.2f Ko", taille / 1024.0);
+                                    tailleFichier = formaterTaille(taille);
                                 }
                             }
                         } finally {cursor.close();}
@@ -322,6 +322,16 @@ public class GestionFichiers {
             .show();
     }
     // --- OUTILS --- //
+    private String formaterTaille(long taille) {
+        if (taille < 1024) {return taille + " octets";}
+        if (taille < 1024 * 1024) {
+            return String.format(Locale.getDefault(), "%.2f Ko", taille / 1024.0);
+        }
+        if (taille < 1024L * 1024L * 1024L) {
+            return String.format(Locale.getDefault(), "%.2f Mo", taille / (1024.0 * 1024.0));
+        }
+        return String.format(Locale.getDefault(), "%.2f Go", taille / (1024.0 * 1024.0 * 1024.0));
+    }
     private String obtenirNomFichier(Uri uri) {
         String nom = uri.getLastPathSegment();
         if (nom == null || nom.length() == 0) {nom = "Fichier";}
