@@ -12,6 +12,11 @@ import java.io.File;
 import java.io.FileInputStream;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import android.view.ViewGroup;
+import android.widget.AbsListView;
+import android.widget.AdapterView;
+import android.widget.BaseAdapter;
+import android.widget.GridView;
 public class Emojis implements Outil {
     public static final String IDENTIFIANT = "EMOJIS";
     private final Context contexte;
@@ -365,9 +370,7 @@ public class Emojis implements Outil {
             boutonCategorie.setEllipsize(null);
             if (i == categorieActuelle) {
                 boutonCategorie.setBackgroundColor(Color.argb(128, 30, 120, 220));
-            } else {
-                boutonCategorie.setBackgroundColor(Color.argb(128, 128, 128, 128));
-            }
+            } else {boutonCategorie.setBackgroundColor(Color.argb(128, 128, 128, 128));}
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(52), dp(45));
             params.setMargins(dp(2), dp(2), dp(2), dp(2));
             ligneCategories.addView(boutonCategorie, params);
@@ -393,14 +396,6 @@ public class Emojis implements Outil {
                 }
             });
         contenuOutil.addView(defilement, new LinearLayout.LayoutParams(-1, dp(50)));
-        // NOM DE LA CATEGORIE
-        TextView titreCategorie = new TextView(contexte);
-        titreCategorie.setText(CATEGORIES[categorieActuelle]);
-        titreCategorie.setTextColor(Color.WHITE);
-        titreCategorie.setTextSize(16);
-        titreCategorie.setGravity(Gravity.CENTER_VERTICAL);
-        titreCategorie.setPadding(dp(5), dp(3), dp(5), dp(3));
-        contenuOutil.addView(titreCategorie, new LinearLayout.LayoutParams(-1, dp(35)));
         if (categorieActuelle == 0) {
             chargerPersonnels();
             Button importer = new Button(contexte);
@@ -433,42 +428,45 @@ public class Emojis implements Outil {
         } catch (Exception e) {personnels = new String[0];}
     }
     private void ajouterGrilleEmojis() {
-        int colonnes = 7;
-        LinearLayout ligne = null;
-        String[] liste;
-            if (categorieActuelle == 0) {liste = personnels;} else {liste = EMOJIS[categorieActuelle - 1];}
-        for (int i = 0; i < liste.length; i++) {
-            if (i % colonnes == 0) {
-                ligne = new LinearLayout(contexte);
-                ligne.setOrientation(LinearLayout.HORIZONTAL);
-                ligne.setGravity(Gravity.CENTER);
-                contenuOutil.addView(ligne, new LinearLayout.LayoutParams(-1, dp(52)));
-            }
-            final String emoji = liste[i];
-            Button boutonEmoji = new Button(contexte);
-            if (categorieActuelle == 0) {
-                // Aperçu court pour les textes personnels
-                String apercu = emoji;
-                boutonEmoji.setText(apercu);
-                boutonEmoji.setTextSize(13);
-            } else {
-                boutonEmoji.setText(emoji);
-                boutonEmoji.setTextSize(25);
-            }
-            boutonEmoji.setAllCaps(false);
-            boutonEmoji.setPadding(0, 0, 0, 0);
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(48), 1);
-            params.setMargins(dp(1), dp(1), dp(1), dp(1));
-            ligne.addView(boutonEmoji, params);
-            boutonEmoji.setOnClickListener(
-                new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        if (host != null) {host.remplacerSelection(emoji);}
-                    }
+        final String[] liste;
+        if (categorieActuelle == 0) {liste = personnels;} else {liste = EMOJIS[categorieActuelle - 1];}
+        GridView grille = new GridView(contexte);
+        grille.setNumColumns(7);
+        grille.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
+        grille.setHorizontalSpacing(dp(1));
+        grille.setVerticalSpacing(dp(1));
+        grille.setPadding(dp(1), dp(1), dp(1), dp(1));
+        grille.setAdapter(new BaseAdapter() {
+                @Override
+                public int getCount() {return liste.length;}
+                @Override
+                public Object getItem(int position) {return liste[position];}
+                @Override
+                public long getItemId(int position) {return position;}
+                @Override
+                public View getView(int position, View convertView, ViewGroup parent) {
+                    TextView v;
+                    if (convertView == null) {
+                        v = new TextView(contexte);
+                        v.setGravity(Gravity.CENTER);
+                        v.setPadding(0, 0, 0, 0);
+                        AbsListView.LayoutParams params = new AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(45));
+                        v.setLayoutParams(params);
+                    } else {v = (TextView) convertView;}
+                    v.setText(liste[position]);
+                    v.setTextColor(Color.WHITE);
+                    v.setBackgroundColor(Color.argb(128, 128, 128, 128));
+                    v.setTextSize(categorieActuelle == 0 ? 13 : 25);
+                    return v;
                 }
-            );
-        }
+            });
+        grille.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+                @Override
+                public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
+                    if (host != null) {host.remplacerSelection(liste[position]);}
+                }
+            });
+        contenuOutil.addView(grille, new LinearLayout.LayoutParams(-1, 0, 1));
     }
     private int dp(int valeur) {return (int) (valeur * contexte.getResources().getDisplayMetrics().density);}
     @Override

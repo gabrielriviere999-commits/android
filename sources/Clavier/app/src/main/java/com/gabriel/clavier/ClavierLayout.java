@@ -162,7 +162,7 @@ public class ClavierLayout extends LinearLayout {
         LinearLayout page = new LinearLayout(contexte);
         page.setOrientation(LinearLayout.VERTICAL);
         scrollOutil = new ScrollView(contexte);
-        scrollOutil.setFillViewport(false);
+        scrollOutil.setFillViewport(true);
         scrollOutil.setVerticalScrollBarEnabled(true);
         contenuOutil = new LinearLayout(contexte);
         contenuOutil.setOrientation(LinearLayout.VERTICAL);
