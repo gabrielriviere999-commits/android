@@ -166,7 +166,7 @@ public class ClavierLayout extends LinearLayout {
         scrollOutil.setVerticalScrollBarEnabled(true);
         contenuOutil = new LinearLayout(contexte);
         contenuOutil.setOrientation(LinearLayout.VERTICAL);
-        contenuOutil.setPadding(dp(8), dp(4), dp(8), dp(4));
+        contenuOutil.setPadding(dp(8), dp(0), dp(8), dp(0));
         scrollOutil.addView(contenuOutil, new ScrollView.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         // Le contenu utilise toute la place disponible.
         page.addView(scrollOutil, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1));

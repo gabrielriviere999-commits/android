@@ -376,10 +376,9 @@ public class Emojis implements Outil {
                 boutonCategorie.setBackgroundColor(Color.argb(128, 30, 130, 220));
             } else {boutonCategorie.setBackgroundColor(Color.argb(128, 128, 128, 128));}
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(52), dp(45));
-            params.setMargins(dp(2), dp(2), dp(2), dp(2));
+            params.setMargins(dp(2), dp(0), dp(2), dp(0));
             ligneCategories.addView(boutonCategorie, params);
-            boutonCategorie.setOnClickListener(
-                new View.OnClickListener() {
+            boutonCategorie.setOnClickListener(new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
                         categorieActuelle = position;
