@@ -4,19 +4,23 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.AbsListView;
+import android.widget.AdapterView;
+import android.widget.BaseAdapter;
 import android.widget.Button;
+import android.widget.GridView;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
+import android.util.SparseIntArray;
 import android.widget.TextView;
+import android.util.SparseBooleanArray;
+import android.view.ViewConfiguration;
+import android.view.MotionEvent;
+import android.view.ViewGroup;
 import java.io.File;
 import java.io.FileInputStream;
 import org.json.JSONArray;
 import org.json.JSONObject;
-import android.view.ViewGroup;
-import android.widget.AbsListView;
-import android.widget.AdapterView;
-import android.widget.BaseAdapter;
-import android.widget.GridView;
 public class Emojis implements Outil {
     public static final String IDENTIFIANT = "EMOJIS";
     private final Context contexte;
@@ -430,7 +434,7 @@ public class Emojis implements Outil {
     private void ajouterGrilleEmojis() {
         final String[] liste;
         if (categorieActuelle == 0) {liste = personnels;} else {liste = EMOJIS[categorieActuelle - 1];}
-        GridView grille = new GridView(contexte);
+        final GridView grille = new GridView(contexte);
         grille.setNumColumns(7);
         grille.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
         grille.setHorizontalSpacing(dp(1));
@@ -460,13 +464,80 @@ public class Emojis implements Outil {
                     return v;
                 }
             });
-        grille.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+        grille.setMotionEventSplittingEnabled(false);
+        grille.setOnTouchListener(new View.OnTouchListener() {
+                private SparseIntArray positionsDoigts = new SparseIntArray();
+                private float debutY;
+                private int seuilMouvement = ViewConfiguration.get(contexte).getScaledTouchSlop();
                 @Override
-                public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                    if (host != null) {host.remplacerSelection(liste[position]);}
+                public boolean onTouch(View v, MotionEvent event) {
+                    int action = event.getActionMasked();
+                    int index = event.getActionIndex();
+                    if (action == MotionEvent.ACTION_DOWN) {
+                        debutY = event.getY();
+                        int id = event.getPointerId(index);
+                        int position = positionSousDoigt(grille, liste, event.getX(index), event.getY(index));
+                        if (position >= 0) {
+                            positionsDoigts.put(id, position);
+                            View cellule = grille.getChildAt(position - grille.getFirstVisiblePosition());
+                            if (cellule != null) {
+                                cellule.setBackgroundColor(Color.argb(220, 30, 120, 220));
+                            }
+                        }
+                    }
+                    else if (action == MotionEvent.ACTION_POINTER_DOWN) {
+                        int id = event.getPointerId(index);
+                        int position = positionSousDoigt(grille, liste, event.getX(index), event.getY(index));
+                        if (position >= 0) {
+                            positionsDoigts.put(id, position);
+                            View cellule = grille.getChildAt(position - grille.getFirstVisiblePosition());
+                            if (cellule != null) {
+                                cellule.setBackgroundColor(Color.argb(220, 30, 120, 220));
+                            }
+                        }
+                    }
+                    else if (action == MotionEvent.ACTION_MOVE) {
+                        if (event.getPointerCount() == 1 && Math.abs(event.getY() - debutY) > seuilMouvement) {
+                            positionsDoigts.clear();
+                            for (int i = 0; i < grille.getChildCount(); i++) {
+                                grille.getChildAt(i).setBackgroundColor(Color.argb(128, 128, 128, 128));
+                            }
+                        }
+                    }
+                    else if (action == MotionEvent.ACTION_POINTER_UP || action == MotionEvent.ACTION_UP) {
+                        int id = event.getPointerId(index);
+                        int position = positionsDoigts.get(id, -1);
+                        int positionRelachement = positionSousDoigt(grille, liste, event.getX(index), event.getY(index));
+                        if (position >= 0 && position == positionRelachement) {inserer(liste, position);}
+                        positionsDoigts.delete(id);
+                        if (position >= 0) {
+                            View cellule = grille.getChildAt(position - grille.getFirstVisiblePosition());
+                            if (cellule != null) {
+                                cellule.setBackgroundColor(Color.argb(128, 128, 128, 128));
+                            }
+                        }
+                    }
+                    else if (action == MotionEvent.ACTION_CANCEL) {
+                        positionsDoigts.clear();
+                        for (int i = 0; i < grille.getChildCount(); i++) {
+                            grille.getChildAt(i).setBackgroundColor(Color.argb(128, 128, 128, 128));
+                        }
+                    }
+                    // Android conserve la gestion du défilement.
+                    return false;
                 }
             });
         contenuOutil.addView(grille, new LinearLayout.LayoutParams(-1, 0, 1));
+    }
+    private int positionSousDoigt(GridView grille, String[] liste, float x, float y) {
+        int position = grille.pointToPosition((int) x, (int) y);
+        if (position == AdapterView.INVALID_POSITION || position < 0 || position >= liste.length) {
+            return -1;
+        }
+        return position;
+    }
+    private void inserer(String[] liste, int position) {
+        if (position >= 0 && position < liste.length && host != null) {host.remplacerSelection(liste[position]);}
     }
     private int dp(int valeur) {return (int) (valeur * contexte.getResources().getDisplayMetrics().density);}
     @Override
