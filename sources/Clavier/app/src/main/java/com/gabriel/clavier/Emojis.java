@@ -435,7 +435,7 @@ public class Emojis implements Outil {
         final String[] liste;
         if (categorieActuelle == 0) {liste = personnels;} else {liste = EMOJIS[categorieActuelle - 1];}
         final GridView grille = new GridView(contexte);
-        grille.setNumColumns(7);
+        grille.setNumColumns(10);
         grille.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
         grille.setHorizontalSpacing(dp(1));
         grille.setVerticalSpacing(dp(1));
