@@ -205,7 +205,7 @@ public class GestionnaireOnglets {
         }
         // scrollOnglets.post(new Runnable() {@Override public void run() {scrollOnglets.fullScroll(View.FOCUS_RIGHT);}});
     }
-    // Popup : liste des onglets filtrable, avec déplacement (↑ / ↓) et fermeture
+    // Popup : liste des onglets filtrable, avec déplacement (▲ / ▼) et fermeture
     public void ouvrirListe() {
         final LinearLayout layout = new LinearLayout(activity);
         layout.setOrientation(LinearLayout.VERTICAL);
@@ -253,7 +253,7 @@ public class GestionnaireOnglets {
                             titre.setPadding(10, 10, 0, 10);
                             ligne.addView(titre, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
                             Button monter = new Button(activity);
-                            monter.setText("↑");
+                            monter.setText("▲");
                             monter.setTextSize(11);
                             monter.setEnabled(index > 0);
                             monter.setOnClickListener(new View.OnClickListener() {
@@ -264,7 +264,7 @@ public class GestionnaireOnglets {
                                     }
                                 });
                             Button descendre = new Button(activity);
-                            descendre.setText("↓");
+                            descendre.setText("▼");
                             descendre.setTextSize(11);
                             descendre.setEnabled(index < onglets.size() - 1);
                             descendre.setOnClickListener(new View.OnClickListener() {
