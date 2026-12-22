@@ -288,10 +288,19 @@ public class GestionFichiers {
         int motsSelectionnes = 0;
         int caracteresSelectionnes = 0;
         long tailleSelection = 0;
+        String md5Selection = "Aucune sélection";
         if (debutSelection >= 0 && finSelection >= 0 && debutSelection != finSelection) {
             String selection = onglet.vue.getText().subSequence(Math.min(debutSelection, finSelection), Math.max(debutSelection, finSelection)).toString();
             caracteresSelectionnes = selection.length();
             tailleSelection = selection.getBytes(java.nio.charset.Charset.forName("UTF-8")).length;
+            try {
+                byte[] donnees = selection.getBytes("UTF-8");
+                MessageDigest digest = MessageDigest.getInstance("MD5");
+                byte[] hash = digest.digest(donnees);
+                StringBuilder resultat = new StringBuilder();
+                for (byte b : hash) {resultat.append(String.format(Locale.US, "%02x", b & 0xff));}
+                md5Selection = resultat.toString();
+            } catch (Exception e) {md5Selection = "Erreur de calcul";}
             lignesSelectionnees = selection.split("\n", -1).length;
             String texteNettoye = selection.trim();
             if (!texteNettoye.isEmpty()) {motsSelectionnes = texteNettoye.split("\\s+").length;}
@@ -310,7 +319,8 @@ public class GestionFichiers {
             "\nLignes : " + lignesSelectionnees +
             "\nMots : " + motsSelectionnes +
             "\nCaractères : " + caracteresSelectionnes +
-            "\nTaille : " + formaterTaille(tailleSelection)
+            "\nTaille : " + formaterTaille(tailleSelection) +
+            "\nMD5 : " + md5Selection
         );
         infos.setTextSize(14);
         infos.setTextIsSelectable(true);
