@@ -73,7 +73,7 @@ public class Transformations implements Outil {
         // MD5
         String md5 = texte.length() > 0
             ? calculerMD5(texte)
-            : "Aucun texte sélectionné";
+            : "Aucune sélection";
         // Affichage
         TextView statistiques = new TextView(contexte);
         statistiques.setText(
