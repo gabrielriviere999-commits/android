@@ -4,19 +4,21 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.AbsListView;
+import android.widget.AdapterView;
+import android.widget.BaseAdapter;
 import android.widget.Button;
+import android.widget.GridView;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.util.SparseBooleanArray;
+import android.view.MotionEvent;
+import android.view.ViewGroup;
 import java.io.File;
 import java.io.FileInputStream;
 import org.json.JSONArray;
 import org.json.JSONObject;
-import android.view.ViewGroup;
-import android.widget.AbsListView;
-import android.widget.AdapterView;
-import android.widget.BaseAdapter;
-import android.widget.GridView;
 public class Emojis implements Outil {
     public static final String IDENTIFIANT = "EMOJIS";
     private final Context contexte;
@@ -430,7 +432,7 @@ public class Emojis implements Outil {
     private void ajouterGrilleEmojis() {
         final String[] liste;
         if (categorieActuelle == 0) {liste = personnels;} else {liste = EMOJIS[categorieActuelle - 1];}
-        GridView grille = new GridView(contexte);
+        final GridView grille = new GridView(contexte);
         grille.setNumColumns(7);
         grille.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
         grille.setHorizontalSpacing(dp(1));
@@ -460,13 +462,52 @@ public class Emojis implements Outil {
                     return v;
                 }
             });
-        grille.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+        grille.setMotionEventSplittingEnabled(false);
+        grille.setOnTouchListener(new View.OnTouchListener() {
+                private SparseBooleanArray dejaTraites = new SparseBooleanArray();
+                private SparseBooleanArray positionsActives = new SparseBooleanArray();
                 @Override
-                public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                    if (host != null) {host.remplacerSelection(liste[position]);}
+                public boolean onTouch(View v, MotionEvent event) {
+                    int action = event.getActionMasked();
+                    if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
+                        int index = event.getActionIndex();
+                        int id = event.getPointerId(index);
+                        int position = positionSousDoigt(grille, liste, event.getX(index), event.getY(index));
+                        if (position >= 0 && !dejaTraites.get(id, false)) {
+                            inserer(liste, position);
+                            dejaTraites.put(id, true);
+                            positionsActives.put(position, true);
+                            View caseEmoji = grille.getChildAt(position - grille.getFirstVisiblePosition());
+                            if (caseEmoji != null) {caseEmoji.setBackgroundColor(Color.argb(128, 30, 130, 220));}
+                        }
+                        return true;
+                    }
+                    if (action == MotionEvent.ACTION_POINTER_UP ||
+                        action == MotionEvent.ACTION_UP ||
+                        action == MotionEvent.ACTION_CANCEL) {
+                        dejaTraites.clear();
+                        positionsActives.clear();
+                        for (int i = 0; i < grille.getChildCount(); i++) {
+                            grille.getChildAt(i).setBackgroundColor(Color.argb(128, 128, 128, 128));
+                        }
+                        return true;
+                    }
+                    return true;
                 }
             });
         contenuOutil.addView(grille, new LinearLayout.LayoutParams(-1, 0, 1));
+    }
+    private int positionSousDoigt(GridView grille, String[] liste, float x, float y) {
+        int largeurCase = grille.getWidth() / grille.getNumColumns();
+        int hauteurCase = dp(46);
+        int colonne = (int) ((x - dp(1)) / largeurCase);
+        int ligne = (int) ((y - dp(1)) / hauteurCase);
+        if (colonne < 0 || colonne >= grille.getNumColumns() || ligne < 0) {return -1;}
+        int position = ligne * grille.getNumColumns() + colonne;
+        return position < liste.length ? position : -1;
+    }
+    private void inserer(String[] liste, int position) {
+        if (position >= 0 && position < liste.length && host != null) {host.remplacerSelection(liste[position]);}
     }
     private int dp(int valeur) {return (int) (valeur * contexte.getResources().getDisplayMetrics().density);}
     @Override
