@@ -287,9 +287,11 @@ public class GestionFichiers {
         int lignesSelectionnees = 0;
         int motsSelectionnes = 0;
         int caracteresSelectionnes = 0;
+        long tailleSelection = 0;
         if (debutSelection >= 0 && finSelection >= 0 && debutSelection != finSelection) {
             String selection = onglet.vue.getText().subSequence(Math.min(debutSelection, finSelection), Math.max(debutSelection, finSelection)).toString();
             caracteresSelectionnes = selection.length();
+            tailleSelection = selection.getBytes(java.nio.charset.Charset.forName("UTF-8")).length;
             lignesSelectionnees = selection.split("\n", -1).length;
             String texteNettoye = selection.trim();
             if (!texteNettoye.isEmpty()) {motsSelectionnes = texteNettoye.split("\\s+").length;}
@@ -307,7 +309,8 @@ public class GestionFichiers {
             "\n\n=== SÉLECTION ===" +
             "\nLignes : " + lignesSelectionnees +
             "\nMots : " + motsSelectionnes +
-            "\nCaractères : " + caracteresSelectionnes
+            "\nCaractères : " + caracteresSelectionnes +
+            "\nTaille : " + formaterTaille(tailleSelection)
         );
         infos.setTextSize(14);
         infos.setTextIsSelectable(true);
