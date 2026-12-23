@@ -98,7 +98,6 @@ public class GestionnaireFormats {
     // --- DETECTION DES FORMATS --- //
     /** Indique si ce fichier doit être lu comme un PDF. */
     public boolean estUnPdf(Uri uri) {
-        if (android.os.Build.VERSION.SDK_INT < 21) {return false;}
         if (uri == null || !lirePdf()) {return false;}
         String nom = nomDuFichier(uri).toLowerCase(Locale.getDefault());
         if (nom.endsWith(".pdf")) {return true;}
