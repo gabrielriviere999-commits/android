@@ -149,21 +149,8 @@ OutilHost {
     public String getSelection() {
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) {return null;}
-        try {
-            // Première tentative : récupération directe.
-            CharSequence selection = ic.getSelectedText(0);
-            if (selection != null && selection.length() > 0) {return selection.toString();}
-            // Deuxième tentative : récupération via ExtractedText.
-            ExtractedText extrait = recupererTexte(ic);
-            if (extrait == null || extrait.text == null) {return null;}
-            int debut = extrait.selectionStart;
-            int fin = extrait.selectionEnd;
-            if (debut < 0 || fin < 0 || debut == fin) {return null;}
-            if (debut > extrait.text.length() || fin > extrait.text.length()) {
-                return null;
-            }
-            return extrait.text.subSequence(Math.min(debut, fin), Math.max(debut, fin)).toString();
-        } catch (Exception e) {return null;}
+        CharSequence selection = ic.getSelectedText(0);
+        return selection == null ? null : selection.toString();
     }
     @Override
     public void remplacerSelection(String texte) {
