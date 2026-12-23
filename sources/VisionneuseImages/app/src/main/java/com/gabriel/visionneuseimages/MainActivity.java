@@ -816,10 +816,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (gestionnaireFormats != null) {
-            AfficheurPdf ap = gestionnaireFormats.obtenirAfficheurPdf();
-            if (ap != null) {ap.onActivityResult(requestCode, resultCode, data);}
-        }
         if (requestCode != REQUEST_IMAGE || resultCode != RESULT_OK || data == null) {return;}
         images.clear();
         imageActive = -1;
