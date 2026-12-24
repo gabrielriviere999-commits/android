@@ -38,6 +38,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -570,13 +571,19 @@ public class MainActivity extends Activity {
         } catch (Exception e) {apps.clear();}
         return apps;
     }
-    // --- RECHERCHE --- //
+    // --- SUPPRIMER LES ACCENTS ---
+    private String removeAccents(String text) {
+        String normalized = Normalizer.normalize(text.toLowerCase(Locale.getDefault()), Normalizer.Form.NFD);
+        return normalized.replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
+    }
+    // --- RECHERCHE SANS ACCENTS ---
     private void filterApplications(String query) {
         filteredApps.clear();
-        String search = query.toLowerCase(Locale.getDefault()).trim();
+        String search = removeAccents(query.trim());
         for (int i = 0; i < allApps.size(); i++) {
             AppInfo app = allApps.get(i);
-            if (app.name.toLowerCase(Locale.getDefault()).contains(search)) {filteredApps.add(app);}
+            String appName = removeAccents(app.name);
+            if (appName.contains(search)) {filteredApps.add(app);}
         }
         adapter.notifyDataSetChanged();
     }
