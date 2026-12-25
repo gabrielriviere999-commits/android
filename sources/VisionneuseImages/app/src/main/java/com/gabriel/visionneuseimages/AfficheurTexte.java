@@ -16,16 +16,19 @@ import android.view.ScaleGestureDetector;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
+import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.widget.ToggleButton;
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.Charset;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -46,6 +49,8 @@ public class AfficheurTexte extends FrameLayout {
     private final LinearLayout barreRecherche;
     private final EditText champRecherche;
     private final TextView compteur;
+    private final ToggleButton btnRespecterCasse;
+    private final ToggleButton btnIgnorerAccents;
     private final Button btnPrecedent;
     private final Button btnSuivant;
     private final ExecutorService executant = Executors.newSingleThreadExecutor();
@@ -91,6 +96,28 @@ public class AfficheurTexte extends FrameLayout {
         compteur.setTextColor(Color.WHITE);
         compteur.setPadding(margeBarre, 0, margeBarre, 0);
         barreRecherche.addView(compteur, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        // Option : respecter la casse
+        btnRespecterCasse = new ToggleButton(activity);
+        btnRespecterCasse.setTextOn("Aa");
+        btnRespecterCasse.setTextOff("Aa");
+        btnRespecterCasse.setChecked(false);
+        btnRespecterCasse.setTextSize(12);
+        barreRecherche.addView(btnRespecterCasse, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        // Option : ignorer les accents
+        btnIgnorerAccents = new ToggleButton(activity);
+        btnIgnorerAccents.setTextOn("É");
+        btnIgnorerAccents.setTextOff("É");
+        btnIgnorerAccents.setChecked(false);
+        btnIgnorerAccents.setTextSize(12);
+        barreRecherche.addView(btnIgnorerAccents, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        btnRespecterCasse.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(CompoundButton bouton, boolean coche) {lancerRecherche();}
+            });
+        btnIgnorerAccents.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(CompoundButton bouton, boolean coche) {lancerRecherche();}
+            });
         btnPrecedent = new Button(activity);
         btnPrecedent.setText("▲");
         barreRecherche.addView(btnPrecedent, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -105,7 +132,7 @@ public class AfficheurTexte extends FrameLayout {
         LayoutParams paramsTexte = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
         paramsTexte.topMargin = (int) (55 * activity.getResources().getDisplayMetrics().density);
         addView(defilement, paramsTexte);
-                btnPrecedent.setOnClickListener(new View.OnClickListener() {
+        btnPrecedent.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     if (!champRecherche.getText().toString().equals(requete)) {lancerRecherche();}
@@ -130,22 +157,39 @@ public class AfficheurTexte extends FrameLayout {
             });
     }
     // --- RECHERCHE --- //
+    private String normaliserTexte(String valeur) {
+        String resultat = Normalizer.normalize(valeur, Normalizer.Form.NFD);
+        return resultat.replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
+    }
     private void lancerRecherche() {
         requete = champRecherche.getText().toString();
         positions.clear();
         occurrenceActive = -1;
         if (requete.length() > 0 && contenuCharge.length() > 0) {
-            String contenuMinuscule = contenuCharge.toLowerCase(java.util.Locale.getDefault());
-            String requeteMinuscule = requete.toLowerCase(java.util.Locale.getDefault());
-            int index = contenuMinuscule.indexOf(requeteMinuscule);
+            boolean respecterCasse = btnRespecterCasse.isChecked();
+            boolean ignorerAccents = btnIgnorerAccents.isChecked();
+            String contenuRecherche = contenuCharge;
+            String requeteRecherche = requete;
+            // Ignorer les accents si demandé
+            if (ignorerAccents) {
+                contenuRecherche = normaliserTexte(contenuRecherche);
+                requeteRecherche = normaliserTexte(requeteRecherche);
+            }
+            // Ignorer la casse si demandé
+            if (!respecterCasse) {
+                contenuRecherche = contenuRecherche.toLowerCase(java.util.Locale.getDefault());
+                requeteRecherche = requeteRecherche.toLowerCase(java.util.Locale.getDefault());
+            }
+            int index = contenuRecherche.indexOf(requeteRecherche);
             while (index >= 0 && positions.size() < 1000) {
                 positions.add(index);
-                index = contenuMinuscule.indexOf(requeteMinuscule, index + requeteMinuscule.length());
+                index = contenuRecherche.indexOf(requeteRecherche, index + requeteRecherche.length());
             }
         }
         appliquerSurlignage();
         if (positions.size() > 0) {
             occurrenceActive = 0;
+            appliquerSurlignage();
             faireDefilerVers(positions.get(0));
         }
         mettreAJourCompteur();
