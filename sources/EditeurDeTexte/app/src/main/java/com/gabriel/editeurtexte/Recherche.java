@@ -93,7 +93,7 @@ public class Recherche {
         layout.addView(ligne2);
         layout.addView(ligne3);
         layout.addView(ligne4);
-        final AlertDialog dialog = new AlertDialog.Builder(activity)
+        final AlertDialog dialog = new AlertDialog.Builder(activity, R.style.AndroidAlertDialogTransparent)
             .setTitle("Rechercher et remplacer")
             .setView(scroll)
             .setNegativeButton("Fermer", null)
