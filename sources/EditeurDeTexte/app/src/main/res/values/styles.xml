@@ -8,12 +8,11 @@
         <item name="android:alertDialogTheme">@style/AndroidAlertDialog</item>
     </style>
     <style name="AndroidAlertDialog" parent="@android:style/Theme.Holo.Dialog">
-        <item name="android:windowBackground">@drawable/bg_translucent</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowSoftInputMode">adjustResize</item>
     </style>
     <style name="AndroidAlertDialogTransparent" parent="@android:style/Theme.DeviceDefault.Dialog">
-        <item name="android:windowBackground">@drawable/bg_dialog</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowSoftInputMode">adjustResize</item>
-        <item name="android:backgroundDimAmount">0.5</item>
     </style>
 </resources>
