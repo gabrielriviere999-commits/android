@@ -1,11 +1,11 @@
 package com.gabriel.editeurtexte;
 import android.app.Activity;
 import android.app.AlertDialog;
-import java.nio.charset.Charset;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.text.InputType;
 import android.util.Base64;
 import android.view.Gravity;
 import android.view.MenuItem;
@@ -15,6 +15,13 @@ import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.ScrollView;
 import android.widget.Toast;
+import java.nio.charset.Charset;
+import java.security.SecureRandom;
+import javax.crypto.Cipher;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
+import javax.crypto.spec.SecretKeySpec;
+import javax.crypto.spec.IvParameterSpec;
 public class GestionLignes {
     private Activity activity;
     private EditText zoneTexte;
@@ -37,6 +44,7 @@ public class GestionLignes {
         menu.getMenu().add("Sans accents");
         menu.getMenu().add("Encoder en Base64");
         menu.getMenu().add("Décoder en Base64");
+        menu.getMenu().add("Chiffrer / déchiffrer (AES-256)");
         menu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
                 @Override
                 public boolean onMenuItemClick(MenuItem item) {
@@ -52,6 +60,7 @@ public class GestionLignes {
                     else if (action.equals("Sans accents")) {supprimerAccentsSelection();}
                     else if (action.equals("Encoder en Base64")) {encoderBase64();}
                     else if (action.equals("Décoder en Base64")) {decoderBase64();}
+                    else if (action.equals("Chiffrer / déchiffrer (AES-256)")) {ouvrirChiffrement();}
                     return true;
                 }
             });
@@ -151,7 +160,7 @@ public class GestionLignes {
             .setTitle("Modifier les lignes sélectionnées")
             .setView(scroll)
             .setPositiveButton("Appliquer", null)
-            .setNegativeButton("Annuler", null)
+            .setNegativeButton("Fermer", null)
             .create();
         dialog.setOnShowListener(new DialogInterface.OnShowListener() {
                 @Override
@@ -322,5 +331,152 @@ public class GestionLignes {
             zoneTexte.setSelection(debutSelection, debutSelection + resultat.length());
             Toast.makeText(activity, "Décodage Base64 terminé", Toast.LENGTH_SHORT).show();
         } catch (IllegalArgumentException e) {Toast.makeText(activity, "Texte Base64 invalide", Toast.LENGTH_SHORT).show();}
+    }
+    // Fenêtre de chiffrement AES-256 avec authentification HMAC-SHA256
+    public void ouvrirChiffrement() {
+        if (zoneTexte == null) return;
+        final int debut = zoneTexte.getSelectionStart();
+        final int fin = zoneTexte.getSelectionEnd();
+        if (debut < 0 || fin < 0 || debut == fin) {
+            Toast.makeText(activity, "Sélectionnez d'abord du texte", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final int debutSelection = Math.min(debut, fin);
+        final int finSelection = Math.max(debut, fin);
+        LinearLayout layout = new LinearLayout(activity);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(25, 15, 25, 15);
+        final EditText motDePasse = new EditText(activity);
+        motDePasse.setHint("Mot de passe");
+        motDePasse.setSingleLine(true);
+        motDePasse.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        layout.addView(motDePasse);
+        final AlertDialog dialog = new AlertDialog.Builder(activity)
+            .setTitle("Chiffrer / déchiffrer (AES-256)")
+            .setView(layout)
+            .setNegativeButton("Fermer", null)
+            .setNeutralButton("Chiffrer", null)
+            .setPositiveButton("Déchiffrer", null)
+            .create();
+        dialog.setOnShowListener(new DialogInterface.OnShowListener() {
+                @Override
+                public void onShow(DialogInterface d) {
+                    dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(
+                        new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                String mot = motDePasse.getText().toString();
+                                if (mot.length() == 0) {
+                                    Toast.makeText(activity, "Entrez un mot de passe", Toast.LENGTH_SHORT).show();
+                                    return;
+                                }
+                                try {
+                                    String texte = zoneTexte.getText().subSequence(debutSelection, finSelection).toString();
+                                    String resultat = chiffrerTexte(texte, mot);
+                                    zoneTexte.getText().replace(debutSelection, finSelection, resultat);
+                                    zoneTexte.setSelection(debutSelection, debutSelection + resultat.length());
+                                    dialog.dismiss();
+                                    Toast.makeText(activity, "Chiffrement terminé", Toast.LENGTH_SHORT).show();
+                                } catch (Exception e) {Toast.makeText(activity, "Erreur de chiffrement", Toast.LENGTH_SHORT).show();}
+                            }
+                        }
+                    );
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(
+                        new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                String mot = motDePasse.getText().toString();
+                                if (mot.length() == 0) {
+                                    Toast.makeText(activity, "Entrez un mot de passe", Toast.LENGTH_SHORT).show();
+                                    return;
+                                }
+                                try {
+                                    String texte = zoneTexte.getText().subSequence(debutSelection, finSelection).toString();
+                                    String resultat = dechiffrerTexte(texte, mot);
+                                    zoneTexte.getText().replace(debutSelection, finSelection, resultat);
+                                    zoneTexte.setSelection(debutSelection, debutSelection + resultat.length());
+                                    dialog.dismiss();
+                                    Toast.makeText(activity, "Déchiffrement terminé", Toast.LENGTH_SHORT).show();
+                                } catch (Exception e) {Toast.makeText(activity, "Mot de passe incorrect ou texte invalide", Toast.LENGTH_SHORT).show();}
+                            }
+                        }
+                    );
+                }
+            });
+        dialog.show();
+    }
+    // Dériver les clés à partir du mot de passe
+    private byte[] obtenirCle(String motDePasse, byte[] sel) throws Exception {
+        PBEKeySpec spec = new PBEKeySpec(motDePasse.toCharArray(), sel, 10000, 512);
+        SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1");
+        return factory.generateSecret(spec).getEncoded();
+    }
+    // Concaténer plusieurs tableaux d'octets
+    private byte[] concatener(byte[] a, byte[] b) {
+        byte[] resultat = new byte[a.length + b.length];
+        System.arraycopy(a, 0, resultat, 0, a.length);
+        System.arraycopy(b, 0, resultat, a.length, b.length);
+        return resultat;
+    }
+    // Calculer le HMAC
+    private byte[] calculerHmac(byte[] cle, byte[] donnees) throws Exception {
+        javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+        SecretKeySpec cleMac = new SecretKeySpec(cle, "HmacSHA256");
+        mac.init(cleMac);
+        return mac.doFinal(donnees);
+    }
+    // Chiffrer un texte
+    private String chiffrerTexte(String texte, String motDePasse) throws Exception {
+        SecureRandom aleatoire = new SecureRandom();
+        byte[] sel = new byte[16];
+        byte[] iv = new byte[16];
+        aleatoire.nextBytes(sel);
+        aleatoire.nextBytes(iv);
+        byte[] cles = obtenirCle(motDePasse, sel);
+        byte[] cleAES = new byte[32];
+        byte[] cleHmac = new byte[32];
+        System.arraycopy(cles, 0, cleAES, 0, 32);
+        System.arraycopy(cles, 32, cleHmac, 0, 32);
+        Cipher cipher = Cipher.getInstance("AES/CBC/PKCS5Padding");
+        SecretKeySpec cle = new SecretKeySpec(cleAES, "AES");
+        cipher.init(Cipher.ENCRYPT_MODE, cle, new IvParameterSpec(iv));
+        byte[] chiffre = cipher.doFinal(texte.getBytes(Charset.forName("UTF-8")));
+        byte[] donnees = concatener(sel, concatener(iv, chiffre));
+        byte[] signature = calculerHmac(cleHmac, donnees);
+        byte[] resultat = concatener(donnees, signature);
+        return "AES1:" + Base64.encodeToString(resultat, Base64.NO_WRAP);
+    }
+    // Déchiffrer un texte
+    private String dechiffrerTexte(String texte, String motDePasse) throws Exception {
+        if (!texte.startsWith("AES1:")) {throw new Exception("Format invalide");}
+        byte[] donnees = Base64.decode(texte.substring(5), Base64.DEFAULT);
+        // 16 octets de sel + 16 d'IV + au moins 16 chiffrés + 32 de signature
+        if (donnees.length < 80) {throw new Exception("Données invalides");}
+        int longueurChiffre = donnees.length - 16 - 16 - 32;
+        byte[] sel = new byte[16];
+        byte[] iv = new byte[16];
+        byte[] chiffre = new byte[longueurChiffre];
+        byte[] signature = new byte[32];
+        System.arraycopy(donnees, 0, sel, 0, 16);
+        System.arraycopy(donnees, 16, iv, 0, 16);
+        System.arraycopy(donnees, 32, chiffre, 0, longueurChiffre);
+        System.arraycopy(donnees, donnees.length - 32, signature, 0, 32);
+        byte[] cles = obtenirCle(motDePasse, sel);
+        byte[] cleAES = new byte[32];
+        byte[] cleHmac = new byte[32];
+        System.arraycopy(cles, 0, cleAES, 0, 32);
+        System.arraycopy(cles, 32, cleHmac, 0, 32);
+        byte[] contenu = new byte[donnees.length - 32];
+        System.arraycopy(donnees, 0, contenu, 0, contenu.length);
+        byte[] signatureAttendue = calculerHmac(cleHmac, contenu);
+        // Vérification de la signature avant le déchiffrement
+        int difference = 0;
+        for (int i = 0; i < 32; i++) {difference |= signature[i] ^ signatureAttendue[i];}
+        if (difference != 0) {throw new Exception("Mot de passe incorrect");}
+        Cipher cipher = Cipher.getInstance("AES/CBC/PKCS5Padding");
+        SecretKeySpec cle = new SecretKeySpec(cleAES, "AES");
+        cipher.init(Cipher.DECRYPT_MODE, cle, new IvParameterSpec(iv));
+        byte[] resultat = cipher.doFinal(chiffre);
+        return new String(resultat, Charset.forName("UTF-8"));
     }
 }

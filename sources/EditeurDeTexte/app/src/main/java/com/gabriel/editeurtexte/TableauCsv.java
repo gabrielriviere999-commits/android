@@ -73,7 +73,7 @@ public class TableauCsv {
         final AlertDialog dialogue = new AlertDialog.Builder(activite)
             .setTitle("Tableau CSV")
             .setView(scroll)
-            .setNegativeButton("Annuler", null)
+            .setNegativeButton("Fermer", null)
             .setNeutralButton("En CSV", null)
             .setPositiveButton("En tableau", null)
             .create();
