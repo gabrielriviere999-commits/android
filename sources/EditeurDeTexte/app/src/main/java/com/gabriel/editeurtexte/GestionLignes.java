@@ -1,10 +1,12 @@
 package com.gabriel.editeurtexte;
 import android.app.Activity;
 import android.app.AlertDialog;
+import java.nio.charset.Charset;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.util.Base64;
 import android.view.Gravity;
 import android.view.MenuItem;
 import android.view.View;
@@ -33,6 +35,8 @@ public class GestionLignes {
         menu.getMenu().add("MAJUSCULES");
         menu.getMenu().add("iNVERSER CASSE");
         menu.getMenu().add("Sans accents");
+        menu.getMenu().add("Encoder en Base64");
+        menu.getMenu().add("Décoder en Base64");
         menu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
                 @Override
                 public boolean onMenuItemClick(MenuItem item) {
@@ -46,6 +50,8 @@ public class GestionLignes {
                     else if (action.equals("MAJUSCULES")) {changerCasse(1);}
                     else if (action.equals("iNVERSER CASSE")) {changerCasse(2);}
                     else if (action.equals("Sans accents")) {supprimerAccentsSelection();}
+                    else if (action.equals("Encoder en Base64")) {encoderBase64();}
+                    else if (action.equals("Décoder en Base64")) {decoderBase64();}
                     return true;
                 }
             });
@@ -279,5 +285,42 @@ public class GestionLignes {
             if (type != Character.NON_SPACING_MARK && type != Character.COMBINING_SPACING_MARK && type != Character.ENCLOSING_MARK) {resultat.append(c);}
         }
         return resultat.toString();
+    }
+    // Encoder la sélection en Base64
+    public void encoderBase64() {
+        if (zoneTexte == null) return;
+        int debut = zoneTexte.getSelectionStart();
+        int fin = zoneTexte.getSelectionEnd();
+        if (debut < 0 || fin < 0 || debut == fin) {
+            Toast.makeText(activity, "Sélectionnez d'abord du texte", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int debutSelection = Math.min(debut, fin);
+        int finSelection = Math.max(debut, fin);
+        String texte = zoneTexte.getText().subSequence(debutSelection, finSelection).toString();
+        String resultat = Base64.encodeToString(texte.getBytes(Charset.forName("UTF-8")), Base64.NO_WRAP);
+        zoneTexte.getText().replace(debutSelection, finSelection, resultat);
+        zoneTexte.setSelection(debutSelection, debutSelection + resultat.length());
+        Toast.makeText(activity, "Encodage Base64 terminé", Toast.LENGTH_SHORT).show();
+    }
+    // Décoder la sélection depuis Base64
+    public void decoderBase64() {
+        if (zoneTexte == null) return;
+        int debut = zoneTexte.getSelectionStart();
+        int fin = zoneTexte.getSelectionEnd();
+        if (debut < 0 || fin < 0 || debut == fin) {
+            Toast.makeText(activity, "Sélectionnez d'abord du texte", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int debutSelection = Math.min(debut, fin);
+        int finSelection = Math.max(debut, fin);
+        String texte = zoneTexte.getText().subSequence(debutSelection, finSelection).toString();
+        try {
+            byte[] donnees = Base64.decode(texte, Base64.DEFAULT);
+            String resultat = new String(donnees, Charset.forName("UTF-8"));
+            zoneTexte.getText().replace(debutSelection, finSelection, resultat);
+            zoneTexte.setSelection(debutSelection, debutSelection + resultat.length());
+            Toast.makeText(activity, "Décodage Base64 terminé", Toast.LENGTH_SHORT).show();
+        } catch (IllegalArgumentException e) {Toast.makeText(activity, "Texte Base64 invalide", Toast.LENGTH_SHORT).show();}
     }
 }
