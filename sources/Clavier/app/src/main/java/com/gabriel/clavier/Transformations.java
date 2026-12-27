@@ -2,12 +2,14 @@ package com.gabriel.clavier;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.util.Base64;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Locale;
@@ -51,6 +53,12 @@ public class Transformations implements Outil {
         ajouterBouton(ligneBoutons, "iNVERSER CASSE", "INVERSER_CASSE");
         ajouterBouton(ligneBoutons, "Sans accents", "SANS_ACCENTS");
         ajouterRemplacementEspaces(contenuOutil);
+        LinearLayout ligneBase64 = new LinearLayout(contexte);
+        ligneBase64.setOrientation(LinearLayout.HORIZONTAL);
+        ligneBase64.setGravity(Gravity.CENTER);
+        contenuOutil.addView(ligneBase64);
+        ajouterBouton(ligneBase64, "Encoder Base64", "ENCODER_BASE64");
+        ajouterBouton(ligneBase64, "Décoder Base64", "DECODER_BASE64");
         ajouterLigneDiacritiques(contenuOutil);
     }
     private void afficherStatistiques(String texte) {
@@ -138,6 +146,15 @@ public class Transformations implements Outil {
                 break;
             case "SANS_ACCENTS":
                 resultat = supprimerAccents(texte);
+                break;
+            case "ENCODER_BASE64":
+                resultat = Base64.encodeToString(texte.getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
+                break;
+            case "DECODER_BASE64":
+                try {
+                    byte[] decode = Base64.decode(texte, Base64.DEFAULT);
+                    resultat = new String(decode, StandardCharsets.UTF_8);
+                } catch (IllegalArgumentException e) {return;}
                 break;
             default:
                 return;
