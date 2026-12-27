@@ -318,12 +318,12 @@ public class GestionFichiers {
         infos.setText(
             "Nom : " + nom +
             "\n\nChemin : " + chemin +
+            "\n\nDate de modification : " + dateModification +
             "\n\nLignes : " + lignesTotales +
             "\nMots : " + motsTotaux +
             "\nCaractères : " + caracteresTotaux +
             "\nTaille : " + tailleFichier +
             "\nMD5 : " + md5 +
-            "\n\nDate de modification : " + dateModification +
             "\n\n=== SÉLECTION ===" +
             "\nLignes : " + lignesSelectionnees +
             "\nMots : " + motsSelectionnes +
