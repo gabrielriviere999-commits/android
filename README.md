@@ -10,6 +10,7 @@ par exemple.
 tout en bas.
 - Bouton pour copier le tableau généré dans le presse-papiers
 - Bouton pour convertir le texte du presse-papiers en tableau
+- Bouton pour échanger les lignes et colonnes du tableau
 - Bouton pour effacer les deux champs
 Vous pouvez changer le séparateur de données ainsi que la largeur maximale du
 tableau généré, lorsque le tableau atteint la largeur maximale, le texte passe
@@ -29,19 +30,24 @@ Compatibilité : Android 4.0.1+
 ![Éditeur de texte](images/editeur-de-texte.gif)
 
 Un éditeur de texte simple, léger et compatible avec les appareils anciens.
-Conçu pour être rapide, minimaliste et fiable, sans dépendances lourdes ni
-fonctionnalités superflues.
+Conçu pour être rapide, minimaliste et fiable, sans dépendances lourdes ni fonctionnalités superflues.
 
 Fonctionnalités :
 - Thème noir ou sombre avec opacité et taille du texte réglables (menu style)
 - Application normale ou en bulle de notification
-- Multi-onglets
+- Multi-onglets avec menu pour les filtrer et réorganiser
 - Ouverture de plusieurs fichiers en un coup (via partage système ou bouton ouvrir de l'éditeur en sélectionnant plusieurs fichiers et cliquer dessus)
-- Boutons ↑ et ↓ pour aller tout en haut ou tout en bas du fichier
 - Recherche et remplacement de texte multiligne, et même tous les fichiers ouverts en un coup (menu rechercher)
+- Menu qui affiche les informations du fichier comme le mom, chemin, date de modification et les statistiques lignes, mots, caractères, taille, MD5 aussi pour le texte sélectionné
+- Boutons ↑ et ↓ pour aller tout en haut ou tout en bas du fichier et joystick pour le défilement
+- Bouton pour recharger le fichier sans devoir le fermer et rouvrir
+- Copier dans le presse-papiers, dupliquer ou supprimer la ligne courante
+- Échanger la ligne du curseur avec celle du dessus
 - Ajouts/suppressions de débuts/fin de ligne
-- Dupliquer ou supprimer la ligne courante
-- Inverser la ligne courante avec celle du dessus
+- Changer la casse ou enlever les accents du texte sélectionné
+- Encoder et décoder le texte sélectionné en Base64
+- Chiffrer/déchiffrer (AES-256) le texte sélectionné
+- Transformer le texte sélectionné en tableau ou en diagramme en bâtons
 - Mode dessin pour tracer des formes et placer du texte n'importe-où
 
 Raccourcis clavier :
@@ -63,11 +69,6 @@ Raccourcis clavier :
 - Ctrl + Shift + C : Transformer en CSV
 - Flèches : Navigation
 - Shift + Flèches : Sélection
-
-Notes :
-- L'application lit et écrit en UTF-8.
-- Les caractères invalides apparaissent sous la forme du symbole �.
-- La taille de police suit les réglages du système.
 
 Compatibilité : Android 4.0.1+
 
