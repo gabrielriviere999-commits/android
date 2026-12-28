@@ -35,6 +35,7 @@ Conçu pour être rapide, minimaliste et fiable, sans dépendances lourdes ni fo
 Fonctionnalités :
 - Thème noir ou sombre avec opacité et taille du texte réglables (menu style)
 - Application normale ou en bulle de notification
+- Ouverture depuis l'écran d'accueil, réglages rapides, application d'assistance en mode bulle, ouvrir avec ou partager.
 - Multi-onglets avec menu pour les filtrer et réorganiser
 - Ouverture de plusieurs fichiers en un coup (via partage système ou bouton ouvrir de l'éditeur en sélectionnant plusieurs fichiers et cliquer dessus)
 - Recherche et remplacement de texte multiligne, et même tous les fichiers ouverts en un coup (menu rechercher)
@@ -106,6 +107,7 @@ Compatibilité : Android 4.0.1+
 - Parcourir les images, audios, vidéos, fichiers texte et PDF sans devoir jongler entre plusieurs applications.
 - Un mode Panorame 360⁰ permet de visualiser correctement une photo sphere.
 - Le code couleur est affiché dans la barre d'outils pour les images certains formats d'images.
+- Ouverture depuis l'écran d'accueil, réglages rapides, application d'assistance en mode bulle, ouvrir avec ou partager.
 
 Compatibilité : Android 4.0.1+
 
@@ -116,8 +118,9 @@ PDF.js : Android 5.0+
 
 ## Panneau widgets
 ![Panneau widgets](images/panneau-widgets.jpg)
-Les widgets d'Android dans une application transparente normale ou en mode bulle.
-Plusieurs pages.
+- Les widgets d'Android dans une application transparente normale ou en mode bulle.
+- Plusieurs pages.
+- Ouverture depuis l'écran d'accueil, réglages rapides ou application d'assistance en mode bulle.
 
 Compatibilité : Android 4.0.1+
 
