@@ -84,6 +84,7 @@ public class GestionFichiers {
             onglet.modifie = false;
             gestion.onglets.add(onglet);
             gestion.afficher(gestion.onglets.size() - 1);
+            gestion.actualiserLargeurs();
         } catch (Exception e) {Toast.makeText(activity, "Erreur d'ouverture : " + e.getMessage(), Toast.LENGTH_LONG).show();}
     }
     // --- ENREGISTREMENT --- //
