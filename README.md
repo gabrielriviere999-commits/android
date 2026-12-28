@@ -12,11 +12,10 @@ tout en bas.
 - Bouton pour convertir le texte du presse-papiers en tableau
 - Bouton pour échanger les lignes et colonnes du tableau
 - Bouton pour effacer les deux champs
+- Bouton pour rétablir les paramètres par défaut
 Vous pouvez changer le séparateur de données ainsi que la largeur maximale du
 tableau généré, lorsque le tableau atteint la largeur maximale, le texte passe
 à la ligne dans les cellules et si la valeur est de 0 elle est désactivée.
-Le bouton "Valeurs par défaut" permet de rétablir le séparateur et la largeur
-par défaut.
 - Ouverture depuis l'écran d'accueil ou réglages rapides.
 Vous devez utiliser une police régulière dans l'application concernée comme monospace ou mono...
 ou regular... pour que le tableau soit affiché sans décalages lors de la lecture.
