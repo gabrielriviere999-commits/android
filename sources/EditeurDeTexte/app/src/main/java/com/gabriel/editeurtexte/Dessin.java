@@ -157,7 +157,7 @@ public final class Dessin {
         final String[] nomsStyles = {
             "Classique +-|",
             "Pointillé .:",
-            "Arrondi .-|",
+            "Arrondi .-|'",
             "Ondulé ¤~¦",
             "Caractère personnalisé"
         };
