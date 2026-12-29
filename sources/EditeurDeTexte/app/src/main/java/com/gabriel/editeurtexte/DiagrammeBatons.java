@@ -71,6 +71,40 @@ public final class DiagrammeBatons {
         final EditText champFond = fond;
         final EditText champSeparateur = separateur;
         final CheckBox caseNormaliser = normaliser;
+        dialogue.setOnDismissListener(
+            new android.content.DialogInterface.OnDismissListener() {
+                @Override
+                public void onDismiss(android.content.DialogInterface dialog) {
+                    int maxWidth = lireLargeur(champLargeur);
+
+                    String barChar = champRemplissage.getText().toString();
+                    if (barChar.length() == 0) {
+                        barChar = ".";
+                    }
+
+                    String bgChar = champFond.getText().toString();
+                    if (bgChar.length() == 0) {
+                        bgChar = " ";
+                    }
+
+                    String sep = champSeparateur.getText().toString();
+                    if (sep.length() == 0) {
+                        sep = " ";
+                    }
+
+                    boolean normalize = caseNormaliser.isChecked();
+
+                    sauvegarderOptions(
+                        prefs,
+                        maxWidth,
+                        barChar,
+                        bgChar,
+                        sep,
+                        normalize
+                    );
+                }
+            }
+        );
         dialogue.setOnShowListener(new android.content.DialogInterface.OnShowListener() {
                 @Override
                 public void onShow(android.content.DialogInterface dialog) {
@@ -93,7 +127,6 @@ public final class DiagrammeBatons {
                                     Toast.makeText(activity, "Aucune donnée exploitable dans la sélection.", Toast.LENGTH_SHORT).show();
                                     return;
                                 }
-                                sauvegarderOptions(prefs, maxWidth, barChar, bgChar, sep, normalize);
                                 zoneTexte.getText().replace(debut, fin, resultat);
                                 zoneTexte.requestFocus();
                                 dialogue.dismiss();
@@ -111,7 +144,6 @@ public final class DiagrammeBatons {
                                     Toast.makeText(activity, "Aucune donnée exploitable dans le diagramme.", Toast.LENGTH_SHORT).show();
                                     return;
                                 }
-                                sauvegarderOptions(prefs, lireLargeur(champLargeur), champRemplissage.getText().toString(), champFond.getText().toString(), sep, caseNormaliser.isChecked());
                                 zoneTexte.getText().replace(debut, fin, resultat);
                                 zoneTexte.requestFocus();
                                 dialogue.dismiss();

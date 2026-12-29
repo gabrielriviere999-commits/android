@@ -162,6 +162,18 @@ public class GestionLignes {
             .setPositiveButton("Appliquer", null)
             .setNegativeButton("Fermer", null)
             .create();
+        dialog.setOnDismissListener(
+            new DialogInterface.OnDismissListener() {
+                @Override
+                public void onDismiss(DialogInterface d) {
+                    String debutAjout = ajouterDebut.getText().toString();
+                    String finAjout = ajouterFin.getText().toString();
+                    String debutSuppression = supprimerDebut.getText().toString();
+                    String finSuppression = supprimerFin.getText().toString();
+                    sauvegarderOptionsLignes(debutAjout, finAjout, debutSuppression, finSuppression);
+                }
+            }
+        );
         dialog.setOnShowListener(new DialogInterface.OnShowListener() {
                 @Override
                 public void onShow(DialogInterface d) {
@@ -173,7 +185,6 @@ public class GestionLignes {
                                 String finAjout = ajouterFin.getText().toString();
                                 String debutSuppression = supprimerDebut.getText().toString();
                                 String finSuppression = supprimerFin.getText().toString();
-                                sauvegarderOptionsLignes(debutAjout, finAjout, debutSuppression, finSuppression);
                                 appliquerModificationLignes(debutAjout, finAjout, debutSuppression, finSuppression);
                                 dialog.dismiss();
                             }
@@ -183,11 +194,7 @@ public class GestionLignes {
         dialog.show();
     }
     // Appliquer les modifications aux lignes sélectionnées
-    public void appliquerModificationLignes(
-        String ajoutDebut,
-        String ajoutFin,
-        String retraitDebut,
-        String retraitFin) {
+    public void appliquerModificationLignes(String ajoutDebut, String ajoutFin, String retraitDebut, String retraitFin) {
         if (zoneTexte == null) return;
         String texte = zoneTexte.getText().toString();
         int debutSelection = zoneTexte.getSelectionStart();
