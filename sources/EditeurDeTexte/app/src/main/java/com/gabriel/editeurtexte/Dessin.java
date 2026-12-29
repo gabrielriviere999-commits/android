@@ -47,6 +47,9 @@ public final class Dessin {
     private Dessin(EditText e) {
         editor = e;
         activity = (Activity) e.getContext();
+        android.content.SharedPreferences preferences = activity.getSharedPreferences("preferences_dessin", Activity.MODE_PRIVATE);
+        caractere = preferences.getString("caractere", "*").charAt(0);
+        styleRectangle = preferences.getString("styleRectangle", "classic");
         if (android.os.Build.VERSION.SDK_INT >= 18) {editor.getOverlay().add(apercu);}
         mesure.setAntiAlias(false);
         editor.setOnTouchListener(new View.OnTouchListener() {
@@ -267,12 +270,24 @@ public final class Dessin {
 			});
 		layout.addView(actions);
 		// DIALOGUE PRINCIPAL
-		final AlertDialog dialogue = new AlertDialog.Builder(activity)
-			.setTitle("Menu de dessin")
-			.setView(scroll)
-			.setNegativeButton("Fermer", null)
-			.create();
-		dialogue.show();
+        final AlertDialog dialogue = new AlertDialog.Builder(activity)
+            .setTitle("Menu de dessin")
+            .setView(scroll)
+            .setNegativeButton("Fermer", null)
+            .create();
+        // Sauvegarder les préférences à la fermeture
+        dialogue.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
+                @Override
+                public void onDismiss(android.content.DialogInterface d) {
+                    android.content.SharedPreferences preferences = activity.getSharedPreferences("preferences_dessin", Activity.MODE_PRIVATE);
+                    preferences.edit()
+                        .putString("caractere", String.valueOf(caractere))
+                        .putString("styleRectangle", styleRectangle)
+                        .apply();
+                }
+            }
+        );
+        dialogue.show();
 	}
 	private void ajouterTitre(android.widget.LinearLayout layout, String titre) {
 		android.widget.TextView texte =	new android.widget.TextView(activity);
