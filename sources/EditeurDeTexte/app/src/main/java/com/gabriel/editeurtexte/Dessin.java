@@ -89,12 +89,44 @@ public final class Dessin {
         instance.menu();
     }
     private void menu() {
-        final android.widget.LinearLayout layout =
-            new android.widget.LinearLayout(activity);
+        final android.widget.LinearLayout layout = new android.widget.LinearLayout(activity);
         layout.setOrientation(android.widget.LinearLayout.VERTICAL);
-        layout.setPadding(dp(18), dp(12), dp(18), dp(8));
+        layout.setPadding(dp(18), dp(0), dp(18), dp(8));
         android.widget.ScrollView scroll = new android.widget.ScrollView(activity);
         scroll.addView(layout);
+        // Choix de l'outil
+        ajouterTitre(layout, "OUTILS DE DESSIN");
+        final android.widget.RadioGroup groupe = new android.widget.RadioGroup(activity);
+        groupe.setOrientation(android.widget.RadioGroup.VERTICAL);
+        for (int i = 0; i < OUTILS.length; i++) {
+            android.widget.RadioButton radio = new android.widget.RadioButton(activity);
+            radio.setText(OUTILS[i]);
+            radio.setId(i + 1);
+            radio.setTextSize(15);
+            groupe.addView(radio);
+            if (OUTILS[i].equals(outil)) {radio.setChecked(true);}
+        }
+        layout.addView(groupe);
+        groupe.setOnCheckedChangeListener(new android.widget.RadioGroup.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(
+                    android.widget.RadioGroup group, int checkedId) {
+                    if (checkedId <= 0) return;
+                    String nouvelOutil = OUTILS[checkedId - 1];
+                    if ("Sélection".equals(nouvelOutil) && "Sélection".equals(outil)) {
+                        effacerSelection();
+                        nouvelOutil = "Édition";
+                    }
+                    if (!"Sélection".equals(nouvelOutil) && !"Déplacer".equals(nouvelOutil)) {
+                        effacerSelection();
+                    }
+                    outil = nouvelOutil;
+                    if ("Édition".equals(outil)) {editor.requestFocus();}
+                    bouton.setText("Dessin");
+                    editor.invalidate();
+                }
+            }
+        );
         // CARACTÈRE PERSONNALISÉ
         ajouterTitre(layout, "CARACTÈRE PERSONNALISÉ");
         final EditText champCaractere = new EditText(activity);
@@ -147,58 +179,14 @@ public final class Dessin {
             }
         }
         layout.addView(spinner);
-        spinner.setOnItemSelectedListener(
-            new android.widget.AdapterView.OnItemSelectedListener() {
+        spinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
                 @Override
-                public void onItemSelected(
-                    android.widget.AdapterView<?> parent,
-                    View view, int position, long id) {
+                public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
                     styleRectangle = valeursStyles[position];
                     editor.invalidate();
                 }
                 @Override
-                public void onNothingSelected(
-                    android.widget.AdapterView<?> parent) {}
-            }
-        );
-        // Choix de l'outil
-        ajouterTitre(layout, "OUTILS DE DESSIN");
-        final android.widget.RadioGroup groupe = new android.widget.RadioGroup(activity);
-        groupe.setOrientation(android.widget.RadioGroup.VERTICAL);
-        for (int i = 0; i < OUTILS.length; i++) {
-            android.widget.RadioButton radio = new android.widget.RadioButton(activity);
-            radio.setText(OUTILS[i]);
-            radio.setId(i + 1);
-            radio.setTextSize(15);
-            groupe.addView(radio);
-            if (OUTILS[i].equals(outil)) {
-                radio.setChecked(true);
-            }
-        }
-        layout.addView(groupe);
-        groupe.setOnCheckedChangeListener(
-            new android.widget.RadioGroup.OnCheckedChangeListener() {
-                @Override
-                public void onCheckedChanged(
-                    android.widget.RadioGroup group, int checkedId) {
-                    if (checkedId <= 0) return;
-                    String nouvelOutil = OUTILS[checkedId - 1];
-                    if ("Sélection".equals(nouvelOutil)
-                        && "Sélection".equals(outil)) {
-                        effacerSelection();
-                        nouvelOutil = "Édition";
-                    }
-                    if (!"Sélection".equals(nouvelOutil)
-                        && !"Déplacer".equals(nouvelOutil)) {
-                        effacerSelection();
-                    }
-                    outil = nouvelOutil;
-                    if ("Édition".equals(outil)) {
-                        editor.requestFocus();
-                    }
-                    bouton.setText("Dessin");
-                    editor.invalidate();
-                }
+                public void onNothingSelected(android.widget.AdapterView<?> parent) {}
             }
         );
         // ACTIONS DE SÉLECTION
@@ -209,11 +197,9 @@ public final class Dessin {
         final android.widget.CheckBox caseMiroir = new android.widget.CheckBox(activity);
         caseMiroir.setText("Miroir (copier de l'autre côté)");
         caseMiroir.setChecked(miroirCopie);
-        caseMiroir.setOnCheckedChangeListener(
-            new android.widget.CompoundButton.OnCheckedChangeListener() {
+        caseMiroir.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
                 @Override
-                public void onCheckedChanged(
-                    android.widget.CompoundButton button, boolean checked) {
+                public void onCheckedChanged(android.widget.CompoundButton button, boolean checked) {
                     miroirCopie = checked;
                 }
             }
@@ -236,9 +222,7 @@ public final class Dessin {
                 @Override
                 public void run() {
                     if (!selection) {
-                        Toast.makeText(activity,
-                                       "Sélectionne d'abord une zone.",
-                                       Toast.LENGTH_SHORT).show();
+                        Toast.makeText(activity, "Sélectionne d'abord une zone.", Toast.LENGTH_SHORT).show();
                         return;
                     }
                     duplicationEnCours = false;
@@ -249,24 +233,16 @@ public final class Dessin {
                 }
             });
         ajouterBoutonAction(actions, "Dupliquer", new Runnable() {
-                @Override public void run() {
-                    dupliquer();
-                }
+                @Override public void run() {dupliquer();}
             });
         ajouterBoutonAction(actions, "Copier (presse-papiers)", new Runnable() {
-                @Override public void run() {
-                    copier();
-                }
+                @Override public void run() {copier();}
             });
         ajouterBoutonAction(actions, "Inverser horizontalement", new Runnable() {
-                @Override public void run() {
-                    miroir(true);
-                }
+                @Override public void run() {miroir(true);}
             });
         ajouterBoutonAction(actions, "Inverser verticalement", new Runnable() {
-                @Override public void run() {
-                    miroir(false);
-                }
+                @Override public void run() {miroir(false);}
             });
         layout.addView(actions);
         // DIALOGUE PRINCIPAL
@@ -303,9 +279,7 @@ public final class Dessin {
         boutonAction.setText(texte);
         boutonAction.setOnClickListener(new View.OnClickListener() {
                 @Override
-                public void onClick(View v) {
-                    action.run();
-                }
+                public void onClick(View v) {action.run();}
             });
         layout.addView(boutonAction);
     }
@@ -496,8 +470,7 @@ public final class Dessin {
         while (debut < limite && ancienTexte.charAt(debut) == nouveauTexte.charAt(debut)) debut++;
         int finAncien = ancienTexte.length();
         int finNouveau = nouveauTexte.length();
-        while (finAncien > debut && finNouveau > debut
-               && ancienTexte.charAt(finAncien - 1) == nouveauTexte.charAt(finNouveau - 1)) {
+        while (finAncien > debut && finNouveau > debut && ancienTexte.charAt(finAncien - 1) == nouveauTexte.charAt(finNouveau - 1)) {
             finAncien--;
             finNouveau--;
         }
@@ -573,10 +546,7 @@ public final class Dessin {
                     float x = x0 + Math.min(sx, ex) * cellW;
                     float y = y0 + Math.min(sy, ey) * lineH + fm.ascent - dp(8);
                     // Éviter que le texte sorte en haut de l'éditeur
-                    if (y < dp(20)) {
-                        y = y0 + Math.min(sy, ey) * lineH
-                            + fm.descent + dp(20);
-                    }
+                    if (y < dp(20)) {y = y0 + Math.min(sy, ey) * lineH + fm.descent + dp(20);}
                     canvas.drawText(dimensions, x, y, paint);
                 }
             }
@@ -774,9 +744,7 @@ public final class Dessin {
     private void miroir(boolean horizontal) {
         char[][] source = extraire();
         if (source == null) {
-            Toast.makeText(activity,
-                           "Sélectionne d'abord une zone.",
-                           Toast.LENGTH_SHORT).show();
+            Toast.makeText(activity, "Sélectionne d'abord une zone.", Toast.LENGTH_SHORT).show();
             return;
         }
         int[] b = bornes();
@@ -806,9 +774,7 @@ public final class Dessin {
             }
             // Vérifier que la copie ne sort pas de la zone autorisée
             if (destinationX < 0 || destinationY < 0) {
-                Toast.makeText(activity,
-                               "Impossible de placer le miroir ici.",
-                               Toast.LENGTH_SHORT).show();
+                Toast.makeText(activity, "Impossible de placer le miroir ici.", Toast.LENGTH_SHORT).show();
                 return;
             }
         } else {
@@ -819,9 +785,7 @@ public final class Dessin {
         if (destinationX < 0 || destinationY < 0
             || destinationX + largeur - 1 > 1000
             || destinationY + hauteur - 1 > 500) {
-            Toast.makeText(activity,
-                           "La symétrie dépasse les limites autorisées.",
-                           Toast.LENGTH_SHORT).show();
+            Toast.makeText(activity, "La symétrie dépasse les limites autorisées.", Toast.LENGTH_SHORT).show();
             return;
         }
         // Dessiner la symétrie
