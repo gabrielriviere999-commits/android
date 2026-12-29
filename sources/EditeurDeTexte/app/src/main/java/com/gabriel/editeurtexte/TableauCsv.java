@@ -103,11 +103,8 @@ public class TableauCsv {
                 @Override
                 public void onClick(android.view.View v) {
                     String selection = zoneTexte.getText().subSequence(debut, fin).toString();
-                    String separateur = champSep.getText().toString();
-                    if (separateur.isEmpty()) {
-                        Toast.makeText(activite, "Le séparateur est vide", Toast.LENGTH_SHORT).show();
-                        return;
-                    }
+                    String separateur = champSep.getText().toString().trim();
+                    if (separateur.isEmpty()) {separateur = ";";}
                     String valeurLargeur = champLargeur.getText().toString().trim();
                     int largeur = 120;
                     if (!valeurLargeur.isEmpty()) {
@@ -137,11 +134,8 @@ public class TableauCsv {
                         .setOnClickListener(new android.view.View.OnClickListener() {
                             @Override
                             public void onClick(android.view.View v) {
-                                String separateur = champSep.getText().toString();
-                                if (separateur.isEmpty()) {
-                                    Toast.makeText(activite, "Le séparateur est vide", Toast.LENGTH_SHORT).show();
-                                    return;
-                                }
+                                String separateur = champSep.getText().toString().trim();
+                                if (separateur.isEmpty()) {separateur = ";";}
                                 String valeurLargeur = champLargeur.getText().toString().trim();
                                 int largeur = 120;
                                 if (!valeurLargeur.isEmpty()) {
@@ -166,11 +160,8 @@ public class TableauCsv {
                         .setOnClickListener(new android.view.View.OnClickListener() {
                             @Override
                             public void onClick(android.view.View v) {
-                                String separateur = champSep.getText().toString();
-                                if (separateur.isEmpty()) {
-                                    Toast.makeText(activite, "Le séparateur est vide", Toast.LENGTH_SHORT).show();
-                                    return;
-                                }
+                                String separateur = champSep.getText().toString().trim();
+                                if (separateur.isEmpty()) {separateur = ";";}
                                 String selection = zoneTexte.getText().subSequence(debut, fin).toString();
                                 String[][] rows = parserTableauAscii(selection);
                                 String resultat = convertirEnCsv(rows, separateur);
