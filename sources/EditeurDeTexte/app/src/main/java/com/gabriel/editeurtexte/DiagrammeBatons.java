@@ -76,32 +76,14 @@ public final class DiagrammeBatons {
                 @Override
                 public void onDismiss(android.content.DialogInterface dialog) {
                     int maxWidth = lireLargeur(champLargeur);
-
                     String barChar = champRemplissage.getText().toString();
-                    if (barChar.length() == 0) {
-                        barChar = ".";
-                    }
-
+                    if (barChar.length() == 0) {barChar = ".";}
                     String bgChar = champFond.getText().toString();
-                    if (bgChar.length() == 0) {
-                        bgChar = " ";
-                    }
-
+                    if (bgChar.length() == 0) {bgChar = " ";}
                     String sep = champSeparateur.getText().toString();
-                    if (sep.length() == 0) {
-                        sep = " ";
-                    }
-
+                    if (sep.length() == 0) {sep = " ";}
                     boolean normalize = caseNormaliser.isChecked();
-
-                    sauvegarderOptions(
-                        prefs,
-                        maxWidth,
-                        barChar,
-                        bgChar,
-                        sep,
-                        normalize
-                    );
+                    sauvegarderOptions(prefs, maxWidth, barChar, bgChar, sep, normalize);
                 }
             }
         );
@@ -225,7 +207,7 @@ public final class DiagrammeBatons {
             int index = (sep == null || sep.length() == 0) ? -1 : avantValeur.indexOf(sep);
             if (index >= 0) {label = avantValeur.substring(0, index).trim();}
             else {
-                // Même méthode de secours que dans la version JavaScript.
+                // Même méthode de secours
                 int finLabel = avantValeur.length();
                 for (int i = 0; i < avantValeur.length(); i++) {
                     char c = avantValeur.charAt(i);

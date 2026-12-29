@@ -82,14 +82,16 @@ public class TableauCsv {
             new DialogInterface.OnDismissListener() {
                 @Override
                 public void onDismiss(DialogInterface dialog) {
-                    String separateur = champSep.getText().toString();
-                    if (separateur.isEmpty()) {return;}
+                    String separateur = champSep.getText().toString().trim();
+                    if (separateur.isEmpty()) {separateur = ";";}
                     String valeurLargeur = champLargeur.getText().toString().trim();
-                    int largeur = largeurDefaut;
+                    int largeur = 120;
                     if (!valeurLargeur.isEmpty()) {
                         try {
                             largeur = Integer.parseInt(valeurLargeur);
-                        } catch (Exception e) {largeur = 120;}
+                        } catch (Exception e) {
+                            largeur = 120;
+                        }
                     }
                     int style = spinnerStyle.getSelectedItemPosition();
                     enregistrerPreferences(preferences, separateur, largeur, style);
@@ -106,12 +108,16 @@ public class TableauCsv {
                         Toast.makeText(activite, "Le séparateur est vide", Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    String resultat = transposerTableau(
-                        selection,
-                        separateur,
-                        largeurDefaut,
-                        spinnerStyle.getSelectedItemPosition()
-                    );
+                    String valeurLargeur = champLargeur.getText().toString().trim();
+                    int largeur = 120;
+                    if (!valeurLargeur.isEmpty()) {
+                        try {
+                            largeur = Integer.parseInt(valeurLargeur);
+                        } catch (Exception e) {
+                            largeur = 120;
+                        }
+                    }
+                    String resultat = transposerTableau(selection, separateur, largeur, spinnerStyle.getSelectedItemPosition());
                     if (resultat.isEmpty()) {
                         Toast.makeText(activite, "Impossible de transposer le tableau", Toast.LENGTH_SHORT).show();
                         return;
@@ -137,7 +143,7 @@ public class TableauCsv {
                                     return;
                                 }
                                 String valeurLargeur = champLargeur.getText().toString().trim();
-                                int largeur = 0;
+                                int largeur = 120;
                                 if (!valeurLargeur.isEmpty()) {
                                     try {largeur = Integer.parseInt(valeurLargeur);}
                                     catch (Exception e) {largeur = 120;}
@@ -315,9 +321,7 @@ public class TableauCsv {
         // Nombre de colonnes
         int colCount = 0;
         for (int i = 0; i < rows.length; i++) {
-            if (rows[i] != null && rows[i].length > colCount) {
-                colCount = rows[i].length;
-            }
+            if (rows[i] != null && rows[i].length > colCount) {colCount = rows[i].length;}
         }
         if (colCount == 0) return "";
         // Largeurs naturelles
@@ -325,29 +329,19 @@ public class TableauCsv {
         for (int r = 0; r < rows.length; r++) {
             for (int c = 0; c < colCount; c++) {
                 String cell = "";
-                if (rows[r] != null &&
-                    c < rows[r].length &&
-                    rows[r][c] != null) {
-                    cell = rows[r][c];
-                }
-                if (cell.length() > widths[c]) {
-                    widths[c] = cell.length();
-                }
+                if (rows[r] != null &&  c < rows[r].length && rows[r][c] != null) {cell = rows[r][c];}
+                if (cell.length() > widths[c]) {widths[c] = cell.length();}
             }
         }
         // Largeur totale
         int totalWidth = 1;
-        for (int c = 0; c < colCount; c++) {
-            totalWidth += widths[c] + 2;
-        }
+        for (int c = 0; c < colCount; c++) {totalWidth += widths[c] + 2;}
         // Réduction proportionnelle
         if (MAX_TABLE_WIDTH > 0 && totalWidth > MAX_TABLE_WIDTH) {
             int espace = MAX_TABLE_WIDTH - (2 * colCount + 1);
             if (espace < colCount) espace = colCount;
             int sum = 0;
-            for (int i = 0; i < widths.length; i++) {
-                sum += widths[i];
-            }
+            for (int i = 0; i < widths.length; i++) {sum += widths[i];}
             for (int i = 0; i < widths.length; i++) {
                 if (sum == 0) {
                     widths[i] = 1;
@@ -371,23 +365,15 @@ public class TableauCsv {
             int maxHeight = 1;
             for (int c = 0; c < colCount; c++) {
                 String cell = "";
-                if (rows[r] != null &&
-                    c < rows[r].length &&
-                    rows[r][c] != null) {
-                    cell = rows[r][c];
-                }
+                if (rows[r] != null && c < rows[r].length && rows[r][c] != null) {cell = rows[r][c];}
                 wrapped[c] = wrapText(cell, widths[c]);
-                if (wrapped[c].length > maxHeight) {
-                    maxHeight = wrapped[c].length;
-                }
+                if (wrapped[c].length > maxHeight) {maxHeight = wrapped[c].length;}
             }
             for (int h = 0; h < maxHeight; h++) {
                 String line = V;
                 for (int c = 0; c < colCount; c++) {
                     String txt = "";
-                    if (h < wrapped[c].length) {
-                        txt = wrapped[c][h];
-                    }
+                    if (h < wrapped[c].length) {txt = wrapped[c][h];}
                     line += " " + padRight(txt, widths[c]) + " " + V;
                 }
                 out += line + "\n";
@@ -396,8 +382,7 @@ public class TableauCsv {
             if (r < rows.length - 1) {
                 String mid = ML;
                 for (int c = 0; c < colCount; c++) {
-                    String borderChar =
-                        (r == 0 && H2 != null) ? H2 : H;
+                    String borderChar = (r == 0 && H2 != null) ? H2 : H;
                     mid += repeat(borderChar, widths[c] + 2);
                     mid += (c < colCount - 1) ? MM : MR;
                 }
@@ -407,8 +392,7 @@ public class TableauCsv {
         // Bordure inférieure
         String bot = BL;
         for (int c = 0; c < colCount; c++) {
-            String borderChar =
-                (rows.length == 1 && H2 != null) ? H2 : H;
+            String borderChar = (rows.length == 1 && H2 != null) ? H2 : H;
             bot += repeat(borderChar, widths[c] + 2);
             bot += (c < colCount - 1) ? BM : BR;
         }
@@ -425,9 +409,7 @@ public class TableauCsv {
         return s;
     }
     private static String[] wrapText(String s, int max) {
-        if (s == null || s.length() == 0) {
-            return new String[]{""};
-        }
+        if (s == null || s.length() == 0) {return new String[]{""};}
         String[] words = s.split(" ");
         java.util.ArrayList<String> lines = new java.util.ArrayList<String>();
         String current = "";
@@ -465,9 +447,7 @@ public class TableauCsv {
                 current = w;
             }
         }
-        if (current.length() > 0) {
-            lines.add(current);
-        }
+        if (current.length() > 0) {lines.add(current);}
         return lines.toArray(new String[lines.size()]);
     }
     private static String[][] parserTableauAscii(String texte) {
@@ -490,23 +470,17 @@ public class TableauCsv {
             // Ligne contenant les cellules
             String[] parts = line.split(java.util.regex.Pattern.quote(String.valueOf(first)), -1);
             java.util.ArrayList<String> cells = new java.util.ArrayList<String>();
-            for (int p = 1; p < parts.length - 1; p++) {
-                cells.add(parts[p].trim());
-            }
+            for (int p = 1; p < parts.length - 1; p++) {cells.add(parts[p].trim());}
             if (currentRow == null) {
                 currentRow = cells.toArray(new String[cells.size()]);
             } else {
                 // Concaténation des lignes coupées
                 for (int c = 0; c < cells.size(); c++) {
-                    if (!cells.get(c).isEmpty() && c < currentRow.length) {
-                        currentRow[c] += " " + cells.get(c);
-                    }
+                    if (!cells.get(c).isEmpty() && c < currentRow.length) {currentRow[c] += " " + cells.get(c);}
                 }
             }
         }
-        if (currentRow != null) {
-            rows.add(currentRow);
-        }
+        if (currentRow != null) {rows.add(currentRow);}
         return rows.toArray(new String[rows.size()][]);
     }
     private static String convertirEnCsv(String[][] rows, String separateur) {
@@ -514,9 +488,7 @@ public class TableauCsv {
         for (String[] row : rows) {
             int longueur = row.length;
             // Supprimer les colonnes vides à droite
-            while (longueur > 0 && row[longueur - 1].trim().isEmpty()) {
-                longueur--;
-            }
+            while (longueur > 0 && row[longueur - 1].trim().isEmpty()) {longueur--;}
             String[] nouvelleLigne = java.util.Arrays.copyOf(row, longueur);
             // Supprimer les lignes entièrement vides
             boolean garder = false;
@@ -526,9 +498,7 @@ public class TableauCsv {
                     break;
                 }
             }
-            if (garder) {
-                resultat.add(nouvelleLigne);
-            }
+            if (garder) {resultat.add(nouvelleLigne);}
         }
         StringBuilder csv = new StringBuilder();
         for (int r = 0; r < resultat.size(); r++) {
