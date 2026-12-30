@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
     private android.widget.SeekBar curseurOpacite;
     private TextView texteOpacite;
     private static final int REQUEST_IMAGE = 100;
+    private static final int REQUEST_DOSSIER_SAF = 101;
     private ArrayList<Uri> images = new ArrayList<Uri>();
     private int imageActive = -1;
     private ImageViewZoom imageView;
@@ -283,7 +284,7 @@ public class MainActivity extends Activity {
             });
         btnSAF.setOnClickListener(new View.OnClickListener() {
                 @Override
-                public void onClick(View v) {ouvrirImages();}
+                public void onClick(View v) {choisirDossierSaf();}
             });
         btnPrecedent.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -637,24 +638,22 @@ public class MainActivity extends Activity {
         );
         explorateur.ouvrir();
     }
-    private void ouvrirImages() {
-        try {
-            Intent intent;
-            if (Build.VERSION.SDK_INT >= 19) {
-                intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                intent.addCategory(Intent.CATEGORY_OPENABLE);
-                intent.setType("*/*");
-                if (Build.VERSION.SDK_INT >= 19) {intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {"image/*", "video/*", "audio/*", "application/pdf", "text/*"});}
-                intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-            } else {
-                intent = new Intent(Intent.ACTION_GET_CONTENT);
-                intent.setType("*/*");
-                if (Build.VERSION.SDK_INT >= 19) {intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {"image/*", "video/*", "audio/*", "application/pdf", "text/*"});}
-                intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+    private void choisirDossierSaf() {
+        if (Build.VERSION.SDK_INT >= 21) {
+            try {
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                intent.addFlags(
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION |
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION |
+                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+                );
+                startActivityForResult(intent, REQUEST_DOSSIER_SAF);
+            } catch (Exception e) {
+                Toast.makeText(this, "Impossible d'ouvrir le sélecteur de dossiers", Toast.LENGTH_LONG).show();
             }
-            startActivityForResult(intent, REQUEST_IMAGE);
-        } catch (Exception e) {Toast.makeText(this, "Impossible d'ouvrir les images", Toast.LENGTH_LONG).show();}
+        } else {
+            Toast.makeText(this, "La sélection SAF de dossiers nécessite Android 5.0 minimum", Toast.LENGTH_LONG).show();
+        }
     }
     // --- AJOUT D'UNE IMAGE --- //
     private void ajouterImage(Uri uri) {
@@ -816,6 +815,23 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_DOSSIER_SAF) {
+            if (resultCode == RESULT_OK && data != null) {
+                Uri treeUri = data.getData();
+                if (treeUri != null) {
+                    int flags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                    try {
+                        getContentResolver().takePersistableUriPermission(treeUri, flags);
+                        SharedPreferences preferences = getSharedPreferences("SafPrefs", MODE_PRIVATE);
+                        preferences.edit().putString("tree_sd_uri", treeUri.toString()).apply();
+                        Toast.makeText(this, "Autorisation du dossier enregistrée", Toast.LENGTH_LONG).show();
+                    } catch (Exception e) {
+                        Toast.makeText(this, "Erreur lors de l'enregistrement de l'autorisation", Toast.LENGTH_LONG).show();
+                    }
+                }
+            }
+            return;
+        }
         if (requestCode != REQUEST_IMAGE || resultCode != RESULT_OK || data == null) {return;}
         images.clear();
         imageActive = -1;
