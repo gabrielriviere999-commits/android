@@ -10,6 +10,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
 import android.provider.Settings;
+import android.provider.DocumentsContract;
+import android.database.Cursor;
 import android.view.View;
 import android.view.Gravity;
 import android.widget.AdapterView;
@@ -68,6 +70,116 @@ public class ExplorateurFichiers {
         this.listener = listener;
         fichiers = new ArrayList<File>();
     }
+    // Acces SAF a la carte SD autorisee dans GestionFichiers.
+    private static final String PREF_SAF = "SafPrefs";
+    private static final String CLE_TREE_URI = "tree_sd_uri";
+
+    private Uri uriDocument(File fichier) {
+        if (Build.VERSION.SDK_INT < 21 || fichier == null) return null;
+        String valeur = activity.getSharedPreferences(PREF_SAF, Activity.MODE_PRIVATE)
+            .getString(CLE_TREE_URI, null);
+        if (valeur == null) return null;
+        try {
+            Uri arbre = Uri.parse(valeur);
+            String id = DocumentsContract.getTreeDocumentId(arbre);
+            int separateur = id.indexOf(':');
+            if (separateur < 0) return null;
+            String volume = id.substring(0, separateur);
+            String sousDossier = id.substring(separateur + 1);
+            String chemin = fichier.getCanonicalPath();
+            String racine = null;
+            File[] externes = activity.getExternalFilesDirs(null);
+            if (externes != null) {
+                for (File externe : externes) {
+                    if (externe == null) continue;
+                    String cheminExterne = externe.getCanonicalPath();
+                    int pos = cheminExterne.indexOf("/Android/");
+                    if (pos < 0) continue;
+                    String candidat = cheminExterne.substring(0, pos);
+                    if (candidat.endsWith("/" + volume)) {racine = candidat; break;}
+                }
+            }
+            if (racine == null) {
+                String candidat = "/storage/" + volume;
+                if (new File(candidat).exists()) racine = new File(candidat).getCanonicalPath();
+            }
+            if (racine == null || !(chemin.equals(racine) || chemin.startsWith(racine + "/"))) return null;
+            String relatif = chemin.substring(racine.length());
+            if (relatif.startsWith("/")) relatif = relatif.substring(1);
+            if (sousDossier.length() > 0) {
+                if (!(relatif.equals(sousDossier) || relatif.startsWith(sousDossier + "/"))) return null;
+            }
+            return DocumentsContract.buildDocumentUriUsingTree(arbre, volume + ":" + relatif);
+        } catch (Exception e) {return null;}
+    }
+
+    private boolean existeSaf(File fichier) {
+        Uri uri = uriDocument(fichier);
+        if (uri == null) return false;
+        Cursor c = null;
+        try {
+            c = activity.getContentResolver().query(uri,
+                                                    new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID}, null, null, null);
+            return c != null && c.moveToFirst();
+        } catch (Exception e) {return false;}
+        finally {if (c != null) c.close();}
+    }
+
+    private boolean renommerCompatible(File ancien, File nouveau) {
+        if (ancien.renameTo(nouveau)) return true;
+        Uri uri = uriDocument(ancien);
+        if (uri == null || !ancien.getParentFile().equals(nouveau.getParentFile())) return false;
+        try {return DocumentsContract.renameDocument(activity.getContentResolver(), uri, nouveau.getName()) != null;}
+        catch (Exception e) {return false;}
+    }
+
+    private boolean creerCompatible(File fichier, boolean dossier) {
+        try {
+            if (dossier ? fichier.mkdir() : fichier.createNewFile()) return true;
+        } catch (Exception ignored) {}
+        File parent = fichier.getParentFile();
+        Uri parentUri = uriDocument(parent);
+        if (parentUri == null || !existeSaf(parent)) return false;
+        try {
+            String type = dossier ? DocumentsContract.Document.MIME_TYPE_DIR : "application/octet-stream";
+            return DocumentsContract.createDocument(activity.getContentResolver(), parentUri, type, fichier.getName()) != null;
+        } catch (Exception e) {return false;}
+    }
+
+    private boolean supprimerCompatible(File fichier) {
+        if (!fichier.exists() && !existeSaf(fichier)) return true;
+        if (fichier.isDirectory()) {
+            File[] contenu = fichier.listFiles();
+            if (contenu != null) {
+                for (File enfant : contenu) if (!supprimerCompatible(enfant)) return false;
+            }
+        }
+        if (fichier.delete()) return true;
+        Uri uri = uriDocument(fichier);
+        if (uri == null) return false;
+        try {return DocumentsContract.deleteDocument(activity.getContentResolver(), uri);}
+        catch (Exception e) {return false;}
+    }
+
+    private OutputStream sortieCompatible(File destination) throws IOException {
+        try {return new FileOutputStream(destination);}
+        catch (IOException erreur) {
+            Uri uri = uriDocument(destination);
+            if (uri == null) {
+                if (!creerCompatible(destination, false)) throw erreur;
+                uri = uriDocument(destination);
+            } else if (!existeSaf(destination)) {
+                if (!creerCompatible(destination, false)) throw erreur;
+            }
+            if (uri == null) throw erreur;
+            try {
+                OutputStream sortie = activity.getContentResolver().openOutputStream(uri, "wt");
+                if (sortie != null) return sortie;
+            } catch (Exception e) {throw new IOException("Ecriture SAF impossible", e);}
+            throw erreur;
+        }
+    }
+
     // --- GESTION DES FAVORIS --- //
     private ArrayList<File> favoris = new ArrayList<File>();
     private Button boutonFavoris;
@@ -571,8 +683,7 @@ public class ExplorateurFichiers {
                     }
                     try {
                         boolean resultat;
-                        if (dossier) {resultat = nouveau.mkdir();}
-                        else {resultat = nouveau.createNewFile();}
+                        resultat = creerCompatible(nouveau, dossier);
                         if (resultat) {
                             Toast.makeText(activity, "Création réussie.", Toast.LENGTH_SHORT).show();
                             afficherDossier();
@@ -721,12 +832,12 @@ public class ExplorateurFichiers {
                     boolean resultat;
                     if (changementCasse) {
                         File temporaire = new File(fichier.getParentFile(), "temp_" + System.nanoTime());
-                        resultat = fichier.renameTo(temporaire);
+                        resultat = renommerCompatible(fichier, temporaire);
                         if (resultat) {
-                            resultat = temporaire.renameTo(destination);
-                            if (!resultat) {temporaire.renameTo(fichier);}
+                            resultat = renommerCompatible(temporaire, destination);
+                            if (!resultat) {renommerCompatible(temporaire, fichier);}
                         }
-                    } else {resultat = fichier.renameTo(destination);}
+                    } else {resultat = renommerCompatible(fichier, destination);}
                     if (resultat) {
                         fichiersSelectionnes.remove(fichier);
                         afficherDossier();
@@ -863,13 +974,13 @@ public class ExplorateurFichiers {
                         boolean resultat;
                         if (changementCasse) {
                             File temporaire = new File(ancien.getParentFile(), "temp_" + System.nanoTime());
-                            resultat = ancien.renameTo(temporaire);
+                            resultat = renommerCompatible(ancien, temporaire);
                             if (resultat) {
-                                resultat = temporaire.renameTo(nouveau);
-                                if (!resultat) {temporaire.renameTo(ancien);}
+                                resultat = renommerCompatible(temporaire, nouveau);
+                                if (!resultat) {renommerCompatible(temporaire, ancien);}
                             }
                         } else {
-                            resultat = !nouveau.exists() && ancien.renameTo(nouveau);
+                            resultat = !nouveau.exists() && renommerCompatible(ancien, nouveau);
                         }
                         if (resultat) {
                             reussites++;
@@ -975,14 +1086,7 @@ public class ExplorateurFichiers {
             .show();
     }
     private boolean supprimerRecursivement(File fichier) {
-        if (fichier.isDirectory()) {
-            File[] contenu = fichier.listFiles();
-            if (contenu == null) {return false;}
-            for (int i = 0; i < contenu.length; i++) {
-                if (!supprimerRecursivement(contenu[i])) {return false;}
-            }
-        }
-        return fichier.delete();
+        return supprimerCompatible(fichier);
     }
     private void preparerCopie(File fichier) {
         elementsEnAttente.clear();
@@ -1132,7 +1236,7 @@ public class ExplorateurFichiers {
     }
     private boolean copierRecursivement(File source, File destination) {
         if (source.isDirectory()) {
-            if (!destination.mkdir()) {return false;}
+            if (!creerCompatible(destination, true)) {return false;}
             File[] contenu = source.listFiles();
             if (contenu == null) {
                 supprimerRecursivement(destination);
@@ -1151,14 +1255,14 @@ public class ExplorateurFichiers {
         OutputStream sortie = null;
         try {
             entree = new FileInputStream(source);
-            sortie = new FileOutputStream(destination);
+            sortie = sortieCompatible(destination);
             byte[] tampon = new byte[8192];
             int longueur;
             while ((longueur = entree.read(tampon)) != -1) {sortie.write(tampon, 0, longueur);}
             sortie.flush();
             return true;
         } catch (IOException e) {
-            try {destination.delete();}
+            try {supprimerCompatible(destination);}
             catch (Exception ex) {}
             return false;
         } finally {
