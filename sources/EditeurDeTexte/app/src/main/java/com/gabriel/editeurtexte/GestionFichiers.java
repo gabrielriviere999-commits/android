@@ -26,6 +26,9 @@ import java.util.Locale;
 // Ouvre, enregistre, recharge et décrit les fichiers des onglets.
 public class GestionFichiers {
     public static final int REQUEST_OPEN = 100;
+    public static final int REQUEST_TREE_SD = 102;
+    private static final String PREF_SAF = "SafPrefs";
+    private static final String CLE_TREE_URI = "tree_sd_uri";
     private final Activity activity;
     private final GestionnaireOnglets gestion;
     public GestionFichiers(Activity activity, GestionnaireOnglets gestion) {
@@ -35,18 +38,44 @@ public class GestionFichiers {
     // --- OUVERTURE --- //
     // Ouvrir via le sélecteur SAF
     public void ouvrirViaSaf() {
-        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        Intent intent;
+        if (android.os.Build.VERSION.SDK_INT >= 19) {
+            intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        } else {
+            intent = new Intent(Intent.ACTION_GET_CONTENT);
+        }
         intent.setType("*/*");
-        try {activity.startActivityForResult(Intent.createChooser(intent, "Choisir un fichier"), REQUEST_OPEN);}
-        catch (Exception e) {Toast.makeText(activity, "Impossible d'ouvrir l'explorateur", Toast.LENGTH_SHORT).show();}
+        try {
+            activity.startActivityForResult(Intent.createChooser(intent, "Choisir un fichier"), REQUEST_OPEN);
+        } catch (Exception e) {
+            Toast.makeText(activity, "Impossible d'ouvrir l'explorateur", Toast.LENGTH_SHORT).show();
+        }
     }
     // À appeler depuis MainActivity.onActivityResult
     public void traiterResultat(int requestCode, int resultCode, Intent data) {
-        if (requestCode == REQUEST_OPEN && resultCode == Activity.RESULT_OK && data != null) {
-            Uri uri = data.getData();
-            if (uri != null) {lire(uri);}
+        if (resultCode != Activity.RESULT_OK || data == null) {return;}
+        Uri uri = data.getData();
+        if (uri == null) {return;}
+        if (android.os.Build.VERSION.SDK_INT >= 19) {
+            int flags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            try {
+                activity.getContentResolver().takePersistableUriPermission(uri, flags);
+            } catch (Exception ignored) {
+                // Certains fournisseurs tiers ne gèrent pas les permissions persistantes
+            }
         }
-    }
+        if (requestCode == REQUEST_OPEN) {
+            lire(uri);
+        } else if (requestCode == REQUEST_TREE_SD) {
+            activity.getSharedPreferences(PREF_SAF, Activity.MODE_PRIVATE)
+                .edit()
+                .putString(CLE_TREE_URI, uri.toString())
+                .apply();
+            Toast.makeText(activity, "Accès carte SD enregistré, réessayez d'enregistrer", Toast.LENGTH_LONG).show();
+        }
+    }    
     // Dossier contenant le fichier de l'onglet actif (null sinon)
     public File dossierOngletActif() {
         Onglet onglet = gestion.actuel();
@@ -114,6 +143,49 @@ public class GestionFichiers {
                 .show();
         }
     }
+    public void demanderAccesCarteSd() {
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+            try {
+                activity.startActivityForResult(intent, REQUEST_TREE_SD);
+            } catch (Exception e) {
+                Toast.makeText(activity, "Sélecteur de dossier indisponible", Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+    private Uri trouverDocumentUriDepuisChemin(String cheminFichier) {
+        if (android.os.Build.VERSION.SDK_INT < 21) {return null;}
+        String treeStr = activity.getSharedPreferences(PREF_SAF, Activity.MODE_PRIVATE).getString(CLE_TREE_URI, null);
+        if (treeStr == null) {return null;}
+        // Extrait le chemin relatif après /storage/XXXX-XXXX/
+        String[] morceaux = cheminFichier.split("/", 4);
+        if (morceaux.length < 4 || !"storage".equals(morceaux[1])) {return null;}
+        String cheminRelatif = morceaux[3];
+        Uri treeUri = Uri.parse(treeStr);
+        String docIdRacine = android.provider.DocumentsContract.getTreeDocumentId(treeUri);
+        String prefixe = docIdRacine.endsWith(":") ? docIdRacine : docIdRacine + "/";
+        String docIdFichier = prefixe + cheminRelatif;
+        return android.provider.DocumentsContract.buildDocumentUriUsingTree(treeUri, docIdFichier);
+    }
+    private OutputStream ouvrirFluxEcriture(Uri uri) throws Exception {
+        if ("file".equalsIgnoreCase(uri.getScheme())) {
+            File fichier = new File(uri.getPath());
+            try {
+                return new FileOutputStream(fichier);
+            } catch (Exception e) {
+                Uri docUri = trouverDocumentUriDepuisChemin(fichier.getAbsolutePath());
+                if (docUri != null) {
+                    OutputStream out = activity.getContentResolver().openOutputStream(docUri, "wt");
+                    if (out != null) {return out;}
+                }
+                throw e;
+            }
+        }
+        OutputStream out = activity.getContentResolver().openOutputStream(uri, "wt");
+        if (out == null) {throw new Exception("Écriture impossible");}
+        return out;
+    }
     // Enregistrer tous les onglets ouverts
     public void toutEnregistrer() {
         int enregistres = 0;
@@ -125,10 +197,7 @@ public class GestionFichiers {
             if (onglet.uri == null) {nonEnregistres++; continue;}
             try {
                 onglet.contenu = onglet.vue.getText().toString();
-                OutputStream output;
-                if ("file".equals(onglet.uri.getScheme())) {output = new FileOutputStream(new File(onglet.uri.getPath()));}
-                else {output = activity.getContentResolver().openOutputStream(onglet.uri, "wt");}
-                if (output == null) {throw new Exception("Écriture impossible");}
+                OutputStream output = ouvrirFluxEcriture(onglet.uri);
                 OutputStreamWriter writer = new OutputStreamWriter(output, "UTF-8");
                 writer.write(onglet.contenu);
                 writer.close();
@@ -144,17 +213,24 @@ public class GestionFichiers {
     }
     private void sauvegarderUri(Onglet onglet) {
         try {
-            OutputStream output;
-            if ("file".equals(onglet.uri.getScheme())) {output = new FileOutputStream(new File(onglet.uri.getPath()));}
-            else {output = activity.getContentResolver().openOutputStream(onglet.uri, "wt");}
-            if (output == null) {throw new Exception("Écriture impossible");}
+            OutputStream output = ouvrirFluxEcriture(onglet.uri);
             OutputStreamWriter writer = new OutputStreamWriter(output, "UTF-8");
             writer.write(onglet.contenu);
             writer.close();
             onglet.modifie = false;
             gestion.actualiserBarre();
             Toast.makeText(activity, "Enregistrement terminé", Toast.LENGTH_SHORT).show();
-        } catch (Exception e) {Toast.makeText(activity, "Erreur d'enregistrement : " + e.getMessage(), Toast.LENGTH_LONG).show();}
+        } catch (Exception e) {
+            if (android.os.Build.VERSION.SDK_INT >= 21
+                && "file".equalsIgnoreCase(onglet.uri.getScheme())
+                && onglet.uri.getPath() != null
+                && onglet.uri.getPath().startsWith("/storage/")) {
+                Toast.makeText(activity, "Sélectionnez la racine de la carte SD pour autoriser l'écriture", Toast.LENGTH_LONG).show();
+                demanderAccesCarteSd();
+            } else {
+                Toast.makeText(activity, "Erreur d'enregistrement : " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        }
     }
     private void sauvegarderNouveau(Onglet onglet, String nomFichier) {
         try {

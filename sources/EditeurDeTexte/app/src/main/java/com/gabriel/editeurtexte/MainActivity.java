@@ -179,7 +179,7 @@ public class MainActivity extends Activity {
             });
         btnSaf.setOnClickListener(new View.OnClickListener() {
                 @Override
-                public void onClick(View v) {gestionFichiers.ouvrirViaSaf();}
+                public void onClick(View v) {gestionFichiers.demanderAccesCarteSd();}
             });
         btnInfos.setOnClickListener(new View.OnClickListener() {
                 @Override
