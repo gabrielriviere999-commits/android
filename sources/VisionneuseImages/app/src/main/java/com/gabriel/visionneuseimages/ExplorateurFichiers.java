@@ -74,7 +74,6 @@ public class ExplorateurFichiers {
     // Acces SAF a la carte SD autorisee dans GestionFichiers.
     private static final String PREF_SAF = "SafPrefs";
     private static final String CLE_TREE_URI = "tree_sd_uri";
-
     private Uri uriDocument(File fichier) {
         if (Build.VERSION.SDK_INT < 21 || fichier == null) return null;
         String valeur = activity.getSharedPreferences(PREF_SAF, Activity.MODE_PRIVATE)
@@ -113,19 +112,16 @@ public class ExplorateurFichiers {
             return DocumentsContract.buildDocumentUriUsingTree(arbre, volume + ":" + relatif);
         } catch (Exception e) {return null;}
     }
-
     private boolean existeSaf(File fichier) {
         Uri uri = uriDocument(fichier);
         if (uri == null) return false;
         Cursor c = null;
         try {
-            c = activity.getContentResolver().query(uri,
-                                                    new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID}, null, null, null);
+            c = activity.getContentResolver().query(uri, new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID}, null, null, null);
             return c != null && c.moveToFirst();
         } catch (Exception e) {return false;}
         finally {if (c != null) c.close();}
     }
-
     private boolean renommerCompatible(File ancien, File nouveau) {
         if (ancien.renameTo(nouveau)) return true;
         Uri uri = uriDocument(ancien);
@@ -133,7 +129,6 @@ public class ExplorateurFichiers {
         try {return DocumentsContract.renameDocument(activity.getContentResolver(), uri, nouveau.getName()) != null;}
         catch (Exception e) {return false;}
     }
-
     private boolean creerCompatible(File fichier, boolean dossier) {
         try {
             if (dossier ? fichier.mkdir() : fichier.createNewFile()) return true;
@@ -146,7 +141,6 @@ public class ExplorateurFichiers {
             return DocumentsContract.createDocument(activity.getContentResolver(), parentUri, type, fichier.getName()) != null;
         } catch (Exception e) {return false;}
     }
-
     private boolean supprimerCompatible(File fichier) {
         if (!fichier.exists() && !existeSaf(fichier)) return true;
         if (fichier.isDirectory()) {
@@ -161,7 +155,6 @@ public class ExplorateurFichiers {
         try {return DocumentsContract.deleteDocument(activity.getContentResolver(), uri);}
         catch (Exception e) {return false;}
     }
-
     private OutputStream sortieCompatible(File destination) throws IOException {
         try {return new FileOutputStream(destination);}
         catch (IOException erreur) {
@@ -180,7 +173,6 @@ public class ExplorateurFichiers {
             throw erreur;
         }
     }
-
     // --- GESTION DES FAVORIS --- //
     private ArrayList<File> favoris = new ArrayList<File>();
     private Button boutonFavoris;

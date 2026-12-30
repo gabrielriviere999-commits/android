@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.ClipData;
 import android.content.ActivityNotFoundException;
 import android.content.ContentUris;
+import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.graphics.BitmapFactory;
 import android.media.ExifInterface;
@@ -47,6 +48,77 @@ public class ActionsImage {
     }
     private Activity activity;
     private ActionsListener listener;
+    private static final String PREF_SAF = "SafPrefs";
+    private static final String CLE_TREE_URI = "tree_sd_uri";
+    private Uri uriDocumentSaf(File fichier) {
+        if (Build.VERSION.SDK_INT < 21 || fichier == null) return null;
+        String valeur = activity.getSharedPreferences(
+            PREF_SAF, Activity.MODE_PRIVATE
+        ).getString(CLE_TREE_URI, null);
+        if (valeur == null) return null;
+        try {
+            Uri arbre = Uri.parse(valeur);
+            String id = DocumentsContract.getTreeDocumentId(arbre);
+            int separateur = id.indexOf(':');
+            if (separateur < 0) return null;
+            String volume = id.substring(0, separateur);
+            String sousDossier = id.substring(separateur + 1);
+            String chemin = fichier.getCanonicalPath();
+            String racine = null;
+            File[] externes = activity.getExternalFilesDirs(null);
+            if (externes != null) {
+                for (File externe : externes) {
+                    if (externe == null) continue;
+                    String cheminExterne = externe.getCanonicalPath();
+                    int pos = cheminExterne.indexOf("/Android/");
+                    if (pos < 0) continue;
+                    String candidat = cheminExterne.substring(0, pos);
+                    if (candidat.endsWith("/" + volume)) {
+                        racine = candidat;
+                        break;
+                    }
+                }
+            }
+            if (racine == null) {
+                String candidat = "/storage/" + volume;
+                if (new File(candidat).exists()) {racine = new File(candidat).getCanonicalPath();}
+            }
+            if (racine == null || !(chemin.equals(racine) || chemin.startsWith(racine + "/"))) {
+                return null;
+            }
+            String relatif = chemin.substring(racine.length());
+            if (relatif.startsWith("/")) {relatif = relatif.substring(1);}
+            if (sousDossier.length() > 0) {
+                if (!(relatif.equals(sousDossier) ||
+                    relatif.startsWith(sousDossier + "/"))) {
+                    return null;
+                }
+            }
+            return DocumentsContract.buildDocumentUriUsingTree(arbre, volume + ":" + relatif);
+        } catch (Exception e) {return null;}
+    }
+    // --- COMPATIBILITÉ SAF --- //
+    // Renommage classique puis SAF.
+    private Uri renommerCompatible(File ancien, File nouveau) {
+        Uri uri = uriDocumentSaf(ancien);
+        if (uri == null) return null;
+        try {
+            return DocumentsContract.renameDocument(activity.getContentResolver(), uri, nouveau.getName());
+        } catch (Exception e) {
+            return null;
+        }
+    }
+    // Suppression classique puis SAF.
+    private boolean supprimerCompatible(File fichier) {
+        if (fichier.delete()) {return true;}
+        Uri uri = uriDocumentSaf(fichier);
+        if (uri == null) return false;
+        try {
+            return DocumentsContract.deleteDocument(activity.getContentResolver(), uri);
+        } catch (Exception e) {
+            return false;
+        }
+    }
     public ActionsImage(Activity activity, ActionsListener listener) {
         this.activity = activity;
         this.listener = listener;
@@ -163,8 +235,17 @@ public class ActionsImage {
                         if (!resultat) {temporaire.renameTo(ancienFichier);}
                     }
                 } else {resultat = ancienFichier.renameTo(nouveauFichier);}
-                if (!resultat) {throw new Exception("Renommage impossible");}
-                nouvelleUri = Uri.fromFile(nouveauFichier);
+                if (resultat) {
+                    nouvelleUri = Uri.fromFile(nouveauFichier);
+                } else {
+                    nouvelleUri = renommerCompatible(
+                        ancienFichier,
+                        nouveauFichier
+                    );
+                    if (nouvelleUri == null) {
+                        throw new Exception("Renommage impossible");
+                    }
+                }
             } else if ("content".equalsIgnoreCase(uri.getScheme())) {
                 // Document SAF.
                 if (Build.VERSION.SDK_INT >= 21 &&
@@ -204,7 +285,7 @@ public class ActionsImage {
                 String chemin = uri.getPath();
                 if (chemin != null) {
                     File fichier = new File(chemin);
-                    supprime = fichier.exists() && fichier.delete();
+                    supprime = fichier.exists() && supprimerCompatible(fichier);
                 }
             } else if ("content".equalsIgnoreCase(uri.getScheme())) {
                 ContentResolver resolver = activity.getContentResolver();
@@ -532,8 +613,18 @@ public class ActionsImage {
                     android.content.DialogInterface dialog,
                     int which) {
                     String description = champ.getText().toString().trim();
-                    if (enregistrerDescription(uri, description)) {Toast.makeText(activity, "Description enregistrée", Toast.LENGTH_SHORT).show();}
-                    else {Toast.makeText(activity, "Impossible d'enregistrer la description", Toast.LENGTH_LONG).show();}
+                    boolean resultat = enregistrerDescription(uri, description);
+                    if (!resultat && "file".equalsIgnoreCase(uri.getScheme())) {
+                        Uri uriSaf = uriDocumentSaf(new File(uri.getPath()));
+                        if (uriSaf != null) {
+                            resultat = enregistrerDescription(uriSaf, description);
+                        }
+                    }
+                    if (resultat) {
+                        Toast.makeText(activity, "Description enregistrée", Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(activity, "Impossible d'enregistrer la description", Toast.LENGTH_LONG).show();
+                    }
                 }
             })
             .show();
@@ -1036,12 +1127,12 @@ public class ActionsImage {
             Uri nouvelleUri = null;
             if ("file".equalsIgnoreCase(ancienneUri.getScheme())) {
                 String chemin = ancienneUri.getPath();
-                if (chemin == null) {return false;}
+                if (chemin == null) return false;
                 File ancienFichier = new File(chemin);
                 File nouveauFichier = new File(ancienFichier.getParentFile(), nouveauNom);
                 boolean changementCasse = ancienFichier.getName().equalsIgnoreCase(nouveauNom) && !ancienFichier.getName().equals(nouveauNom);
                 if (nouveauFichier.exists() && !changementCasse) {return false;}
-                boolean resultat;
+                boolean resultat = false;
                 if (changementCasse) {
                     File temporaire = new File(ancienFichier.getParentFile(), "temp_renommage_" + System.nanoTime());
                     resultat = ancienFichier.renameTo(temporaire);
@@ -1049,19 +1140,31 @@ public class ActionsImage {
                         resultat = temporaire.renameTo(nouveauFichier);
                         if (!resultat) {temporaire.renameTo(ancienFichier);}
                     }
-                } else {resultat = ancienFichier.renameTo(nouveauFichier);}
-                if (!resultat) {return false;}
-                nouvelleUri = Uri.fromFile(nouveauFichier);
-            } else if ("content".equalsIgnoreCase(ancienneUri.getScheme())) {
-                if (Build.VERSION.SDK_INT >= 21 &&
-                    DocumentsContract.isDocumentUri(activity, ancienneUri)) {
-                    nouvelleUri = DocumentsContract.renameDocument(activity.getContentResolver(), ancienneUri, nouveauNom);
+                } else {
+                    resultat = ancienFichier.renameTo(nouveauFichier);
+                }
+                if (resultat) {
+                    nouvelleUri = Uri.fromFile(nouveauFichier);
+                } else {
+                    // Échec du renommage classique : essayer avec SAF.
+                    nouvelleUri = renommerCompatible(ancienFichier, nouveauFichier);
                     if (nouvelleUri == null) {return false;}
-                } else {return false;}
-            } else {return false;}
+                }
+            } else if ("content".equalsIgnoreCase(ancienneUri.getScheme())) {
+                if (Build.VERSION.SDK_INT >= 21 && DocumentsContract.isDocumentUri(activity, ancienneUri)) {
+                    nouvelleUri = DocumentsContract.renameDocument(activity.getContentResolver(), ancienneUri, nouveauNom);
+                    if (nouvelleUri == null) return false;
+                } else {
+                    return false;
+                }
+            } else {
+                return false;
+            }
             if (listener != null) {listener.imageRenommee(ancienneUri, nouvelleUri);}
             return true;
-        } catch (Exception e) {return false;}
+        } catch (Exception e) {
+            return false;
+        }
     }
     private String calculerNouveauNom(String ancienNom, String prefixe, String suffixe, String rechercher, String remplacer, boolean insensibleCasse) {
         int point = ancienNom.lastIndexOf(".");
@@ -1111,7 +1214,7 @@ public class ActionsImage {
                 String chemin = uri.getPath();
                 if (chemin == null) {return false;}
                 File fichier = new File(chemin);
-                return fichier.exists() && fichier.delete();
+                return fichier.exists() && supprimerCompatible(fichier);
             }
             if ("content".equalsIgnoreCase(uri.getScheme())) {
                 ContentResolver resolver = activity.getContentResolver();
