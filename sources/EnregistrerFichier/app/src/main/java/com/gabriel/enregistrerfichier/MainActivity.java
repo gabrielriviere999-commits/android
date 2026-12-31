@@ -19,11 +19,13 @@ import android.content.Intent;
 import android.provider.OpenableColumns;
 import android.database.Cursor;
 import android.provider.Settings;
+import android.provider.DocumentsContract;
 import android.content.pm.PackageManager;
 import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -32,14 +34,15 @@ public class MainActivity extends Activity {
     EditText editPath;
     EditText editFolderName;
     Button saveButton;
-	Button restoreLastNameButton;
-	Button restoreNameButton;
+    Button restoreLastNameButton;
+    Button restoreNameButton;
     Button internalButton;
     Button sdButton;
-	Button newFolderButton;
-	Button openFavButton;
-	Button addFavButton;
-	Button goButton;
+    Button safButton;
+    Button newFolderButton;
+    Button openFavButton;
+    Button addFavButton;
+    Button goButton;
     TextView pathView;
     ListView list;
     // Filtrage de la liste
@@ -54,6 +57,7 @@ public class MainActivity extends Activity {
     String lastTypedName = null;
     String lastSavedName = null;
     private static final int REQUEST_STORAGE_PERMISSION = 1001;
+    private static final int REQUEST_SAF = 1002;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -68,11 +72,11 @@ public class MainActivity extends Activity {
         editName.setTextSize(13);
         layout.addView(editName);
         editName.addTextChangedListener(new android.text.TextWatcher() {
-				@Override
-				public void beforeTextChanged(CharSequence s, int start, int count, int after) {lastTypedName = s.toString();}
-				@Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-				@Override public void afterTextChanged(android.text.Editable s) {}
-			});
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {lastTypedName = s.toString();}
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+                @Override public void afterTextChanged(android.text.Editable s) {}
+            });
         // Champ chemin éditable
         editPath = new EditText(this);
         editPath.setHint("Chemin du dossier");
@@ -90,32 +94,35 @@ public class MainActivity extends Activity {
         // Boutons
         LinearLayout rowButtons = new LinearLayout(this);
         rowButtons.setOrientation(LinearLayout.HORIZONTAL);
-		saveButton = new Button(this);
+        saveButton = new Button(this);
         saveButton.setText("💾");
-		restoreLastNameButton = new Button(this);
-		restoreLastNameButton.setText("↻ Nom");
-		restoreNameButton = new Button(this);
-		restoreNameButton.setText("x Nom");
+        restoreLastNameButton = new Button(this);
+        restoreLastNameButton.setText("↻ Nom");
+        restoreNameButton = new Button(this);
+        restoreNameButton.setText("x Nom");
         newFolderButton = new Button(this);
         newFolderButton.setText("＋📁");
-		addFavButton = new Button(this);
+        addFavButton = new Button(this);
         addFavButton.setText("＋⭐");
         openFavButton = new Button(this);
-		openFavButton.setText("⭐");
+        openFavButton.setText("⭐");
         internalButton = new Button(this);
         internalButton.setText("Int");
         sdButton = new Button(this);
         sdButton.setText("SD");
+        safButton = new Button(this);
+        safButton.setText("SAF");
         goButton = new Button(this);
         goButton.setText("→");
         rowButtons.addView(saveButton);
         rowButtons.addView(restoreLastNameButton);
         rowButtons.addView(restoreNameButton);
-		rowButtons.addView(newFolderButton);
+        rowButtons.addView(newFolderButton);
         rowButtons.addView(addFavButton);
         rowButtons.addView(openFavButton);
         rowButtons.addView(internalButton);
         rowButtons.addView(sdButton);
+        rowButtons.addView(safButton);
         rowButtons.addView(goButton);
         // Barre scrollable
         HorizontalScrollView hsv = new HorizontalScrollView(this);
@@ -140,129 +147,137 @@ public class MainActivity extends Activity {
         layout.addView(list);
         // Le filtre est installé une seule fois.
         editFilter.addTextChangedListener(new android.text.TextWatcher() {
-				@Override
-				public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-				@Override
-				public void onTextChanged(CharSequence s, int start, int before, int count) {applyFilter();}
-				@Override
-				public void afterTextChanged(android.text.Editable s) {}
-			});
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {applyFilter();}
+                @Override
+                public void afterTextChanged(android.text.Editable s) {}
+            });
         setContentView(layout);
         loadFavorites();
         // Charger dernier nom enregistré
         lastSavedName = getSharedPreferences("enregistrerfichier", MODE_PRIVATE)
-			.getString("last_name", null);
+            .getString("last_name", null);
         // FICHIER REÇU
         readReceivedFile();
         // BOUTONS
         saveButton.setOnClickListener(new View.OnClickListener() {
-				@Override
-				public void onClick(View v) {enregistrerfichier();}
-			});
-		restoreLastNameButton.setOnClickListener(new View.OnClickListener() {
-				@Override
-				public void onClick(View v) {
-					if (lastSavedName != null && !lastSavedName.isEmpty()) {editName.setText(lastSavedName);}
+                @Override
+                public void onClick(View v) {enregistrerfichier();}
+            });
+        restoreLastNameButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (lastSavedName != null && !lastSavedName.isEmpty()) {editName.setText(lastSavedName);}
                     else {pathView.setText("Aucun fichier enregistré précédemment.");}
-				}
-			});
+                }
+            });
         restoreNameButton.setOnClickListener(new View.OnClickListener() {
-				@Override
-				public void onClick(View v) {if (receivedUri != null) {editName.setText(getNameFromUri(receivedUri));}}
-			});
+                @Override
+                public void onClick(View v) {if (receivedUri != null) {editName.setText(getNameFromUri(receivedUri));}}
+            });
         newFolderButton.setOnClickListener(new View.OnClickListener() {
-				@Override
-				public void onClick(View v) {
-					if (currentDir == null || !currentDir.exists()) {
-						pathView.setText("Dossier actuel invalide.");
-						return;
-					}
-					String name = editFolderName.getText().toString().trim();
-					if (name.isEmpty()) {
-						pathView.setText("Entrez un nom de dossier dans le champ dédié.");
-						return;
-					}
-					File newDir = new File(currentDir, name);
-					if (newDir.exists()) {
-						pathView.setText("Ce dossier existe déjà.");
-						return;
-					}
-					if (newDir.mkdir()) {
-						pathView.setText("Dossier créé :\n" + newDir.getAbsolutePath());
-						listDir(currentDir);
-					} else {pathView.setText("Impossible de créer le dossier.");}
-				}
-			});
+                @Override
+                public void onClick(View v) {
+                    if (currentDir == null || !currentDir.exists()) {
+                        pathView.setText("Dossier actuel invalide.");
+                        return;
+                    }
+                    String name = editFolderName.getText().toString().trim();
+                    if (name.isEmpty()) {
+                        pathView.setText("Entrez un nom de dossier dans le champ dédié.");
+                        return;
+                    }
+                    File newDir = new File(currentDir, name);
+                    if (newDir.exists()) {
+                        pathView.setText("Ce dossier existe déjà.");
+                        return;
+                    }
+                    if (newDir.mkdir()) {
+                        pathView.setText("Dossier créé :\n" + newDir.getAbsolutePath());
+                        listDir(currentDir);
+                    } else {pathView.setText("Impossible de créer le dossier.");}
+                }
+            });
         addFavButton.setOnClickListener(new View.OnClickListener() {
-				@Override
-				public void onClick(View v) {
-					if (currentDir == null || !currentDir.exists()) {
-						pathView.setText("Dossier invalide.");
-						return;
-					}
-					String path = currentDir.getAbsolutePath();
-					if (!favorites.contains(path)) {
-						favorites.add(path);
-						saveFavorites();
-						pathView.setText("Favori ajouté : " + path);
-					} else {pathView.setText("Déjà dans les favoris.");}
-				}
-			});
+                @Override
+                public void onClick(View v) {
+                    if (currentDir == null || !currentDir.exists()) {
+                        pathView.setText("Dossier invalide.");
+                        return;
+                    }
+                    String path = currentDir.getAbsolutePath();
+                    if (!favorites.contains(path)) {
+                        favorites.add(path);
+                        saveFavorites();
+                        pathView.setText("Favori ajouté : " + path);
+                    } else {pathView.setText("Déjà dans les favoris.");}
+                }
+            });
         openFavButton.setOnClickListener(new View.OnClickListener() {
-				@Override
-				public void onClick(View v) {showFavoritesDialog();}
-			});
-		internalButton.setOnClickListener(new View.OnClickListener() {
-				@Override
-				public void onClick(View v) {openInternalStorage();}
-			});
+                @Override
+                public void onClick(View v) {showFavoritesDialog();}
+            });
+        internalButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {openInternalStorage();}
+            });
+        safButton.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    if (Build.VERSION.SDK_INT < 21) { pathView.setText("SAF nécessite Android 5 ou supérieur."); return; }
+                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                    startActivityForResult(intent, REQUEST_SAF);
+                }
+            });
         sdButton.setOnClickListener(new View.OnClickListener() {
-				@Override
-				public void onClick(View v) {openSDCard();}
-			});
+                @Override
+                public void onClick(View v) {openSDCard();}
+            });
         goButton.setOnClickListener(new View.OnClickListener() {
-				@Override
-				public void onClick(View v) {
-					String path = editPath.getText().toString().trim();
-					if (path.isEmpty()) {
-						pathView.setText("Chemin vide.");
-						return;
-					}
-					File f = new File(path);
-					if (!f.exists() || !f.isDirectory()) {
-						pathView.setText("Chemin invalide :\n" + path);
-						return;
-					}
-					currentDir = f;
-					chosenFolder = f;
-					listDir(f);
-				}
-			});
+                @Override
+                public void onClick(View v) {
+                    String path = editPath.getText().toString().trim();
+                    if (path.isEmpty()) {
+                        pathView.setText("Chemin vide.");
+                        return;
+                    }
+                    File f = new File(path);
+                    if (!f.exists() || !f.isDirectory()) {
+                        pathView.setText("Chemin invalide :\n" + path);
+                        return;
+                    }
+                    currentDir = f;
+                    chosenFolder = f;
+                    listDir(f);
+                }
+            });
         // EXPLORATEUR
         list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-				@Override
-				public void onItemClick(AdapterView<?> parent, View v, int pos, long id) {
-					if (files == null || pos < 0 || pos >= files.size()) return;
-					File f = files.get(pos);
-					if (f.isDirectory()) {
-						currentDir = f;
-						chosenFolder = f;
-						listDir(currentDir);
-					}
-				}
-			});
+                @Override
+                public void onItemClick(AdapterView<?> parent, View v, int pos, long id) {
+                    if (files == null || pos < 0 || pos >= files.size()) return;
+                    File f = files.get(pos);
+                    if (f.isDirectory()) {
+                        currentDir = f;
+                        chosenFolder = f;
+                        listDir(currentDir);
+                    }
+                }
+            });
         list.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
-				@Override
-				public boolean onItemLongClick(AdapterView<?> parent, View v, int pos, long id) {
-					if (files == null || pos < 0 || pos >= files.size()) return true;
-					File f = files.get(pos);
-					if (f.isDirectory()) {
-						chosenFolder = f;
-						pathView.setText("Dossier choisi :\n" + f.getAbsolutePath());
-					}
-					return true;
-				}
-			});
+                @Override
+                public boolean onItemLongClick(AdapterView<?> parent, View v, int pos, long id) {
+                    if (files == null || pos < 0 || pos >= files.size()) return true;
+                    File f = files.get(pos);
+                    if (f.isDirectory()) {
+                        chosenFolder = f;
+                        pathView.setText("Dossier choisi :\n" + f.getAbsolutePath());
+                    }
+                    return true;
+                }
+            });
         // PERMISSION
         askStoragePermission();
     }
@@ -283,13 +298,13 @@ public class MainActivity extends Activity {
             } else {initializeExplorer();}
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             if (checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
-				!= PackageManager.PERMISSION_GRANTED) {
+                != PackageManager.PERMISSION_GRANTED) {
                 requestPermissions(
-					new String[]{
-						android.Manifest.permission.READ_EXTERNAL_STORAGE,
-						android.Manifest.permission.WRITE_EXTERNAL_STORAGE
-					},
-					REQUEST_STORAGE_PERMISSION
+                    new String[]{
+                        android.Manifest.permission.READ_EXTERNAL_STORAGE,
+                        android.Manifest.permission.WRITE_EXTERNAL_STORAGE
+                    },
+                    REQUEST_STORAGE_PERMISSION
                 );
             } else {initializeExplorer();}
         } else {initializeExplorer();}
@@ -307,7 +322,7 @@ public class MainActivity extends Activity {
     // --- INITIALISATION EXPLORATEUR --- //
     private void initializeExplorer() {
         String last = getSharedPreferences("enregistrerfichier", MODE_PRIVATE)
-			.getString("last_folder", null);
+            .getString("last_folder", null);
         if (last != null) {
             File f = new File(last);
             if (f.exists() && f.isDirectory()) {
@@ -424,22 +439,22 @@ public class MainActivity extends Activity {
         if (fs != null) {
             // Tri : dossiers d'abord, puis fichiers, et ordre alphabétique insensible aux majuscules.
             Arrays.sort(fs, new Comparator<File>() {
-					@Override
-					public int compare(File f1, File f2) {
-						if (f1.isDirectory() && !f2.isDirectory()) {return -1;}
-						if (!f1.isDirectory() && f2.isDirectory()) {return 1;}
-						return f1.getName().compareToIgnoreCase(f2.getName());
-					}
-				});
+                    @Override
+                    public int compare(File f1, File f2) {
+                        if (f1.isDirectory() && !f2.isDirectory()) {return -1;}
+                        if (!f1.isDirectory() && f2.isDirectory()) {return 1;}
+                        return f1.getName().compareToIgnoreCase(f2.getName());
+                    }
+                });
             for (File f : fs) {allFiles.add(f);}
         }
         // Lorsqu'on change de dossier, on conserve le texte du filtre.
         // Il peut donc être réutilisé immédiatement.
         applyFilter();
         getSharedPreferences("enregistrerfichier", MODE_PRIVATE)
-			.edit()
-			.putString("last_folder", dir.getAbsolutePath())
-			.apply();
+            .edit()
+            .putString("last_folder", dir.getAbsolutePath())
+            .apply();
     }
     /* Applique le filtre actuel à la liste. Les dossiers et fichiers sont déjà triés dans listDir(). */
     private void applyFilter() {
@@ -452,7 +467,7 @@ public class MainActivity extends Activity {
         if (currentDir != null && currentDir.getParentFile() != null) {
             String parentText = ".. (parent)";
             if (filter.isEmpty()
-				|| parentText.toLowerCase().contains(filter)) {
+                || parentText.toLowerCase().contains(filter)) {
                 items.add(parentText);
                 files.add(currentDir.getParentFile());
             }
@@ -461,34 +476,34 @@ public class MainActivity extends Activity {
         for (File f : allFiles) {
             String name = f.getName();
             if (filter.isEmpty()
-				|| name.toLowerCase().contains(filter)) {
+                || name.toLowerCase().contains(filter)) {
                 items.add(name);
                 files.add(f);
             }
         }
         FileAdapter adapter = new FileAdapter(items);
-		list.setAdapter(adapter);
+        list.setAdapter(adapter);
     }
-	private class FileAdapter extends ArrayAdapter<String> {
-		FileAdapter(ArrayList<String> data) {super(MainActivity.this, android.R.layout.simple_list_item_1, data);}
-		@Override
-		public View getView(int position, View convertView, ViewGroup parent) {
-			TextView tv;
-			if (convertView instanceof TextView) {tv = (TextView) convertView;}
+    private class FileAdapter extends ArrayAdapter<String> {
+        FileAdapter(ArrayList<String> data) {super(MainActivity.this, android.R.layout.simple_list_item_1, data);}
+        @Override
+        public View getView(int position, View convertView, ViewGroup parent) {
+            TextView tv;
+            if (convertView instanceof TextView) {tv = (TextView) convertView;}
             else {tv = new TextView(MainActivity.this);}
-			File f = files.get(position);
-			tv.setText(getItem(position));
+            File f = files.get(position);
+            tv.setText(getItem(position));
             // Dossiers en vert
-			if (f.isDirectory()) {tv.setTextColor(android.graphics.Color.GREEN);}
+            if (f.isDirectory()) {tv.setTextColor(android.graphics.Color.GREEN);}
             // Réduit la hauteur de la ligne
-			tv.setPadding(10, 2, 10, 2);
+            tv.setPadding(10, 2, 10, 2);
             // Taille du texte
-			//tv.setTextSize(14);
-			tv.setSingleLine(true);
-			tv.setGravity(android.view.Gravity.CENTER_VERTICAL);
-			return tv;
-		}
-	}
+            //tv.setTextSize(14);
+            tv.setSingleLine(true);
+            tv.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            return tv;
+        }
+    }
     private void loadFavorites() {
         favorites.clear();
         String fav = getSharedPreferences("enregistrerfichier", MODE_PRIVATE).getString("favorites", "");
@@ -503,9 +518,9 @@ public class MainActivity extends Activity {
         StringBuilder sb = new StringBuilder();
         for (String f : favorites) {sb.append(f).append(";");}
         getSharedPreferences("enregistrerfichier", MODE_PRIVATE)
-			.edit()
-			.putString("favorites", sb.toString())
-			.apply();
+            .edit()
+            .putString("favorites", sb.toString())
+            .apply();
     }
     private void showFavoritesDialog() {
         if (favorites.isEmpty()) {
@@ -518,37 +533,37 @@ public class MainActivity extends Activity {
         final FavoriteAdapter adapter = new FavoriteAdapter(favorites);
         favList.setAdapter(adapter);
         favList.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-				@Override
-				public void onItemClick(AdapterView<?> parent, View v, int pos, long id) {
-					String path = favorites.get(pos);
-					File f = new File(path);
-					if (f.exists() && f.isDirectory()) {
-						currentDir = f;
-						chosenFolder = f;
-						listDir(f);
-					} else {pathView.setText("Favori invalide :\n" + path);}
-				}
-			});
-			
-		favList.setOnKeyListener(new View.OnKeyListener() {
-				@Override
-				public boolean onKey(View v, int keyCode, android.view.KeyEvent event) {
-					if (event.getAction() == android.view.KeyEvent.ACTION_DOWN &&
-						(keyCode == android.view.KeyEvent.KEYCODE_ENTER ||
-						keyCode == android.view.KeyEvent.KEYCODE_SPACE)) {
-						int pos = favList.getSelectedItemPosition();
-						if (pos >= 0) {
-							favList.performItemClick(favList.getChildAt(pos - favList.getFirstVisiblePosition()), pos, favList.getItemIdAtPosition(pos));
-						}
-						return true;
-					}
-					return false;
-				}
-			});
+                @Override
+                public void onItemClick(AdapterView<?> parent, View v, int pos, long id) {
+                    String path = favorites.get(pos);
+                    File f = new File(path);
+                    if (f.exists() && f.isDirectory()) {
+                        currentDir = f;
+                        chosenFolder = f;
+                        listDir(f);
+                    } else {pathView.setText("Favori invalide :\n" + path);}
+                }
+            });
+
+        favList.setOnKeyListener(new View.OnKeyListener() {
+                @Override
+                public boolean onKey(View v, int keyCode, android.view.KeyEvent event) {
+                    if (event.getAction() == android.view.KeyEvent.ACTION_DOWN &&
+                        (keyCode == android.view.KeyEvent.KEYCODE_ENTER ||
+                        keyCode == android.view.KeyEvent.KEYCODE_SPACE)) {
+                        int pos = favList.getSelectedItemPosition();
+                        if (pos >= 0) {
+                            favList.performItemClick(favList.getChildAt(pos - favList.getFirstVisiblePosition()), pos, favList.getItemIdAtPosition(pos));
+                        }
+                        return true;
+                    }
+                    return false;
+                }
+            });
         builder.setView(favList);
         builder.setNegativeButton("Fermer", null);
         AlertDialog dialog = builder.show();
-		dialog.getWindow().setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        dialog.getWindow().setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
     }
     private class FavoriteAdapter extends ArrayAdapter<String> {
         FavoriteAdapter(ArrayList<String> data) {super(MainActivity.this, android.R.layout.simple_list_item_1, data);}
@@ -563,22 +578,22 @@ public class MainActivity extends Activity {
                 row.setOrientation(LinearLayout.HORIZONTAL);
             }
             TextView tv = new TextView(getContext());
-			tv.setText(getItem(position));
-			tv.setPadding(20, 20, 20, 20); // important pour le clic
-			tv.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            tv.setText(getItem(position));
+            tv.setPadding(20, 20, 20, 20); // important pour le clic
+            tv.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
             // CLIC SUR LE FAVORI → ouvrir le dossier
-			tv.setOnClickListener(new View.OnClickListener() {
-					@Override
-					public void onClick(View v) {
-						String path = favorites.get(position);
-						File f = new File(path);
-						if (f.exists() && f.isDirectory()) {
-							currentDir = f;
-							chosenFolder = f;
-							listDir(f);
-						} else {pathView.setText("Favori invalide : " + path);}
-					}
-				});
+            tv.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        String path = favorites.get(position);
+                        File f = new File(path);
+                        if (f.exists() && f.isDirectory()) {
+                            currentDir = f;
+                            chosenFolder = f;
+                            listDir(f);
+                        } else {pathView.setText("Favori invalide : " + path);}
+                    }
+                });
             Button up = new Button(getContext());
             up.setText("↑");
             Button down = new Button(getContext());
@@ -586,37 +601,37 @@ public class MainActivity extends Activity {
             Button del = new Button(getContext());
             del.setText("x");
             up.setOnClickListener(new View.OnClickListener() {
-					@Override
-					public void onClick(View v) {
-						if (position > 0) {
-							String tmp = favorites.get(position);
-							favorites.set(position, favorites.get(position - 1));
-							favorites.set(position - 1, tmp);
-							saveFavorites();
-							notifyDataSetChanged();
-						}
-					}
-				});
+                    @Override
+                    public void onClick(View v) {
+                        if (position > 0) {
+                            String tmp = favorites.get(position);
+                            favorites.set(position, favorites.get(position - 1));
+                            favorites.set(position - 1, tmp);
+                            saveFavorites();
+                            notifyDataSetChanged();
+                        }
+                    }
+                });
             down.setOnClickListener(new View.OnClickListener() {
-					@Override
-					public void onClick(View v) {
-						if (position < favorites.size() - 1) {
-							String tmp = favorites.get(position);
-							favorites.set(position, favorites.get(position + 1));
-							favorites.set(position + 1, tmp);
-							saveFavorites();
-							notifyDataSetChanged();
-						}
-					}
-				});
+                    @Override
+                    public void onClick(View v) {
+                        if (position < favorites.size() - 1) {
+                            String tmp = favorites.get(position);
+                            favorites.set(position, favorites.get(position + 1));
+                            favorites.set(position + 1, tmp);
+                            saveFavorites();
+                            notifyDataSetChanged();
+                        }
+                    }
+                });
             del.setOnClickListener(new View.OnClickListener() {
-					@Override
-					public void onClick(View v) {
-						favorites.remove(position);
-						saveFavorites();
-						notifyDataSetChanged();
-					}
-				});
+                    @Override
+                    public void onClick(View v) {
+                        favorites.remove(position);
+                        saveFavorites();
+                        notifyDataSetChanged();
+                    }
+                });
             row.addView(tv);
             row.addView(up);
             row.addView(down);
@@ -624,91 +639,162 @@ public class MainActivity extends Activity {
             return row;
         }
     }
-	/* Raccourcis clavier */
-	@Override
-	public boolean dispatchKeyEvent(android.view.KeyEvent event) {
-		if (event.getAction() == android.view.KeyEvent.ACTION_DOWN &&
-			event.isCtrlPressed()) {
-			/* CTRL + N → champ de recherche */
-			if (event.getKeyCode() == android.view.KeyEvent.KEYCODE_N) {
-				editName.requestFocus();
-				editName.selectAll();
-				return true;
-			}
-			/* CTRL + F → champ de recherche */
-			if (event.getKeyCode() == android.view.KeyEvent.KEYCODE_F) {
-				editFilter.requestFocus();
-				editFilter.selectAll();
-				return true;
-			}
-			/* CTRL + S → sauvegarder */
-			if (event.getKeyCode() == android.view.KeyEvent.KEYCODE_S) {
-				saveButton.performClick();
-				return true;
-			}
-			/* CTRL + D → restaurer dernier nom */
-			if (event.getKeyCode() == android.view.KeyEvent.KEYCODE_D) {
-				restoreLastNameButton.performClick();
-				return true;
-			}
-			/* CTRL + E → Reset nom */
-			if (event.getKeyCode() == android.view.KeyEvent.KEYCODE_E) {
-				restoreNameButton.performClick();
-				return true;
-			}
-			/* CTRL + O → Menu favoris */
-			if (event.getKeyCode() == android.view.KeyEvent.KEYCODE_O) {
-				openFavButton.performClick();
-				return true;
-			}
-		}
-		return super.dispatchKeyEvent(event);
-	}
-    // --- ENREGISTREMENT --- //
+    /* Raccourcis clavier */
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        if (event.getAction() == android.view.KeyEvent.ACTION_DOWN &&
+            event.isCtrlPressed()) {
+            /* CTRL + N → champ de recherche */
+            if (event.getKeyCode() == android.view.KeyEvent.KEYCODE_N) {
+                editName.requestFocus();
+                editName.selectAll();
+                return true;
+            }
+            /* CTRL + F → champ de recherche */
+            if (event.getKeyCode() == android.view.KeyEvent.KEYCODE_F) {
+                editFilter.requestFocus();
+                editFilter.selectAll();
+                return true;
+            }
+            /* CTRL + S → sauvegarder */
+            if (event.getKeyCode() == android.view.KeyEvent.KEYCODE_S) {
+                saveButton.performClick();
+                return true;
+            }
+            /* CTRL + D → restaurer dernier nom */
+            if (event.getKeyCode() == android.view.KeyEvent.KEYCODE_D) {
+                restoreLastNameButton.performClick();
+                return true;
+            }
+            /* CTRL + E → Reset nom */
+            if (event.getKeyCode() == android.view.KeyEvent.KEYCODE_E) {
+                restoreNameButton.performClick();
+                return true;
+            }
+            /* CTRL + O → Menu favoris */
+            if (event.getKeyCode() == android.view.KeyEvent.KEYCODE_O) {
+                openFavButton.performClick();
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(event);
+    }
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_SAF && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            Uri uri = data.getData();
+            try {
+                int flags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                getContentResolver().takePersistableUriPermission(uri, flags);
+                getSharedPreferences("enregistrerfichier", MODE_PRIVATE).edit().putString("saf_uri", uri.toString()).apply();
+                pathView.setText("Autorisation SAF enregistrée : " + uri);
+            } catch (Exception e) { pathView.setText("Erreur autorisation SAF : " + e); }
+        }
+    }
+    // --- ENREGISTREMENT CLASSIQUE, PUIS REPLI SAF --- //
     private void enregistrerfichier() {
-        if (receivedUri == null) {
-            pathView.setText("Erreur : aucun fichier reçu.");
-            return;
-        }
-        if (chosenFolder == null) {
-            pathView.setText("Erreur : aucun dossier sélectionné.");
-            return;
-        }
-        if (!chosenFolder.exists() || !chosenFolder.isDirectory()) {
-            pathView.setText("Erreur : dossier invalide.");
-            return;
-        }
+        if (receivedUri == null) { pathView.setText("Erreur : aucun fichier reçu."); return; }
+        if (chosenFolder == null || !chosenFolder.isDirectory()) { pathView.setText("Erreur : dossier invalide."); return; }
         String fileName = editName.getText().toString().trim();
         if (fileName.isEmpty()) fileName = getNameFromUri(receivedUri);
         if (fileName.isEmpty()) fileName = "fichier";
         fileName = sanitizeFileName(fileName);
         File outFile = new File(chosenFolder, fileName);
-        InputStream in = null;
-        OutputStream out = null;
         try {
-            in = getContentResolver().openInputStream(receivedUri);
-            if (in == null) {
-                pathView.setText("Impossible de lire le fichier reçu.");
-                return;
+            try {
+                copierVers(new FileOutputStream(outFile));
+            } catch (Exception classique) {
+                if (Build.VERSION.SDK_INT < 21 || !ecrireSAF(chosenFolder.getAbsolutePath(), fileName)) {
+                    throw new IOException("Écriture classique impossible : " + classique + " ; repli SAF impossible.");
+                }
             }
-            out = new FileOutputStream(outFile);
-            byte[] buf = new byte[8192];
-            int len;
-            while ((len = in.read(buf)) != -1) {out.write(buf, 0, len);}
-            out.flush();
-            pathView.setText("Enregistré dans :\n" + outFile.getAbsolutePath());
             lastSavedName = fileName;
-            getSharedPreferences("enregistrerfichier", MODE_PRIVATE)
-				.edit()
-				.putString("last_name", lastSavedName)
-				.apply();
+            getSharedPreferences("enregistrerfichier", MODE_PRIVATE).edit().putString("last_name", lastSavedName).apply();
             finish();
-        } catch (Exception e) {pathView.setText("Erreur lors de l'enregistrement :\n" + e.toString());}
-        finally {
-            try { if (in != null) in.close(); } catch (Exception ignored) {}
-            try { if (out != null) out.close(); } catch (Exception ignored) {}
-        }
+        } catch (Exception e) { pathView.setText("Erreur lors de l'enregistrement :\n" + e); }
     }
-    // --- NETTOYAGE NOM FICHIER --- //
+    private void copierVers(OutputStream out) throws Exception {
+        try {
+            InputStream in = null;
+            try {
+                in = getContentResolver().openInputStream(receivedUri);
+                if (in == null) throw new IOException("Impossible de lire le fichier reçu.");
+                byte[] buf = new byte[8192];
+                int len;
+                while ((len = in.read(buf)) != -1) out.write(buf, 0, len);
+                out.flush();
+            } finally { if (in != null) in.close(); }
+        } finally { out.close(); }
+    }
+    private boolean ecrireSAF(String cheminPhysique, String nom) {
+        Cursor cursor = null;
+        try {
+            String saved = getSharedPreferences("enregistrerfichier", MODE_PRIVATE).getString("saf_uri", "");
+            if (saved.length() == 0) { pathView.setText("Aucune autorisation SAF. Appuyez sur SAF."); return false; }
+            Uri treeUri = Uri.parse(saved);
+            String treeId = DocumentsContract.getTreeDocumentId(treeUri);
+            int sep = treeId.indexOf(':');
+            if (sep < 0) return false;
+            String volume = treeId.substring(0, sep);
+            String relativeRoot = treeId.substring(sep + 1);
+            String root = volume.equalsIgnoreCase("primary") ? Environment.getExternalStorageDirectory().getAbsolutePath() : "/storage/" + volume;
+            if (relativeRoot.length() > 0) root += "/" + relativeRoot;
+            root = root.replace('\\', '/');
+            cheminPhysique = cheminPhysique.replace('\\', '/');
+            while (root.endsWith("/") && root.length() > 1) root = root.substring(0, root.length() - 1);
+            if (!cheminPhysique.equals(root) && !cheminPhysique.startsWith(root + "/")) {
+                pathView.setText("Le dossier SAF autorisé ne contient pas le dossier de destination : " + cheminPhysique);
+                return false;
+            }
+            String relative = cheminPhysique.substring(root.length());
+            String documentId = treeId;
+            for (String part : relative.split("/")) {
+                if (part.length() == 0) continue;
+                Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, documentId);
+                cursor = getContentResolver().query(children, new String[] {
+                                                        DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                                                        DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                                                        DocumentsContract.Document.COLUMN_MIME_TYPE }, null, null, null);
+                String nextId = null;
+                if (cursor != null) {
+                    while (cursor.moveToNext()) {
+                        if (part.equals(cursor.getString(1)) && DocumentsContract.Document.MIME_TYPE_DIR.equals(cursor.getString(2))) {
+                            nextId = cursor.getString(0); break;
+                        }
+                    }
+                    cursor.close(); cursor = null;
+                }
+                if (nextId == null) return false;
+                documentId = nextId;
+            }
+            Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, documentId);
+            cursor = getContentResolver().query(children, new String[] {
+                                                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                                                    DocumentsContract.Document.COLUMN_DISPLAY_NAME }, null, null, null);
+            Uri target = null;
+            if (cursor != null) {
+                while (cursor.moveToNext()) {
+                    if (nom.equals(cursor.getString(1))) {
+                        target = DocumentsContract.buildDocumentUriUsingTree(treeUri, cursor.getString(0)); break;
+                    }
+                }
+                cursor.close(); cursor = null;
+            }
+            if (target == null) {
+                Uri parent = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId);
+                target = DocumentsContract.createDocument(getContentResolver(), parent, "application/octet-stream", nom);
+            }
+            if (target == null) return false;
+            OutputStream out = getContentResolver().openOutputStream(target, "wt");
+            if (out == null) return false;
+            copierVers(out);
+            pathView.setText("Enregistré avec SAF :\n" + cheminPhysique + "/" + nom);
+            return true;
+        } catch (Exception e) { pathView.setText("Erreur SAF : " + e); return false; }
+        finally { if (cursor != null) cursor.close(); }
+    }
+// --- NETTOYAGE NOM FICHIER --- //
     private String sanitizeFileName(String name) {return name.replaceAll("[\\\\/:*?\"<>|]", "_");}
 }
+
