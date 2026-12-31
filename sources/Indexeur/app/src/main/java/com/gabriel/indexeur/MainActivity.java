@@ -1,5 +1,7 @@
 package com.gabriel.indexeur;
 import android.app.Activity;
+import android.os.Build;
+import android.provider.DocumentsContract;
 import android.database.Cursor;
 import android.os.Bundle;
 import android.os.Environment;
@@ -22,15 +24,44 @@ public class MainActivity extends Activity {
     private ArrayAdapter<String> adapterPaths;
     private SharedPreferences prefs;
     private File rootFolder;
+    private static final int REQUEST_CODE_SAF = 1001;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        if (Build.VERSION.SDK_INT >= 23 && Build.VERSION.SDK_INT < 30) {
+            if (checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED
+                || checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(
+                    new String[] {
+                        android.Manifest.permission.READ_EXTERNAL_STORAGE,
+                        android.Manifest.permission.WRITE_EXTERNAL_STORAGE
+                    },
+                    200
+                );
+            }
+        }
         spinnerPaths = findViewById(R.id.spinner_paths);
         editNewPath = findViewById(R.id.edit_new_path);
         btnAddPath = findViewById(R.id.btn_add_path);
         btnDeletePath = findViewById(R.id.btn_delete_path);
         btnIndex = findViewById(R.id.btn_index);
+        Button btnSAF = findViewById(R.id.btn_saf);
+        btnSAF.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    if (Build.VERSION.SDK_INT < 21) {
+                        log("SAF nécessite Android 5 ou supérieur.");
+                        return;
+                    }
+                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION |
+                                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION |
+                                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                    startActivityForResult(intent, REQUEST_CODE_SAF);
+                }
+            });
         txtLog = findViewById(R.id.txt_log);
         // Réception du chemin après initialisation de l'interface
         recevoirChemin(getIntent());
@@ -257,27 +288,140 @@ public class MainActivity extends Activity {
         html = html.replaceAll("<[^>]*>", "");
         return html;
     }
-    // --- ÉCRITURE docs.js IDENTIQUE PYTHON --- //
+    // --- ÉCRITURE CLASSIQUE, PUIS REPLI SAF --- //
     private void writeDocsJs(File root, List<Document> docs) throws Exception {
-        File out = new File(root, "docs.js");
-        BufferedWriter bw = new BufferedWriter(new FileWriter(out));
-        bw.write("var docs = [\n");
+        StringBuilder sb = new StringBuilder();
+        sb.append("var docs = [\n");
         for (int i = 0; i < docs.size(); i++) {
             Document d = docs.get(i);
             String comma = (i < docs.size() - 1) ? "," : "";
-            bw.write("  {title:\""
-                     + d.title
-                     + "\", url:\""
-                     + d.url
-                     + "\", content:\""
-                     + d.content
-                     + "\"}"
-                     + comma + "\n");
+            sb.append("  {title:\"").append(d.title)
+                .append("\", url:\"").append(d.url)
+                .append("\", content:\"").append(d.content)
+                .append("\"}").append(comma).append("\n");
         }
-        bw.write("];\n");
-        bw.close();
-        log("docs.js écrit : " + out.getAbsolutePath());
+        sb.append("];\n");
+        String contenu = sb.toString();
+        File out = new File(root, "docs.js");
+        try {
+            Writer writer = new BufferedWriter(new FileWriter(out));
+            try { writer.write(contenu); }
+            finally { writer.close(); }
+            log("docs.js écrit : " + out.getAbsolutePath());
+            return;
+        } catch (Exception e) {
+            log("Écriture classique impossible : " + e.getMessage());
+        }
+        if (Build.VERSION.SDK_INT >= 21) {
+            log("Tentative d'écriture avec SAF...");
+            if (ecrireSAF(root.getAbsolutePath(), "docs.js", contenu)) return;
+        }
+        throw new IOException("Écriture de docs.js impossible (classique et SAF).");
     }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_CODE_SAF && resultCode == RESULT_OK && data != null) {
+            Uri uri = data.getData();
+            if (uri == null) return;
+            try {
+                int flags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION |
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                getContentResolver().takePersistableUriPermission(uri, flags);
+                prefs.edit().putString("saf_uri", uri.toString()).apply();
+                log("Autorisation SAF enregistrée : " + uri);
+            } catch (Exception e) { log("Erreur autorisation SAF : " + e); }
+        }
+    }
+
+    private boolean ecrireSAF(String cheminPhysique, String nom, String contenu) {
+        Cursor cursor = null;
+        try {
+            String uriString = prefs.getString("saf_uri", "");
+            if (uriString.length() == 0) {
+                log("Aucune autorisation SAF enregistrée.");
+                return false;
+            }
+            Uri treeUri = Uri.parse(uriString);
+            String treeId = DocumentsContract.getTreeDocumentId(treeUri);
+            int sep = treeId.indexOf(':');
+            if (sep < 0) { log("Identifiant SAF invalide."); return false; }
+            String volume = treeId.substring(0, sep);
+            String relatifAutorise = treeId.substring(sep + 1);
+            String racine = volume.equalsIgnoreCase("primary")
+                ? Environment.getExternalStorageDirectory().getAbsolutePath()
+                : "/storage/" + volume;
+            if (relatifAutorise.length() > 0) racine += "/" + relatifAutorise;
+            racine = racine.replace('\\', '/');
+            cheminPhysique = cheminPhysique.replace('\\', '/');
+            while (racine.endsWith("/") && racine.length() > 1)
+                racine = racine.substring(0, racine.length() - 1);
+            if (!cheminPhysique.equals(racine) && !cheminPhysique.startsWith(racine + "/")) {
+                log("Le dossier SAF autorisé ne contient pas le chemin sélectionné.");
+                log("Dossier autorisé : " + racine);
+                log("Dossier demandé : " + cheminPhysique);
+                return false;
+            }
+            String relatif = cheminPhysique.substring(racine.length());
+            String documentId = treeId;
+            for (String partie : relatif.split("/")) {
+                if (partie.length() == 0) continue;
+                Uri enfants = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, documentId);
+                cursor = getContentResolver().query(enfants, new String[] {
+                                                        DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                                                        DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                                                        DocumentsContract.Document.COLUMN_MIME_TYPE
+                                                    }, null, null, null);
+                String nouvelId = null;
+                if (cursor != null) {
+                    while (cursor.moveToNext()) {
+                        if (partie.equals(cursor.getString(1)) &&
+                            DocumentsContract.Document.MIME_TYPE_DIR.equals(cursor.getString(2))) {
+                            nouvelId = cursor.getString(0);
+                            break;
+                        }
+                    }
+                    cursor.close(); cursor = null;
+                }
+                if (nouvelId == null) { log("Sous-dossier SAF introuvable : " + partie); return false; }
+                documentId = nouvelId;
+            }
+            Uri enfants = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, documentId);
+            cursor = getContentResolver().query(enfants, new String[] {
+                                                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                                                    DocumentsContract.Document.COLUMN_DISPLAY_NAME
+                                                }, null, null, null);
+            Uri fichierUri = null;
+            if (cursor != null) {
+                while (cursor.moveToNext()) {
+                    if (nom.equals(cursor.getString(1))) {
+                        fichierUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, cursor.getString(0));
+                        break;
+                    }
+                }
+                cursor.close(); cursor = null;
+            }
+            if (fichierUri == null) {
+                Uri parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId);
+                fichierUri = DocumentsContract.createDocument(getContentResolver(),
+                                                              parentUri, "application/javascript", nom);
+            }
+            if (fichierUri == null) { log("Impossible de créer " + nom); return false; }
+            OutputStream os = getContentResolver().openOutputStream(fichierUri, "wt");
+            if (os == null) { log("Impossible d'ouvrir docs.js avec SAF."); return false; }
+            try { os.write(contenu.getBytes("UTF-8")); os.flush(); }
+            finally { os.close(); }
+            log("docs.js écrit avec SAF : " + cheminPhysique + "/" + nom);
+            return true;
+        } catch (Exception e) {
+            log("Erreur SAF : " + e);
+            return false;
+        } finally {
+            if (cursor != null) cursor.close();
+        }
+    }
+
     // --- OUTILS --- //
     private String relativize(File root, File f) {
         String rp = root.getAbsolutePath();
