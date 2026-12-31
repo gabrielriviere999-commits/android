@@ -478,19 +478,22 @@ public class MainActivity extends Activity {
                             counts[1],
                             finalRootName
                         );
-                        // Vérifier si le chemin est sur la carte SD
-                        String chemin = rootFolder.getAbsolutePath();
-                        if (chemin.startsWith("/storage/") &&
-                            !chemin.startsWith(Environment.getExternalStorageDirectory().getAbsolutePath())) {
-                            // Écriture sur carte SD avec SAF
-                            ecrireSAF(path, "arbo.html", html);
-                        } else {
-                            // Écriture classique sur stockage interne
-                            File out = new File(rootFolder, "arbo.html");
+                        // Essayer d'abord l'écriture classique
+                        File out = new File(rootFolder, "arbo.html");
+                        boolean ecritureOK = false;
+                        try {
                             FileWriter fw = new FileWriter(out);
                             fw.write(html);
                             fw.close();
+                            ecritureOK = true;
                             log("arbo.html généré : " + out.getAbsolutePath());
+                        } catch (Exception e) {
+                            log("Écriture classique impossible : " + e.getMessage());
+                        }
+                        // Si l'écriture classique échoue, essayer SAF
+                        if (!ecritureOK && Build.VERSION.SDK_INT >= 21) {
+                            log("Tentative d'écriture avec SAF...");
+                            if (!ecrireSAF(path, "arbo.html", html)) {log("Échec de l'écriture SAF.");}
                         }
                     } catch (Exception e) {
                         log("Erreur : " + e.toString());
