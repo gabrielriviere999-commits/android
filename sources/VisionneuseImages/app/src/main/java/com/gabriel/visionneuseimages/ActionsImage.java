@@ -636,13 +636,32 @@ public class ActionsImage {
             return;
         }
         final Calendar calendrier = Calendar.getInstance();
-        // Lire la date EXIF existante.
-        InputStream input = null;
+        File fichierTemporaire = null;
         try {
-            if ("file".equalsIgnoreCase(uri.getScheme())) {input = new FileInputStream(new File(uri.getPath()));}
-            else {input = activity.getContentResolver().openInputStream(uri);}
-            if (input != null) {
-                ExifInterface exif = new ExifInterface(input);
+            String chemin = null;
+            if ("file".equalsIgnoreCase(uri.getScheme())) {
+                chemin = uri.getPath();
+            } else if ("content".equalsIgnoreCase(uri.getScheme())) {
+                InputStream input = activity.getContentResolver().openInputStream(uri);
+                if (input == null) {
+                    throw new Exception("Image inaccessible");
+                }
+                fichierTemporaire = File.createTempFile("date_exif_", ".jpg", activity.getCacheDir());
+                FileOutputStream output = new FileOutputStream(fichierTemporaire);
+                byte[] buffer = new byte[8192];
+                int longueur;
+                try {
+                    while ((longueur = input.read(buffer)) != -1) {
+                        output.write(buffer, 0, longueur);
+                    }
+                } finally {
+                    input.close();
+                    output.close();
+                }
+                chemin = fichierTemporaire.getAbsolutePath();
+            }
+            if (chemin != null) {
+                ExifInterface exif = new ExifInterface(chemin);
                 String dateExistante = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL);
                 if (dateExistante != null) {
                     SimpleDateFormat format = new SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US);
@@ -651,15 +670,13 @@ public class ActionsImage {
                 }
             }
         } catch (Exception e) {
-            // Si aucune date n'est disponible, utiliser la date actuelle.
+            // Utiliser la date actuelle si la lecture échoue.
         } finally {
-            if (input != null) {
-                try {
-                    input.close();
-                } catch (Exception e) {}
-            }
+            if (fichierTemporaire != null) {fichierTemporaire.delete();}
         }
-        DatePickerDialog dialogue = new DatePickerDialog(activity, new DatePickerDialog.OnDateSetListener() {
+        DatePickerDialog dialogue = new DatePickerDialog(
+            activity,
+            new DatePickerDialog.OnDateSetListener() {
                 @Override
                 public void onDateSet(android.widget.DatePicker vue, int annee, int mois, int jour) {
                     calendrier.set(Calendar.YEAR, annee);
@@ -668,8 +685,11 @@ public class ActionsImage {
                     modifierHeure(uri, calendrier);
                 }
             },
-            calendrier.get(Calendar.YEAR), calendrier.get(Calendar.MONTH), calendrier.get(Calendar.DAY_OF_MONTH));
-        dialogue.setTitle("Modifier la date de prise de vue et modification");
+            calendrier.get(Calendar.YEAR),
+            calendrier.get(Calendar.MONTH),
+            calendrier.get(Calendar.DAY_OF_MONTH)
+        );
+        dialogue.setTitle("Modifier la date de prise de vue");
         dialogue.show();
     }
     private void modifierHeure(final Uri uri, final Calendar calendrier) {
@@ -687,51 +707,74 @@ public class ActionsImage {
         dialogue.show();
     }
     private void enregistrerDateExif(Uri uri, Calendar calendrier) {
+        String nouvelleDate = String.format(
+            Locale.US,
+            "%04d:%02d:%02d %02d:%02d:%02d",
+            calendrier.get(Calendar.YEAR),
+            calendrier.get(Calendar.MONTH) + 1,
+            calendrier.get(Calendar.DAY_OF_MONTH),
+            calendrier.get(Calendar.HOUR_OF_DAY),
+            calendrier.get(Calendar.MINUTE),
+            calendrier.get(Calendar.SECOND)
+        );
+        boolean exifModifie = false;
+        boolean modificationModifiee = false;
+        boolean utiliseSaf = false;
         try {
-            String nouvelleDate = String.format(
-                Locale.US,
-                "%04d:%02d:%02d %02d:%02d:%02d",
-                calendrier.get(Calendar.YEAR),
-                calendrier.get(Calendar.MONTH) + 1,
-                calendrier.get(Calendar.DAY_OF_MONTH),
-                calendrier.get(Calendar.HOUR_OF_DAY),
-                calendrier.get(Calendar.MINUTE),
-                calendrier.get(Calendar.SECOND)
-            );
-            boolean exifModifie = false;
-            boolean modificationModifiee = false;
-            // Modifier les métadonnées EXIF pour les images.
-            if (!estUneVideo(uri)) {
-                if ("file".equalsIgnoreCase(uri.getScheme())) {
-                    File fichier = new File(uri.getPath());
+            if (!estUneVideo(uri) &&
+                "file".equalsIgnoreCase(uri.getScheme())) {
+                File fichier = new File(uri.getPath());
+                try {
                     ExifInterface exif = new ExifInterface(fichier.getAbsolutePath());
                     exif.setAttribute(ExifInterface.TAG_DATETIME, nouvelleDate);
                     exif.setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, nouvelleDate);
                     exif.setAttribute(ExifInterface.TAG_DATETIME_DIGITIZED, nouvelleDate);
                     exif.saveAttributes();
                     exifModifie = true;
-                }
-                else {Toast.makeText(activity, "Métadonnées EXIF non modifiées : fichier non directement accessible", Toast.LENGTH_LONG).show();}
-            }
-            // Modifier la date et l'heure de modification du fichier.
-            if ("file".equalsIgnoreCase(uri.getScheme())) {
-                File fichier = new File(uri.getPath());
+                } catch (Exception e) {exifModifie = false;}
                 modificationModifiee = fichier.setLastModified(calendrier.getTimeInMillis());
-            } else {
-                // Pour un URI content://, tenter de retrouver le fichier physique.
+                // Si l'écriture classique échoue, essayer le SAF.
+                if (!exifModifie || !modificationModifiee) {
+                    Uri uriSaf = uriDocumentSaf(fichier);
+                    if (uriSaf != null) {
+                        try {
+                            ContentValues valeurs = new ContentValues();
+                            valeurs.put(DocumentsContract.Document.COLUMN_LAST_MODIFIED, calendrier.getTimeInMillis());
+                            int resultat = activity.getContentResolver().update(uriSaf, valeurs, null, null);
+                            if (resultat > 0) {
+                                modificationModifiee = true;
+                                utiliseSaf = true;
+                            }
+                        } catch (Exception e) {
+                        }
+                    }
+                }
+            } else if ("content".equalsIgnoreCase(uri.getScheme())) {
                 String chemin = obtenirCheminPhysique(uri);
-                if (chemin != null
-                    && !chemin.equals("Chemin physique non accessible")
-                    && !chemin.equals("Indisponible")) {
+                if (!estUneVideo(uri)) {
+                    Toast.makeText(activity, "Modification EXIF impossible avec cette URI", Toast.LENGTH_LONG).show();
+                }
+                if (chemin != null && !chemin.equals("Chemin physique non accessible") && !chemin.equals("Indisponible")) {
                     File fichier = new File(chemin);
-                    if (fichier.exists()) {modificationModifiee = fichier.setLastModified(calendrier.getTimeInMillis());}
+                    modificationModifiee = fichier.setLastModified(calendrier.getTimeInMillis());
                 }
             }
-            if (exifModifie && modificationModifiee) {Toast.makeText(activity, "Date de prise de vue et date de modification modifiées", Toast.LENGTH_LONG).show();}
-            else if (modificationModifiee) {Toast.makeText(activity, "Date de modification modifiée", Toast.LENGTH_LONG).show();}
-            else if (exifModifie) {Toast.makeText(activity, "Date de prise de vue modifiée, mais date de modification inaccessible", Toast.LENGTH_LONG).show();}
-            else {Toast.makeText(activity, "Impossible de modifier les dates du fichier", Toast.LENGTH_LONG).show();}
-        } catch (Exception e) {afficherErreur("Impossible de modifier les dates", e);}
+            if (exifModifie && modificationModifiee) {
+                Toast.makeText(activity, "Date de prise de vue et date de modification modifiées", Toast.LENGTH_LONG).show();
+            } else if (exifModifie) {
+                Toast.makeText(activity, "Date EXIF modifiée, mais date de modification inaccessible", Toast.LENGTH_LONG).show();
+            } else if (modificationModifiee) {
+                Toast.makeText(activity, utiliseSaf
+                               ? "Date de modification enregistrée avec SAF"
+                               : "Date de modification modifiée",
+                               Toast.LENGTH_LONG
+                               ).show();
+            } else {
+                Toast.makeText(activity, "Impossible de modifier les dates du fichier", Toast.LENGTH_LONG).show();
+            }
+        } catch (Exception e) {
+            afficherErreur("Impossible de modifier les dates", e);
+        }
     }
     // --- CALCUL DU MD5 ---
     private String calculerMD5(Uri uri) {
