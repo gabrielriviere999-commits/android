@@ -687,9 +687,8 @@ public class MainActivity extends Activity {
             try {
                 int flags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
                 getContentResolver().takePersistableUriPermission(uri, flags);
-                getSharedPreferences("enregistrerfichier", MODE_PRIVATE).edit().putString("saf_uri", uri.toString()).apply();
-                pathView.setText("Autorisation SAF enregistrée : " + uri);
-            } catch (Exception e) { pathView.setText("Erreur autorisation SAF : " + e); }
+                pathView.setText("Autorisation SAF enregistrée :\n" + uri);
+            } catch (Exception e) {pathView.setText("Erreur autorisation SAF : " + e);}
         }
     }
     // --- ENREGISTREMENT CLASSIQUE, PUIS REPLI SAF --- //
@@ -728,73 +727,118 @@ public class MainActivity extends Activity {
         } finally { out.close(); }
     }
     private boolean ecrireSAF(String cheminPhysique, String nom) {
+        if (Build.VERSION.SDK_INT < 21) return false;
+        java.util.List<android.content.UriPermission> permissions = getContentResolver().getPersistedUriPermissions();
+        if (permissions == null || permissions.isEmpty()) {
+            pathView.setText("Aucune autorisation SAF enregistrée. Appuyez sur SAF.");
+            return false;
+        }
+        // Parcourir toutes les autorisations SAF
+        for (android.content.UriPermission permission : permissions) {
+            if (!permission.isWritePermission()) continue;
+            Uri treeUri = permission.getUri();
+            try {
+                if (ecrireSAFDepuisArbre(treeUri, cheminPhysique, nom)) {return true;}
+            } catch (Exception e) {
+                android.util.Log.e("SAF", "Erreur avec " + treeUri, e);
+            }
+        }
+        pathView.setText("Aucune autorisation SAF ne permet d'écrire dans :\n" + cheminPhysique);
+        return false;
+    }
+    private boolean ecrireSAFDepuisArbre(
+        Uri treeUri,
+        String cheminPhysique,
+        String nom) throws Exception {
         Cursor cursor = null;
         try {
-            String saved = getSharedPreferences("enregistrerfichier", MODE_PRIVATE).getString("saf_uri", "");
-            if (saved.length() == 0) { pathView.setText("Aucune autorisation SAF. Appuyez sur SAF."); return false; }
-            Uri treeUri = Uri.parse(saved);
             String treeId = DocumentsContract.getTreeDocumentId(treeUri);
             int sep = treeId.indexOf(':');
             if (sep < 0) return false;
             String volume = treeId.substring(0, sep);
             String relativeRoot = treeId.substring(sep + 1);
-            String root = volume.equalsIgnoreCase("primary") ? Environment.getExternalStorageDirectory().getAbsolutePath() : "/storage/" + volume;
-            if (relativeRoot.length() > 0) root += "/" + relativeRoot;
+            String root;
+            if (volume.equalsIgnoreCase("primary")) {
+                root = Environment.getExternalStorageDirectory().getAbsolutePath();
+            } else {
+                root = "/storage/" + volume;
+            }
+            if (relativeRoot.length() > 0) {root += "/" + relativeRoot;}
             root = root.replace('\\', '/');
             cheminPhysique = cheminPhysique.replace('\\', '/');
-            while (root.endsWith("/") && root.length() > 1) root = root.substring(0, root.length() - 1);
-            if (!cheminPhysique.equals(root) && !cheminPhysique.startsWith(root + "/")) {
-                pathView.setText("Le dossier SAF autorisé ne contient pas le dossier de destination : " + cheminPhysique);
+            while (root.endsWith("/") && root.length() > 1) {root = root.substring(0, root.length() - 1);}
+            // Vérifier que cette autorisation couvre le dossier choisi
+            if (!cheminPhysique.equals(root) &&
+                !cheminPhysique.startsWith(root + "/")) {
                 return false;
             }
             String relative = cheminPhysique.substring(root.length());
             String documentId = treeId;
+            // Parcourir les sous-dossiers
             for (String part : relative.split("/")) {
                 if (part.length() == 0) continue;
                 Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, documentId);
-                cursor = getContentResolver().query(children, new String[] {
-                                                        DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                                                        DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                                                        DocumentsContract.Document.COLUMN_MIME_TYPE }, null, null, null);
+                cursor = getContentResolver().query(
+                    children,
+                    new String[] {
+                        DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                        DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                        DocumentsContract.Document.COLUMN_MIME_TYPE
+                    },
+                    null, null, null
+                );
                 String nextId = null;
                 if (cursor != null) {
                     while (cursor.moveToNext()) {
                         if (part.equals(cursor.getString(1)) && DocumentsContract.Document.MIME_TYPE_DIR.equals(cursor.getString(2))) {
-                            nextId = cursor.getString(0); break;
+                            nextId = cursor.getString(0);
+                            break;
                         }
                     }
-                    cursor.close(); cursor = null;
+                    cursor.close();
+                    cursor = null;
                 }
                 if (nextId == null) return false;
                 documentId = nextId;
             }
+            // Rechercher le fichier dans le dossier de destination
             Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, documentId);
-            cursor = getContentResolver().query(children, new String[] {
-                                                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                                                    DocumentsContract.Document.COLUMN_DISPLAY_NAME }, null, null, null);
+            cursor = getContentResolver().query(
+                children,
+                new String[] {
+                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME
+                },
+                null, null, null
+            );
             Uri target = null;
             if (cursor != null) {
                 while (cursor.moveToNext()) {
                     if (nom.equals(cursor.getString(1))) {
-                        target = DocumentsContract.buildDocumentUriUsingTree(treeUri, cursor.getString(0)); break;
+                        target = DocumentsContract.buildDocumentUriUsingTree(treeUri, cursor.getString(0));
+                        break;
                     }
                 }
-                cursor.close(); cursor = null;
+                cursor.close();
+                cursor = null;
             }
+            // Créer le fichier s'il n'existe pas
             if (target == null) {
                 Uri parent = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId);
                 target = DocumentsContract.createDocument(getContentResolver(), parent, "application/octet-stream", nom);
             }
             if (target == null) return false;
+            // Copier le fichier reçu vers le fichier SAF
             OutputStream out = getContentResolver().openOutputStream(target, "wt");
             if (out == null) return false;
             copierVers(out);
             pathView.setText("Enregistré avec SAF :\n" + cheminPhysique + "/" + nom);
             return true;
-        } catch (Exception e) { pathView.setText("Erreur SAF : " + e); return false; }
-        finally { if (cursor != null) cursor.close(); }
+        } finally {
+            if (cursor != null) {cursor.close();}
+        }
     }
-// --- NETTOYAGE NOM FICHIER --- //
+    // --- NETTOYAGE NOM FICHIER --- //
     private String sanitizeFileName(String name) {return name.replaceAll("[\\\\/:*?\"<>|]", "_");}
 }
 
