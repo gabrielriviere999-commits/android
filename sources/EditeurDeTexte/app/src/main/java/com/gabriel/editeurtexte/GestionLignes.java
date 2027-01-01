@@ -1,10 +1,12 @@
 package com.gabriel.editeurtexte;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.ProgressDialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.os.AsyncTask;
 import android.text.InputType;
 import android.util.Base64;
 import android.view.Gravity;
@@ -372,19 +374,13 @@ public class GestionLignes {
                         new View.OnClickListener() {
                             @Override
                             public void onClick(View v) {
-                                String mot = motDePasse.getText().toString();
+                                final String mot = motDePasse.getText().toString();
                                 if (mot.length() == 0) {
                                     Toast.makeText(activity, "Entrez un mot de passe", Toast.LENGTH_SHORT).show();
                                     return;
                                 }
-                                try {
-                                    String texte = zoneTexte.getText().subSequence(debutSelection, finSelection).toString();
-                                    String resultat = chiffrerTexte(texte, mot);
-                                    zoneTexte.getText().replace(debutSelection, finSelection, resultat);
-                                    zoneTexte.setSelection(debutSelection, debutSelection + resultat.length());
-                                    dialog.dismiss();
-                                    Toast.makeText(activity, "Chiffrement terminé", Toast.LENGTH_SHORT).show();
-                                } catch (Exception e) {Toast.makeText(activity, "Erreur de chiffrement", Toast.LENGTH_SHORT).show();}
+                                final String texte = zoneTexte.getText().subSequence(debutSelection, finSelection).toString();
+                                executerChiffrement(texte, mot, debutSelection, finSelection, dialog);
                             }
                         }
                     );
@@ -392,19 +388,13 @@ public class GestionLignes {
                         new View.OnClickListener() {
                             @Override
                             public void onClick(View v) {
-                                String mot = motDePasse.getText().toString();
+                                final String mot = motDePasse.getText().toString();
                                 if (mot.length() == 0) {
                                     Toast.makeText(activity, "Entrez un mot de passe", Toast.LENGTH_SHORT).show();
                                     return;
                                 }
-                                try {
-                                    String texte = zoneTexte.getText().subSequence(debutSelection, finSelection).toString();
-                                    String resultat = dechiffrerTexte(texte, mot);
-                                    zoneTexte.getText().replace(debutSelection, finSelection, resultat);
-                                    zoneTexte.setSelection(debutSelection, debutSelection + resultat.length());
-                                    dialog.dismiss();
-                                    Toast.makeText(activity, "Déchiffrement terminé", Toast.LENGTH_SHORT).show();
-                                } catch (Exception e) {Toast.makeText(activity, "Mot de passe incorrect ou texte invalide", Toast.LENGTH_SHORT).show();}
+                                final String texte = zoneTexte.getText().subSequence(debutSelection, finSelection).toString();
+                                executerDechiffrement(texte, mot, debutSelection, finSelection, dialog);
                             }
                         }
                     );
@@ -453,6 +443,40 @@ public class GestionLignes {
         byte[] resultat = concatener(donnees, signature);
         return "AES1:" + Base64.encodeToString(resultat, Base64.NO_WRAP);
     }
+    private void executerChiffrement(final String texte, final String mot, final int debut, final int fin, final AlertDialog dialog) {
+        final ProgressDialog progression = new ProgressDialog(activity);
+        progression.setTitle("Chiffrement");
+        progression.setMessage("Chiffrement en cours...");
+        progression.setCancelable(false);
+        progression.setIndeterminate(true);
+        progression.show();
+        new AsyncTask<Void, Void, String>() {
+            private Exception erreur;
+            @Override
+            protected String doInBackground(Void... params) {
+                try {
+                    return chiffrerTexte(texte, mot);
+                } catch (Exception e) {
+                    erreur = e;
+                    return null;
+                }
+            }
+            @Override
+            protected void onPostExecute(String resultat) {
+                progression.dismiss();
+                if (erreur == null && resultat != null) {
+                    if (zoneTexte != null && fin <= zoneTexte.length()) {
+                        zoneTexte.getText().replace(debut, fin, resultat);
+                        zoneTexte.setSelection(debut, debut + resultat.length());
+                    }
+                    dialog.dismiss();
+                    Toast.makeText(activity, "Chiffrement terminé", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(activity, "Erreur de chiffrement", Toast.LENGTH_SHORT).show();
+                }
+            }
+        }.execute();
+    }
     // Déchiffrer un texte
     private String dechiffrerTexte(String texte, String motDePasse) throws Exception {
         if (!texte.startsWith("AES1:")) {throw new Exception("Format invalide");}
@@ -485,5 +509,39 @@ public class GestionLignes {
         cipher.init(Cipher.DECRYPT_MODE, cle, new IvParameterSpec(iv));
         byte[] resultat = cipher.doFinal(chiffre);
         return new String(resultat, Charset.forName("UTF-8"));
+    }
+    private void executerDechiffrement(final String texte, final String mot, final int debut, final int fin,final AlertDialog dialog) {
+        final ProgressDialog progression = new ProgressDialog(activity);
+        progression.setTitle("Déchiffrement");
+        progression.setMessage("Déchiffrement en cours...");
+        progression.setCancelable(false);
+        progression.setIndeterminate(true);
+        progression.show();
+        new AsyncTask<Void, Void, String>() {
+            private Exception erreur;
+            @Override
+            protected String doInBackground(Void... params) {
+                try {
+                    return dechiffrerTexte(texte, mot);
+                } catch (Exception e) {
+                    erreur = e;
+                    return null;
+                }
+            }
+            @Override
+            protected void onPostExecute(String resultat) {
+                progression.dismiss();
+                if (erreur == null && resultat != null) {
+                    if (zoneTexte != null && fin <= zoneTexte.length()) {
+                        zoneTexte.getText().replace(debut, fin, resultat);
+                        zoneTexte.setSelection(debut, debut + resultat.length());
+                    }
+                    dialog.dismiss();
+                    Toast.makeText(activity, "Déchiffrement terminé", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(activity, "Mot de passe incorrect ou texte invalide", Toast.LENGTH_SHORT).show();
+                }
+            }
+        }.execute();
     }
 }
