@@ -69,11 +69,7 @@ public class GestionFichiers {
         if (requestCode == REQUEST_OPEN) {
             lire(uri);
         } else if (requestCode == REQUEST_TREE_SD) {
-            activity.getSharedPreferences(PREF_SAF, Activity.MODE_PRIVATE)
-                .edit()
-                .putString(CLE_TREE_URI, uri.toString())
-                .apply();
-            Toast.makeText(activity, "Accès carte SD enregistré, réessayez d'enregistrer", Toast.LENGTH_LONG).show();
+            Toast.makeText(activity, "Accès au stockage enregistré, réessayez d'enregistrer", Toast.LENGTH_LONG).show();
         }
     }    
     // Dossier contenant le fichier de l'onglet actif (null sinon)
@@ -156,17 +152,34 @@ public class GestionFichiers {
     }
     private Uri trouverDocumentUriDepuisChemin(String cheminFichier) {
         if (android.os.Build.VERSION.SDK_INT < 21) {return null;}
-        String treeStr = activity.getSharedPreferences(PREF_SAF, Activity.MODE_PRIVATE).getString(CLE_TREE_URI, null);
-        if (treeStr == null) {return null;}
-        // Extrait le chemin relatif après /storage/XXXX-XXXX/
-        String[] morceaux = cheminFichier.split("/", 4);
-        if (morceaux.length < 4 || !"storage".equals(morceaux[1])) {return null;}
-        String cheminRelatif = morceaux[3];
-        Uri treeUri = Uri.parse(treeStr);
-        String docIdRacine = android.provider.DocumentsContract.getTreeDocumentId(treeUri);
-        String prefixe = docIdRacine.endsWith(":") ? docIdRacine : docIdRacine + "/";
-        String docIdFichier = prefixe + cheminRelatif;
-        return android.provider.DocumentsContract.buildDocumentUriUsingTree(treeUri, docIdFichier);
+        try {
+            File fichier = new File(cheminFichier).getCanonicalFile();
+            java.util.List<android.content.UriPermission> permissions = activity.getContentResolver().getPersistedUriPermissions();
+            for (android.content.UriPermission permission : permissions) {
+                if (!permission.isWritePermission()) {continue;}
+                Uri treeUri = permission.getUri();
+                String docId = android.provider.DocumentsContract.getTreeDocumentId(treeUri);
+                int separateur = docId.indexOf(':');
+                if (separateur < 0) {continue;}
+                String volume = docId.substring(0, separateur);
+                String sousDossier = docId.substring(separateur + 1);
+                File racine = new File("/storage/" + volume).getCanonicalFile();
+                String chemin = fichier.getPath();
+                String cheminRacine = racine.getPath();
+                if (!chemin.startsWith(cheminRacine + "/")) {continue;}
+                String relatif = chemin.substring(cheminRacine.length() + 1);
+                if (sousDossier.length() > 0 &&
+                    !relatif.equals(sousDossier) &&
+                    !relatif.startsWith(sousDossier + "/")) {
+                    continue;
+                }
+                String nouvelId = volume + ":" + relatif;
+                return android.provider.DocumentsContract.buildDocumentUriUsingTree(treeUri, nouvelId);
+            }
+        } catch (Exception e) {
+            android.util.Log.e("SAF", "Erreur de recherche", e);
+        }
+        return null;
     }
     private OutputStream ouvrirFluxEcriture(Uri uri) throws Exception {
         if ("file".equalsIgnoreCase(uri.getScheme())) {
