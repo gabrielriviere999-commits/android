@@ -75,48 +75,97 @@ public class ExplorateurFichiers {
     private static final String CLE_TREE_URI = "tree_sd_uri";
     private Uri uriDocument(File fichier) {
         if (Build.VERSION.SDK_INT < 21 || fichier == null) return null;
+        Cursor cursor = null;
         try {
-            String chemin = fichier.getCanonicalPath();
+            String chemin = fichier.getCanonicalPath().replace('\\', '/');
             java.util.List<android.content.UriPermission> permissions = activity.getContentResolver().getPersistedUriPermissions();
             for (android.content.UriPermission permission : permissions) {
-                if (!permission.isWritePermission()) {continue;}
+                if (!permission.isWritePermission()) continue;
+                Uri arbre = permission.getUri();
                 try {
-                    Uri arbre = permission.getUri();
-                    String id = DocumentsContract.getTreeDocumentId(arbre);
-                    int separateur = id.indexOf(':');
+                    String treeId = DocumentsContract.getTreeDocumentId(arbre);
+                    int separateur = treeId.indexOf(':');
                     if (separateur < 0) continue;
-                    String volume = id.substring(0, separateur);
-                    String sousDossier = id.substring(separateur + 1);
-                    String racine = "/storage/" + volume;
-                    File[] externes = activity.getExternalFilesDirs(null);
-                    if (externes != null) {
-                        for (File externe : externes) {
-                            if (externe == null) continue;
-                            String cheminExterne = externe.getCanonicalPath();
-                            int position = cheminExterne.indexOf("/Android/");
-                            if (position < 0) continue;
-                            String candidat = cheminExterne.substring(0, position);
-                            if (candidat.endsWith("/" + volume)) {
-                                racine = candidat;
-                                break;
+                    String volume = treeId.substring(0, separateur);
+                    String sousDossier = treeId.substring(separateur + 1);
+                    String racine;
+                    if (volume.equalsIgnoreCase("primary")) {
+                        racine = Environment.getExternalStorageDirectory().getCanonicalPath();
+                    } else {
+                        racine = new File("/storage/" + volume).getCanonicalPath();
+                        File[] externes = activity.getExternalFilesDirs(null);
+                        if (externes != null) {
+                            for (File externe : externes) {
+                                if (externe == null) continue;
+                                String cheminExterne = externe.getCanonicalPath();
+                                int position = cheminExterne.indexOf("/Android/");
+                                if (position < 0) continue;
+                                String candidat = cheminExterne.substring(0, position);
+                                if (candidat.endsWith("/" + volume)) {
+                                    racine = candidat;
+                                    break;
+                                }
                             }
                         }
                     }
-                    racine = new File(racine).getCanonicalPath();
-                    if (!chemin.startsWith(racine + "/")) {continue;}
-                    String relatif = chemin.substring(racine.length() + 1);
+                    racine = racine.replace('\\', '/');
+                    if (!chemin.equals(racine) &&
+                        !chemin.startsWith(racine + "/")) {
+                        continue;
+                    }
+                    String relatif = chemin.substring(racine.length());
+                    while (relatif.startsWith("/")) {relatif = relatif.substring(1);}
                     if (sousDossier.length() > 0) {
                         if (!relatif.equals(sousDossier) &&
                             !relatif.startsWith(sousDossier + "/")) {
                             continue;
                         }
                     }
-                    return DocumentsContract.buildDocumentUriUsingTree(arbre, volume + ":" + relatif);
-                } catch (Exception ignored) {
-                    // Passer à l'autorisation SAF suivante
+                    String documentId = treeId;
+                    if (relatif.length() > 0) {
+                        String[] parties = relatif.split("/");
+                        boolean erreur = false;
+                        for (int i = 0; i < parties.length; i++) {
+                            Uri enfants =
+                                DocumentsContract.buildChildDocumentsUriUsingTree(arbre, documentId);
+                            cursor = activity.getContentResolver().query(
+                                enfants,
+                                new String[] {
+                                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                                    DocumentsContract.Document.COLUMN_DISPLAY_NAME
+                                },
+                                null, null, null
+                            );
+                            String prochainId = null;
+                            if (cursor != null) {
+                                while (cursor.moveToNext()) {
+                                    if (parties[i].equals(cursor.getString(1))) {
+                                        prochainId = cursor.getString(0);
+                                        break;
+                                    }
+                                }
+                                cursor.close();
+                                cursor = null;
+                            }
+                            if (prochainId == null) {
+                                erreur = true;
+                                break;
+                            }
+                            documentId = prochainId;
+                        }
+                        if (erreur) continue;
+                    }
+                    return DocumentsContract.buildDocumentUriUsingTree(arbre, documentId);
+                } catch (Exception e) {
+                    if (cursor != null) {
+                        cursor.close();
+                        cursor = null;
+                    }
                 }
             }
-        } catch (Exception e) {android.util.Log.e("ExplorateurSAF", "Erreur SAF", e);}
+        } catch (Exception e) {
+            android.util.Log.e("ExplorateurSAF", "Erreur URI SAF", e);
+        } finally {if (cursor != null) cursor.close();}
         return null;
     }
     private boolean existeSaf(File fichier) {
@@ -163,21 +212,29 @@ public class ExplorateurFichiers {
         catch (Exception e) {return false;}
     }
     private OutputStream sortieCompatible(File destination) throws IOException {
-        try {return new FileOutputStream(destination);}
-        catch (IOException erreur) {
+        try {
+            return new FileOutputStream(destination);
+        } catch (IOException erreur) {
             Uri uri = uriDocument(destination);
-            if (uri == null) {
-                if (!creerCompatible(destination, false)) throw erreur;
-                uri = uriDocument(destination);
-            } else if (!existeSaf(destination)) {
-                if (!creerCompatible(destination, false)) throw erreur;
+            if (uri != null && existeSaf(destination)) {
+                try {
+                    OutputStream sortie = activity.getContentResolver().openOutputStream(uri, "wt");
+                    if (sortie != null) return sortie;
+                } catch (Exception e) {
+                    throw new IOException("Ouverture SAF impossible", e);
+                }
             }
-            if (uri == null) throw erreur;
+            File parent = destination.getParentFile();
+            if (parent == null) throw erreur;
+            Uri parentUri = uriDocument(parent);
+            if (parentUri == null || !existeSaf(parent)) {throw new IOException("Dossier parent non autorisé par SAF", erreur);}
             try {
-                OutputStream sortie = activity.getContentResolver().openOutputStream(uri, "wt");
-                if (sortie != null) return sortie;
-            } catch (Exception e) {throw new IOException("Ecriture SAF impossible", e);}
-            throw erreur;
+                Uri nouveau = DocumentsContract.createDocument(activity.getContentResolver(), parentUri, "application/octet-stream", destination.getName());
+                if (nouveau == null) {throw new IOException("Création SAF impossible");}
+                OutputStream sortie = activity.getContentResolver().openOutputStream(nouveau, "wt");
+                if (sortie == null) {throw new IOException("Flux SAF indisponible");}
+                return sortie;
+            } catch (Exception e) {throw new IOException("Impossible d'écrire sur la destination SAF", e);}
         }
     }
     // --- GESTION DES FAVORIS --- //
